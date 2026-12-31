@@ -19,6 +19,7 @@ codeunit 10035515 "Playbook Doc Sent ori" implements "Bifrost Event ori", "Bifro
         SummaryTok: Label '%1, %2', Locked = true;
         ChooseProfileErr: Label 'Choose the sending profile on the setup page of line %1 before you turn it on.', Comment = '%1 = line code|is-IS=Veldu forstillingu skjalasendingar á uppsetningarsíðu línu %1 áður en þú kveikir á henni.';
         NoProfileErr: Label 'The sending profile %1 of line %2 does not exist. Choose another one on the setup page.', Comment = '%1 = profile code, %2 = line code|is-IS=Forstillingin %1 á línu %2 er ekki til. Veldu aðra á uppsetningarsíðunni.';
+        ShipmentPartyLbl: Label 'customerNo depends on how the shipment is sent. Post and Send on the sales order gives the sell-to customer, %1. Send on the posted shipment gives the bill-to customer, %2. This preview shows %2.', Comment = '%1 = sell-to customer number, %2 = bill-to customer number|is-IS=customerNo fer eftir því hvernig afhendingin er send. Bóka og senda á sölupöntuninni gefur viðskiptamanninn sem selt er til, %1. Senda á bókuðu afhendingunni gefur viðskiptamanninn sem reikningsfært er á, %2. Þessi forskoðun sýnir %2.';
         UnknownDocumentErr: Label 'The value %1 is not a document. Use SalesQuote, SalesOrder, SalesInvoice, SalesCreditMemo, SalesShipment or PurchaseOrder.', Comment = '%1 = received value|is-IS=Gildið %1 er ekki skjal. Notaðu SalesQuote, SalesOrder, SalesInvoice, SalesCreditMemo, SalesShipment eða PurchaseOrder.';
 
     /// <summary>Errors when a line with this event cannot be turned on.</summary>
@@ -79,7 +80,7 @@ codeunit 10035515 "Playbook Doc Sent ori" implements "Bifrost Event ori", "Bifro
         AddDefinition(Definitions, 'documentType', 'text', 'SalesQuote, SalesOrder, SalesInvoice, SalesCreditMemo, SalesShipment or PurchaseOrder');
         AddDefinition(Definitions, 'documentNo', 'text', 'Number of the document');
         AddDefinition(Definitions, 'sendingProfile', 'text', 'Code of the document sending profile');
-        AddDefinition(Definitions, 'customerNo', 'text', 'Customer of a sales document');
+        AddDefinition(Definitions, 'customerNo', 'text', 'Customer of a sales document. For a posted shipment, Post and Send on the sales order gives the sell-to customer and Send on the posted shipment gives the bill-to customer');
         AddDefinition(Definitions, 'vendorNo', 'text', 'Vendor of a purchase order');
     end;
 
@@ -147,7 +148,26 @@ codeunit 10035515 "Playbook Doc Sent ori" implements "Bifrost Event ori", "Bifro
         exit(true);
     end;
 
-    /// <summary>The party Business Central sends the document to: the bill-to customer, or the buy-from vendor.</summary>
+    /// <summary>What the caller must know about the sample: a posted shipment with two customers can be sent to either of them. Empty when there is nothing to tell.</summary>
+    procedure SampleNote(MainRecord: RecordRef): Text
+    var
+        Shipment: Record "Sales Shipment Header";
+        SellToCustomerNo: Text;
+        BillToCustomerNo: Text;
+    begin
+        if MainRecord.Number() <> Database::"Sales Shipment Header" then
+            exit('');
+        SellToCustomerNo := Format(MainRecord.Field(Shipment.FieldNo("Sell-to Customer No.")).Value());
+        BillToCustomerNo := Format(MainRecord.Field(Shipment.FieldNo("Bill-to Customer No.")).Value());
+        if SellToCustomerNo = BillToCustomerNo then
+            exit('');
+        exit(StrSubstNo(ShipmentPartyLbl, SellToCustomerNo, BillToCustomerNo));
+    end;
+
+    /// <summary>
+    /// The party the preview shows: the bill-to customer, or the buy-from vendor. A posted shipment goes to the bill-to customer
+    /// from Send, but to the sell-to customer from Post and Send on the order; SampleNote says so when the two differ.
+    /// </summary>
     local procedure PartyFieldNo(Document: Enum "Playbook Sent Document ori"): Integer
     var
         SalesHeader: Record "Sales Header";

@@ -241,6 +241,7 @@ codeunit 10035111 "Event Msg Handler ori"
         Response: JsonObject;
         RequestText: Text;
         Envelope: Text;
+        Note: Text;
         Reason: Text;
         Tables: List of [Integer];
         SampleTableNo: Integer;
@@ -306,6 +307,9 @@ codeunit 10035111 "Event Msg Handler ori"
                 Response.Add('request', SampleRequest)
             else
                 Response.Add('request', RequestText);
+            Note := EventMgt.SampleNote(Line, MainRecord);
+            if Note <> '' then
+                Response.Add('note', Note);
             if MainRecord.Number() <> 0 then
                 Response.Add('sampleSystemId', Format(MainRecord.Field(MainRecord.SystemIdNo()).Value(), 0, 4).ToLower());
         end else begin

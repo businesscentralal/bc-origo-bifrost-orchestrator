@@ -88,12 +88,14 @@ codeunit 10035595 "Report SaveAs Msg ori" implements "Msg Interface ori", "Msg D
         Fields: JsonArray;
     begin
         Parts.AddResponseField(Fields, 'binary', 'binary', BinaryHelpLbl);
+        Parts.AddResponseField(Fields, 'status', 'string', 'Success. Only present when the file was saved for later use (staged is true).');
         Parts.AddResponseField(Fields, 'staged', 'boolean', 'true when the file was saved for later use instead of being returned inline. Only present then.');
         Parts.AddResponseField(Fields, 'stagingId', 'string', 'Id of the saved file (lowercase GUID). Pass it to a later step. List it in the step''s Result Log Paths to read it as @N.stagingId.');
         Parts.AddResponseField(Fields, 'contentType', 'string', 'MIME type of the saved file.');
         Parts.AddResponseField(Fields, 'byteSize', 'integer', 'Size of the saved file in bytes.');
         Parts.AddResponseField(Fields, 'fileName', 'string', 'Report name plus .pdf, .xlsx, .docx or .xml.');
         Parts.AddResponseField(Fields, 'format', 'string', 'The format used: PDF, Excel, Word or XML.');
+        Parts.AddResponseField(Fields, 'warnings', 'array', 'Only present when the file was saved for later use and the request has an unknown data key or a subject, which this message type does not use. Each warning names what was ignored.');
         Response := Parts.Response(Fields, 'application/pdf');
         Response.Add('contentTypesByFormat', ContentTypesByFormat());
         exit(true);
@@ -164,7 +166,7 @@ codeunit 10035595 "Report SaveAs Msg ori" implements "Msg Interface ori", "Msg D
         Parts: Codeunit "Orch B2 Contract Parts ori";
     begin
         Parts.Example(Examples, 'Render a PDF', '{"type":"Orchestrator.Report.SaveAs","data":{"reportId":50100,"format":"PDF"}}', '{"contentType":"application/pdf","size":1024,"base64":"<base64>"}');
-        Parts.Example(Examples, 'Save a PDF for a later step', '{"type":"Orchestrator.Report.SaveAs","data":{"reportId":50100,"format":"PDF","output":"staged"}}', '{"staged":true,"stagingId":"0b6f2a52-6a0e-4c8e-9a53-2f0d3f1d7c11","contentType":"application/pdf","byteSize":182044,"fileName":"Standard Sales - Invoice.pdf","format":"PDF"}');
+        Parts.Example(Examples, 'Save a PDF for a later step', '{"type":"Orchestrator.Report.SaveAs","data":{"reportId":50100,"format":"PDF","output":"staged"}}', '{"status":"Success","staged":true,"stagingId":"0b6f2a52-6a0e-4c8e-9a53-2f0d3f1d7c11","contentType":"application/pdf","byteSize":182044,"fileName":"Standard Sales - Invoice.pdf","format":"PDF"}');
         exit(true);
     end;
 

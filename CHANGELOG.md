@@ -4,8 +4,26 @@
 
 # Changelog
 
+## Unreleased — #616 (deleting a Data Exchange entry does not wait for another import)
+- Two files imported at the same time with different mappings no longer stop each other. When one import deleted its Data Exchange entry, it could wait for the other import and fail with a lock timeout, and the whole playbook run was rolled back. The delete now touches only the rows of its own entry.
+- As before, the internal key map rows of an entry are deleted together with the entry, and both come back if the run is rolled back.
+- No new objects, fields, message types or parameters. Tests `AC616_*` in 96408.
+
+## Unreleased — #614 (check before sending a document again)
+- The notes in the help of `Purchase.Order.Send`, `Sales.OrderConfirmation.Send` and `Sales.Quote.Send` now say what to check when a call gives no answer: `No. Printed` on the document compared with the value from before the call, on a quote also `Quote Sent to Customer`, and with an e-mail profile also Sent Emails, the Email Outbox and Job Queue Entries. `No. Printed` is a sign, not proof.
+- Help text only: a retry still sends again, `idempotent` is still false, and requests and answers are unchanged. No new objects. Test `SendHelp_TellsToCheckBeforeSendingAgain` in 96472.
+
+## Unreleased — #607 (help lists `status` of a staged answer)
+- The help of `Orchestrator.Report.SaveAs`, `Sales.OrderConfirmation.Pdf`, `Sales.Quote.Pdf` and `Purchase.Order.Pdf` now lists `status` and says that it is present only when the file is saved for later use (staged). The staged examples show `"status":"Success"`.
+- `Orchestrator.Report.SaveAs` also lists `warnings`, which a staged answer has when the request holds an unknown data key or a subject.
+- Help text only; the answers are unchanged. No new objects. Tests `Scenario607_*` in 96464 and the three PDF test codeunits.
+
 ## Unreleased — #597 (ODBC-IMPORT README describes paging)
 - The ODBC-IMPORT playbook README no longer says there is no paging. It describes `pageKey` of `ODBC.Query.Run` (Bifrost ODBC 28.0.1 or later), the limits per page and for the staged file, what to change in step 10, and what to do with 28.0.0. Markdown only; the templates are unchanged.
+## Unreleased — #608 (the customer of a sent shipment in the preview)
+- The preview of a **Document Sent** line no longer presents one customer as certain for a posted shipment whose sell-to and bill-to customers differ. **Post and Send** on the sales order gives the sell-to customer, **Send** on the posted shipment the bill-to customer. `Orchestrator.Event.Preview` has a new optional response field `note`, and the **Preview** action shows the same text under the request. `customerNo` in the preview is still the bill-to customer.
+- The event itself is unchanged. With the same customer in both fields the preview is as before.
+- The table is in the help of `Orchestrator.Event.Preview`, `Help.Orchestrator.Get` and `docs/playbook-events.md`; `Orchestrator.Event.List` describes `customerNo` in the same way. No new object IDs. Tests `Sent608_*` in 96414.
 
 ## Unreleased — #606 (sent documents and background job rights)
 - Tests cover sending a posted sales invoice through an Async Document Sent line with `ORCH NOJQ POST ORI`: sending succeeds, no job is queued, the notification names the invoice and telemetry records the missing job rights. The same user with `BIFROST EventUse ori` queues exactly one job. Both tests first check the effective insert permission and clean their fixtures.
@@ -31,6 +49,12 @@
 - The part is now shown to a user who may open the page **Playbook Cues** (`AccessByPermission` on the page instead of the run table). **BIFROST Orchestr ori** gets that page. **BIFROST EventAdm ori** is unchanged, so a user with only that set does not see the part.
 - Two new non-unique keys on **Playbook Instance ori** (`"Started At", Status` and `Status`). No new fields, message types or parameters.
 - New codeunit 10035130 `Playbook Run Cues ori`. Tests `Cue574_*` in 96407.
+## Unreleased — #589 (a playbook keeps its own workspace when it calls another playbook)
+- Fixed: after a step with `Orchestrator.Playbook.Run`, later steps, conditions and rounds of the calling playbook read the values of the called playbook, or nothing. The calling playbook now continues with its own workspace (`_run`, `_steps`, `_sys`, `_initial` and the step values) after every call, whatever the outcome: single, For Each and search steps, also in a paged block, and steps with a preview count.
+- **Changed:** values of the called playbook can no longer be read from the workspace after the call. Read the fields of the response with **Result Log Paths**, for example `playbookStatus>called`. The step results of the called playbook are in the step log of its `instanceId`.
+- **Changed:** a playbook whose own earlier step failed now ends Failed, also when a playbook it calls later succeeds.
+- **Changed:** a called playbook that ends Failed makes the calling run Failed, also from a Check step whose condition holds, unless the calling step has **Exclude From Run Status**. The calling step keeps its status and path; its log row holds the error of the called run, and the run error names the calling step with that error. A step in a paged block that calls a playbook on every page marks the run once, when the step has its final answer.
+- The help of `Orchestrator.Playbook.Run` and the playbook guide describe this. No new objects. Tests `Call589_*` in 96430 and 96414.
 
 ## Unreleased — #559 (a confirmation step can ask the user to choose or type a value)
 - A **Wait for Confirmation** step has seven new settings, fields 174–180 on `Playbook Step ori`: **Answer Name**, **Answer Label**, **Choices From**, **Choice Property**, **Allow Another Value**, **Answer Required** and **Answer Pattern**. They are hidden columns on the playbook steps; show them with page customization. A step without an answer name works as before, also for a run that waited during the update.
@@ -234,7 +258,7 @@
 ## Unreleased — #438 (events through messages, preview and help)
 - New message types `Orchestrator.Event.List`, `Orchestrator.EventSetup.Get`, `Orchestrator.EventSetup.Set` and `Orchestrator.Event.Preview`, chargeable, one unit per call. Set creates, changes and turns off an event line with the checks of the pages; it never enables and never deletes. Preview starts nothing and builds the request with the code of a real run.
 - `Help.Orchestrator.Get` explains playbook events with one example for each of the seven groups.
-- The **Preview** action of a Document Sent line now takes a sample that the table filter of the line accepts, and also works for a line without a document (every document in the list). `customerNo` in the preview is the bill-to customer, as in a real send.
+- The **Preview** action of a Document Sent line now takes a sample that the table filter of the line accepts, and also works for a line without a document (every document in the list). `customerNo` in the preview is the bill-to customer. A real send of a posted shipment can carry the sell-to customer instead (#608).
 - An event of another app is asked for its own sample and values in `Orchestrator.Event.Preview`, its history is never available, and `Orchestrator.EventSetup.Get` and `Orchestrator.EventSetup.Set` read and write the settings that app defines. New settings turn the line off, so a person turns it on again.
 - New objects: codeunits 10035111 `Event Msg Handler ori`, 10035112 `Event List Msg ori`, 10035113 `Event Setup Get Msg ori`, 10035114 `Event Setup Set Msg ori`, 10035115 `Event Preview Msg ori`; message type values 10035112-10035115.
 - is-IS: skeytin, lýsingar, synjanir og næsta skref.

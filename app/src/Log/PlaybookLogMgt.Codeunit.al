@@ -153,6 +153,30 @@ codeunit 10035549 "Playbook Log Mgt ori"
     end;
 
     /// <summary>
+    /// The Error Text of a step that did not fail itself but called a playbook that did (#589): the first such row.
+    /// </summary>
+    /// <param name="InstanceId">The playbook instance.</param>
+    /// <param name="StepNo">The step.</param>
+    /// <returns>The error of the called run, or empty when no called run failed.</returns>
+    procedure GetCalledPlaybookErrorText(InstanceId: Guid; StepNo: Integer): Text
+    var
+        StepLog: Record "Playbook Step Log ori";
+        JsonHelper: Codeunit "Playbook JSON Helper ori";
+        CalledErrorText: Text;
+    begin
+        StepLog.SetRange("Instance ID", InstanceId);
+        StepLog.SetRange("Step No.", StepNo);
+        StepLog.SetRange("Message Type", StepLog."Message Type"::"Orchestrator.Playbook.Run");
+        StepLog.SetFilter("Error Text", '<>%1', '');
+        if StepLog.FindSet() then
+            repeat
+                if JsonHelper.IsFailedPlaybookAnswer(StepLog.GetResponseReceived(), CalledErrorText) then
+                    exit(StepLog."Error Text");
+            until StepLog.Next() = 0;
+        exit('');
+    end;
+
+    /// <summary>
     /// The number of the first step of an instance that logged a Failed row, or 0.
     /// </summary>
     /// <param name="InstanceId">The playbook instance.</param>
