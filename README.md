@@ -765,7 +765,8 @@ presentation order (**Recalculate** rebuilds the tree).
   run only when their header options are enabled. These choices also work outside Setup Mode.
 - Execution checks the mapping's last-saving user, Business Central data permissions and Foundation table/field policy
   before copying and at every batch boundary. **Blocked** and configuration Version changes stop a running copy after
-  its last committed batch. **Last Copy Time** does not change Version. The execution role **BIFROST CopyExec ori**
+  its last committed batch. **Blocked**, **Description** and **Last Copy Time** do not change Version, so a run in batches
+  that **Blocked** stopped can be resumed when the mapping is open again. After any other change it cannot be resumed. The execution role **BIFROST CopyExec ori**
   grants private history access and execution; users must obtain source/target data permissions separately.
 - New mappings are **Atomic** by default: a full trial checks every row, then one transaction writes every batch and
   completion. A failed trial writes nothing; a trigger or Validate failure in the write pass rolls back every target row.
@@ -777,7 +778,8 @@ presentation order (**Recalculate** rebuilds the tree).
   Existing table mappings retain that behaviour after upgrade. Batches use source SystemId ordering internally.
   Public history contains only aggregate counts, stable issue codes and field numbers; row values and source/target
   SystemIds are never public results.
-- Simulation counts candidate outcomes. Trial also assigns converted values into temporary records. Both modes avoid
+- Simulation counts candidate outcomes and does not compare values. Trial also assigns converted values into temporary
+  records and counts an existing row without a changed value as skipped. Both modes avoid
   durable writes, validation and insert/modify triggers. KeyMap supports generated keys and ParentKey child rules.
 - **Copy Method** remains an extensible enum and interface (`Copy Table Data Transfer ori`); **Internal** is the native
   engine. Existing integration events remain available.
