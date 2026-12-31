@@ -24,6 +24,7 @@ page 10035111 "Playbook Confirm Details ori"
                 Caption = 'Text', Comment = 'is-IS=Texti';
                 ToolTip = 'Shows the explanation prepared by the playbook.', Comment = 'is-IS=Sýnir skýringu sem keðjan undirbjó.';
                 MultiLine = true;
+                ShowCaption = false;
             }
             field(ConfirmationExpiry; ConfirmationExpiry)
             {

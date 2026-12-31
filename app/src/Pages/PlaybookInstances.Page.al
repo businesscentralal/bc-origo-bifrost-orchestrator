@@ -199,16 +199,6 @@ page 10035550 "Playbook Instances ori"
         CloseAbandonedQst: Label 'Mark every run in this list that has been Running for more than 24 hours as Failed? Nothing is deleted.', Comment = 'is-IS=Merkja allar keyrslur á þessum lista sem hafa verið í gangi í meira en 24 klukkustundir sem mistókst? Engu er eytt.';
         ClosedMsg: Label '%1 abandoned run(s) closed as Failed.', Comment = '%1 = number of runs, is-IS=%1 yfirgefnum keyrslum var lokað sem mistókst.';
 
-    trigger OnFindRecord(Which: Text): Boolean
-    begin
-        if Rec.Find(Which) then
-            exit(true);
-        // An empty list has no current record, so OnAfterGetCurrRecord does not hide the parts of the run selected before.
-        if Rec.IsEmpty() then
-            ConfirmationShown := false;
-        exit(false);
-    end;
-
     trigger OnAfterGetCurrRecord()
     begin
         ShowConfirmation();

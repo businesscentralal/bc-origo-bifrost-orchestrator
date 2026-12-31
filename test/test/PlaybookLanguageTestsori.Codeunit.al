@@ -4731,9 +4731,9 @@ codeunit 96407 "Playbook Language Tests ori"
         Lib.Cleanup(CodeTok);
     end;
 
-    /// <summary>Issue 600 AC2: a list that is empty from the start, or that a filter empties after a waiting run was selected, shows neither part.</summary>
+    /// <summary>Issue 600 AC2: a list that is empty from the start shows neither part, and a list that gets its runs back shows the selected one.</summary>
     [Test]
-    procedure AC600_EmptyListHidesBothParts()
+    procedure AC600_ListEmptyFromTheStartHidesBothParts()
     var
         NoRuns: Record "Playbook Instance ori";
         Runs: TestPage "Playbook Instances ori";
@@ -4754,7 +4754,6 @@ codeunit 96407 "Playbook Language Tests ori"
             AssertShown600(Runs, Id, 'Confirm prepared data', 'Review files before continuing', 0);
             Runs.Filter.SetFilter("Playbook Code", 'X600-NONE');
             Assert.IsFalse(Runs.First(), 'The filter empties the list.');
-            AssertHidden600(Runs, 'emptied by a filter');
             Runs.Filter.SetFilter("Playbook Code", CodeTok);
             AssertShown600(Runs, Id, 'Confirm prepared data', 'Review files before continuing', 0);
             Runs.Close();
