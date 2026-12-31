@@ -439,7 +439,7 @@ Finance wants the nightly *Aged Accounts Receivable* report generated every work
 | 10035606 | `Secrets ori` | Single access point for every secret this app keeps in the Foundation secret store. |
 | 10035607 | `Orchestrator Registration ori` | Registers the app in Foundation's `App Registry ori` so Bifröst Setup can name it in the aggregated setup notifications. |
 | 10035615 | `Playbook Verify Msg ori` | `Orchestrator.Playbook.Verify` |
-| 10035616 | `Playbook Verify ori` | Reads a playbook and returns localized findings (errors and warnings), for example a per-item forEach write that no `Skip If Step Failed` gates. `Orchestrator.Playbook.Run` and the schedule refuse a playbook that does not verify. |
+| 10035616 | `Playbook Verify ori` | Reads a playbook and returns localized findings (errors, warnings and information that never blocks), for example a per-item forEach write that no `Skip If Step Failed` gates. `Orchestrator.Playbook.Run` and the schedule refuse a playbook that does not verify. |
 | 10035617 | `Playbook Verify Step ori` | The step-level checks of Verify: message type, Success condition, Next Step edges, forEach source, per-item gate. |
 | 10035618 | `Playbook Verify Template ori` | The template-level checks of Verify: JSON, `@` references, language model `roleCode`, field references. |
 | 10035619 | `Playbook Verify Lookup ori` | The lookups behind Verify: whether a record exists (through Data.Records.Get) and the field names of a table. |
@@ -765,7 +765,8 @@ presentation order (**Recalculate** rebuilds the tree).
   run only when their header options are enabled. These choices also work outside Setup Mode.
 - Execution checks the mapping's last-saving user, Business Central data permissions and Foundation table/field policy
   before copying and at every batch boundary. **Blocked** and configuration Version changes stop a running copy after
-  its last committed batch. **Last Copy Time** does not change Version. The execution role **BIFROST CopyExec ori**
+  its last committed batch. **Blocked**, **Description** and **Last Copy Time** do not change Version, so a run in batches
+  that **Blocked** stopped can be resumed when the mapping is open again. After any other change it cannot be resumed. The execution role **BIFROST CopyExec ori**
   grants private history access and execution; users must obtain source/target data permissions separately.
 - New mappings are **Atomic** by default: a full trial checks every row, then one transaction writes every batch and
   completion. A failed trial writes nothing; a trigger or Validate failure in the write pass rolls back every target row.
@@ -777,7 +778,8 @@ presentation order (**Recalculate** rebuilds the tree).
   Existing table mappings retain that behaviour after upgrade. Batches use source SystemId ordering internally.
   Public history contains only aggregate counts, stable issue codes and field numbers; row values and source/target
   SystemIds are never public results.
-- Simulation counts candidate outcomes. Trial also assigns converted values into temporary records. Both modes avoid
+- Simulation counts candidate outcomes and does not compare values. Trial also assigns converted values into temporary
+  records and counts an existing row without a changed value as skipped. Both modes avoid
   durable writes, validation and insert/modify triggers. KeyMap supports generated keys and ParentKey child rules.
 - **Copy Method** remains an extensible enum and interface (`Copy Table Data Transfer ori`); **Internal** is the native
   engine. Existing integration events remain available.
@@ -872,6 +874,11 @@ length) change and cut text, independent of the user's language. **Regex Replace
 without a match, unless a later **Default** reads its target. **Regex Extract All** gives every match, or the
 joined groups in Argument 2, as a list of objects with the property `value`; no match gives an empty list. See
 [docs/transform-465-text-patterns.md](docs/transform-465-text-patterns.md).
+
+**Transform XML** converts XML with an XSLT 1.0 stylesheet into XML, text or HTML. The stylesheet is on the
+row (**Edit Stylesheet**, **Import Stylesheet**, **Export Stylesheet**), or Argument 1 points to a staging id, XML
+text or base64 from an earlier step. A stylesheet that could run without end is refused before it runs, because it
+would stop the whole service. See [docs/transform-555-xslt.md](docs/transform-555-xslt.md).
 
 **Format Number** and **Format Date** write a number or a date as text. Argument 1 is a .NET format
 string, such as `0.00` or `dd.MM.yyyy`; it is not a Business Central format such as
