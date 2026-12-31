@@ -1932,7 +1932,7 @@ codeunit 96475 "Data Copy Atomic Tests ori"
 
     local procedure RunCodeAnswer486(Mapping: Record "Copy Table Mapping ori"; IssueCodeName: Text): JsonObject
     var
-        TempArgument: Record "Message Argument ori";
+        TempArgument: Record "Message Argument ori" temporary;
         Common: Codeunit "Copy Msg Common ori";
     begin
         TempArgument.ID := CreateGuid();
