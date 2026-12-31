@@ -80,6 +80,7 @@ codeunit 96491 "Condition Response Msg ori" implements "Msg Interface ori", "Msg
         CallsByStep: Dictionary of [Text, Integer];
         ScriptedStep: Text;
         ScriptedEffect: Text;
+        ScriptedResponse: Text;
         LastLanguageId: Integer;
         ScriptedErrorErr: Label 'Scripted failure', Locked = true;
         RaiseTok: Label 'RAISE', Locked = true;
@@ -97,6 +98,12 @@ codeunit 96491 "Condition Response Msg ori" implements "Msg Interface ori", "Msg
     procedure ScriptEffect(NewEffect: Text)
     begin
         ScriptedEffect := NewEffect;
+    end;
+
+    /// <summary>Overrides the response chapter of the contract as JSON (#401); ResetScript restores the default.</summary>
+    procedure ScriptResponse(NewResponse: Text)
+    begin
+        ScriptedResponse := NewResponse;
     end;
 
     /// <summary>Returns the fixture to its constant answer.</summary>
@@ -149,6 +156,7 @@ codeunit 96491 "Condition Response Msg ori" implements "Msg Interface ori", "Msg
     /// <param name="Argument">Test request and response.</param>
     procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
     var
+        CardCharge: Record "Card Charge Fixture ori";
         Response: JsonObject;
         Request: JsonObject;
         ResultObject: JsonObject;
@@ -158,6 +166,9 @@ codeunit 96491 "Condition Response Msg ori" implements "Msg Interface ori", "Msg
     begin
         Argument.AssertIsLicensed();
         LastLanguageId := GlobalLanguage();
+        // #401: the scripted card charge types keep their state in a table, so that a rolled back group is rolled back here too.
+        if CardCharge.Execute(Argument) then
+            exit;
         if ScriptedStep <> '' then begin
             Request := Argument.GetRequestJson();
             if Request.Contains('step') then
@@ -258,6 +269,8 @@ codeunit 96491 "Condition Response Msg ori" implements "Msg Interface ori", "Msg
     /// <returns>True; the response is declared.</returns>
     procedure GetResponse(var Response: JsonObject): Boolean
     begin
+        if ScriptedResponse <> '' then
+            exit(Response.ReadFrom(ScriptedResponse));
         Response.ReadFrom('{"contentType":"text/json","fields":[{"name":"status","type":"string"},{"name":"result","type":"object","children":[{"name":"valid","type":"boolean"},{"name":"temporary","type":"boolean"}]},{"name":"totals[]","type":"array","children":[{"name":"group","type":"object"},{"name":"<field name>","type":"number"}]},{"name":"primaryKey","type":"object","children":[{"name":"<parent key fields>","type":"string"},{"name":"<line number field>","type":"integer"}]}]}');
         exit(true);
     end;

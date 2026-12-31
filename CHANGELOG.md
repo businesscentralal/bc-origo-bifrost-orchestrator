@@ -54,6 +54,13 @@
 - The help examples of `Orchestrator.Report.Run` and `Orchestrator.Entry.Run` now send `expectedCount` 1. Without it, the copied request was answered with `ConfirmationRequired` when **Require Confirmation for Irreversible Messages** is on.
 - The failure example of `Orchestrator.Report.Run` uses report 99003805, which stops on its missing Starting Date. The success example shows `usedPreset` false. Both titles say that no preset is saved for the calling user.
 - Help text only; the message types work as before. No new objects. Test `IrreversibleTypes_EveryExampleRequestCarriesExpectedCount` in 96492.
+## Unreleased — #401 (three sample playbooks for monthly card charges)
+- New sample playbook `CARD-CHARGE-MONTH`: selects the open invoices with a table view, once, and starts the charge. With nothing to charge the run ends Completed.
+- New sample playbook `CARD-CHARGE-DAILY`: continues the batches that have been started, releases invoices the card cannot pay to another payment method, and lists cards that expire, charges with an unknown outcome, batches nobody has started and lines that still wait. It never makes a new selection and never charges an Unknown line again. Its lists are read page by page (needs #589 and #604).
+- New sample playbook `CARD-CHARGE-RELEASE`: CARD-CHARGE-DAILY calls it once per invoice line; it finds the line, then rereads and releases it in one commit group (steps 20–30). Start conditions on the first group member skip lines already released; Success conditions on the reread reject a line that has changed. Both language guides specify the commit settings and step-number ordering.
+- Without `BIFROST TCharge ori` or `BIFROST TToken ori` the run ends as Failed with the reason in the step log, and there is no new try in the same run.
+- They use message types of Bifrost Iceland Treasury. The guides are in English and Icelandic and name the permissions, the schedule and who reads the report. Keep the fallback payment method out of the table view, as the sample does.
+- No product objects. Tests `AC401_*` in 96444 with scripted `Test.CardCharge.*` and `Test.CardToken.List` types; new test objects: table 96407 `Card Charge Fixture ori`, enumextension 96449 `Card Charge Test Types ori` (values 96492-96496).
 
 ## Unreleased — #604 (a paged step also accepts `total`)
 - A paged playbook step reads the row count from `noOfRecords` as before. When the answer has no `noOfRecords`, `total` is used if the same answer also has `skip` and `take` as whole numbers. An invalid `noOfRecords` still fails the step.

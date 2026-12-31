@@ -1,0 +1,11 @@
+{
+  "playbookCode": "CARD-CHARGE-RELEASE",
+  "initialRequest": {
+    "batchId": "@_current.batchId",
+    "customerLedgerEntryNo": "@_current.customerLedgerEntryNo",
+    "lineNo": "@_current.lineNo",
+    "lineStatus": "Failed",
+    "paymentMethodCode": "@10.paymentMethodCode",
+    "dueDate": "@10.newDueDate"
+  }
+}
