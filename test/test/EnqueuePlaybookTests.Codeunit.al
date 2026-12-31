@@ -5561,6 +5561,147 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         GlobalLanguage(SessionLanguage);
     end;
 
+    [Test]
+    procedure Scenario594_CodeOfTheWrongShapeIsAFormatErrorAndChangesNoLine()
+    var
+        Line: Record "Playbook Event ori";
+        Param: Record "Playbook Event Param ori";
+        Before: Text;
+        SessionLanguage: Integer;
+        Lines: Integer;
+        Params: Integer;
+    begin
+        // [SCENARIO #594] An object or a list in data.code is a format error, null and blank are missing, and no line changes.
+        Initialize438();
+        Assert.AreEqual('Success', Send438("Message Type ori"::"Orchestrator.EventSetup.Set",
+            '{"code":"E594","event":"Webhook Received","playbookCode":"EVT438","settings":{"source":"shop594","type":"order594"},"parameters":[{"name":"orderId","type":"FromEvent","value":"@data.body.id"}]}').GetText('status'), 'own line');
+        Before := Stored594();
+        Lines := Line.Count();
+        Params := Param.Count();
+        SessionLanguage := GlobalLanguage();
+
+        GlobalLanguage(1033);
+        Refused594("Message Type ori"::"Orchestrator.EventSetup.Get", '{"code":{"invalid":true}}', 'InvalidParameterFormat', '{"invalid":true}',
+            'The property code must be a text of at most 20 characters.', 'a text of at most 20 characters', 'Use Orchestrator.EventSetup.Get without data to list the lines.');
+        Refused594("Message Type ori"::"Orchestrator.EventSetup.Get", '{"code":["E594"]}', 'InvalidParameterFormat', '["E594"]',
+            'The property code must be a text of at most 20 characters.', 'a text of at most 20 characters', 'Use Orchestrator.EventSetup.Get without data to list the lines.');
+        Refused594("Message Type ori"::"Orchestrator.EventSetup.Set", '{"code":{"invalid":true},"description":"x"}', 'InvalidParameterFormat', '{"invalid":true}',
+            'The property code must be a text of at most 20 characters.', 'a text of at most 20 characters', 'Use Orchestrator.EventSetup.Get without data to list the lines.');
+        Refused594("Message Type ori"::"Orchestrator.Event.Preview", '{"code":{"invalid":true}}', 'InvalidParameterFormat', '{"invalid":true}',
+            'The property code must be a text of at most 20 characters.', 'a text of at most 20 characters', 'Use Orchestrator.EventSetup.Get without data to list the lines.');
+        Missing594('{"code":null}', 'Send the code of the event line in data.code.', 'Use Orchestrator.EventSetup.Get without data to list the lines.');
+        Missing594('{"code":""}', 'Send the code of the event line in data.code.', 'Use Orchestrator.EventSetup.Get without data to list the lines.');
+        Missing594('{"code":"  "}', 'Send the code of the event line in data.code.', 'Use Orchestrator.EventSetup.Get without data to list the lines.');
+        Refused594("Message Type ori"::"Orchestrator.EventSetup.Get", '{"code":594}', 'RecordNotFound', '594',
+            'There is no event line with the code 594.', '', 'Use Orchestrator.EventSetup.Get without data to list the lines.');
+
+        GlobalLanguage(1039);
+        Refused594("Message Type ori"::"Orchestrator.EventSetup.Get", '{"code":{"invalid":true}}', 'InvalidParameterFormat', '{"invalid":true}',
+            'Eiginleikinn code þarf að vera texti, mest 20 stafir.', 'texti, mest 20 stafir', 'Notaðu Orchestrator.EventSetup.Get án gagna til að lista línurnar.');
+        Refused594("Message Type ori"::"Orchestrator.EventSetup.Get", '{"code":["E594"]}', 'InvalidParameterFormat', '["E594"]',
+            'Eiginleikinn code þarf að vera texti, mest 20 stafir.', 'texti, mest 20 stafir', 'Notaðu Orchestrator.EventSetup.Get án gagna til að lista línurnar.');
+        Refused594("Message Type ori"::"Orchestrator.EventSetup.Set", '{"code":["E594"]}', 'InvalidParameterFormat', '["E594"]',
+            'Eiginleikinn code þarf að vera texti, mest 20 stafir.', 'texti, mest 20 stafir', 'Notaðu Orchestrator.EventSetup.Get án gagna til að lista línurnar.');
+        Refused594("Message Type ori"::"Orchestrator.Event.Preview", '{"code":["E594"]}', 'InvalidParameterFormat', '["E594"]',
+            'Eiginleikinn code þarf að vera texti, mest 20 stafir.', 'texti, mest 20 stafir', 'Notaðu Orchestrator.EventSetup.Get án gagna til að lista línurnar.');
+        Missing594('{"code":null}', 'Sendu kóða atburðalínunnar í data.code.', 'Notaðu Orchestrator.EventSetup.Get án gagna til að lista línurnar.');
+        Missing594('{"code":""}', 'Sendu kóða atburðalínunnar í data.code.', 'Notaðu Orchestrator.EventSetup.Get án gagna til að lista línurnar.');
+        GlobalLanguage(SessionLanguage);
+
+        Assert.AreEqual(Lines, Line.Count(), 'The number of lines is unchanged');
+        Assert.AreEqual(Params, Param.Count(), 'The number of parameters is unchanged');
+        // The call that the next step names works and lists the line.
+        Assert.AreEqual(Before, Stored594(), 'The line, its settings and parameters are unchanged');
+    end;
+
+    [Test]
+    procedure Scenario594_HelpListsEveryRefusalOfTheCode()
+    var
+        GetMsg: Codeunit "Event Setup Get Msg ori";
+        SetMsg: Codeunit "Event Setup Set Msg ori";
+        PreviewMsg: Codeunit "Event Preview Msg ori";
+        GetRows: JsonArray;
+        SetRows: JsonArray;
+        PreviewRows: JsonArray;
+    begin
+        // [SCENARIO #594] The help of the three types that read data.code names its refusals.
+        Assert.IsTrue(GetMsg.GetErrors(GetRows), 'Get');
+        Assert.IsTrue(SetMsg.GetErrors(SetRows), 'Set');
+        Assert.IsTrue(PreviewMsg.GetErrors(PreviewRows), 'Preview');
+        CodeRows594(GetRows);
+        CodeRows594(PreviewRows);
+        Assert.AreEqual(1, Rows594(SetRows, 'MissingParameter', 'data.code is missing, null or empty.'), 'Set: missing');
+        Assert.AreEqual(1, Rows594(SetRows, 'InvalidParameterFormat', ''), 'Set: format');
+        Assert.AreEqual(2, Rows594(SetRows, 'InvalidParameter', '') - Rows594(SetRows, 'InvalidParameter', 'data has a property'), 'Set: value and length');
+    end;
+
+    local procedure CodeRows594(Errors: JsonArray)
+    begin
+        Assert.AreEqual(1, Rows594(Errors, 'MissingParameter', 'data.code'), 'missing');
+        Assert.AreEqual(1, Rows594(Errors, 'InvalidParameterFormat', 'data.code is an object or a list.'), 'format');
+        Assert.AreEqual(1, Rows594(Errors, 'InvalidParameter', 'data.code is longer than 20 characters.'), 'length');
+    end;
+
+    /// <summary>The number of help rows with the code whose condition holds the text.</summary>
+    local procedure Rows594(Errors: JsonArray; ErrorCode: Text; Condition: Text) Result: Integer
+    var
+        Row: JsonToken;
+    begin
+        foreach Row in Errors do
+            if Row.AsObject().GetText('code') = ErrorCode then
+                if (Condition = '') or Row.AsObject().GetText('when').Contains(Condition) then
+                    Result += 1;
+    end;
+
+    local procedure Stored594(): Text
+    var
+        Response: JsonObject;
+        StoredLine: JsonObject;
+        Parameter: JsonToken;
+        Result: Text;
+    begin
+        Response := Send438("Message Type ori"::"Orchestrator.EventSetup.Get", '');
+        Assert.AreEqual('Success', Response.GetText('status'), 'list');
+        StoredLine := FirstLine438(Response);
+        Assert.AreEqual('E594', StoredLine.GetText('code'), 'The list has the own line');
+        Assert.AreEqual('shop594', StoredLine.GetObject('settings').GetText('source'), 'The stored source filter is populated and unchanged');
+        Assert.AreEqual('order594', StoredLine.GetObject('settings').GetText('type'), 'The stored type filter is populated and unchanged');
+        Assert.AreEqual(1, StoredLine.GetArray('parameters').Count(), 'The line has its own parameter');
+        StoredLine.GetArray('parameters').Get(0, Parameter);
+        Assert.AreEqual('orderId', Parameter.AsObject().GetText('name'), 'The parameter name is unchanged');
+        Assert.AreEqual('FromEvent', Parameter.AsObject().GetText('type'), 'The parameter type is unchanged');
+        Assert.AreEqual('@data.body.id', Parameter.AsObject().GetText('value'), 'The parameter value is unchanged');
+        Response.WriteTo(Result);
+        Assert.IsTrue(Result.Contains('"E594"'), 'The list has the line');
+        exit(Result);
+    end;
+
+    local procedure Missing594(Body: Text; Message: Text; NextStep: Text)
+    begin
+        Refused594("Message Type ori"::"Orchestrator.EventSetup.Get", Body, 'MissingParameter', '', Message, '', NextStep);
+    end;
+
+    local procedure Refused594(MessageType: Enum "Message Type ori"; Body: Text; ExpectedCode: Text; Received: Text; Message: Text; Expected: Text; NextStep: Text)
+    var
+        Response: JsonObject;
+        Token: JsonToken;
+        ReceivedText: Text;
+        ExpectedText: Text;
+    begin
+        Response := Send438(MessageType, Body);
+        if Response.Get('received', Token) then
+            ReceivedText := Token.AsValue().AsText();
+        if Response.Get('expected', Token) then
+            ExpectedText := Token.AsValue().AsText();
+        Assert.AreEqual('Error', Response.GetText('status'), 'status: ' + Body);
+        Assert.AreEqual(ExpectedCode, Response.GetText('code'), 'code: ' + Body);
+        Assert.AreEqual('data.code', Response.GetText('parameter'), 'parameter: ' + Body);
+        Assert.AreEqual(Received, ReceivedText, 'received: ' + Body);
+        Assert.AreEqual(Message, Response.GetText('error'), 'error: ' + Body);
+        Assert.AreEqual(Expected, ExpectedText, 'expected: ' + Body);
+        Assert.AreEqual(NextStep, Response.GetText('nextStep'), 'nextStep: ' + Body);
+    end;
+
     /// <summary>Through the dispatcher an unknown property is refused before the type runs, also with a next step.</summary>
     local procedure UnknownProperty581()
     var
