@@ -159,8 +159,9 @@ codeunit 10035499 "Playbook XML ori"
             Refuse(EmptyTxt);
     end;
 
-    // Everything before the outer element is a declaration, comments, processing instructions or a DTD.
-    local procedure CheckNoDocumentType(XmlText: Text)
+    /// <summary>Refuses XML text with a document type definition.</summary>
+    /// <param name="XmlText">The text; what stands before its outer element is a declaration, comments, processing instructions or a DTD.</param>
+    internal procedure CheckNoDocumentType(XmlText: Text)
     var
         Position: Integer;
         Skip: Text;

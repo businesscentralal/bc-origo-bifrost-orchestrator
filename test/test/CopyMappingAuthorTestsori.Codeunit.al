@@ -20,6 +20,8 @@ codeunit 96474 "Copy Mapping Author Tests ori"
     var
         TempSavedCoverage: Record "Change Log Setup (Table)" temporary;
         Assert: Codeunit "Library Assert";
+        FirstViewTok: Label 'WHERE(Code=FILTER(X1))', Locked = true;
+        SecondViewTok: Label 'WHERE(Code=FILTER(X2))', Locked = true;
         LevelCountsTok: Label '%1 %2/%3/%4; ', Locked = true;
         RunCountsTok: Label 'run %1 %2/%3/%4; ', Locked = true;
         CreatedMappings: List of [Guid];
@@ -296,7 +298,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Cleanup(MappingId);
     end;
 
-    /// <summary>AC4/5: block and unblock increment exactly once; maintenance and supplied versions do not.</summary>
+    /// <summary>AC4/5: block, unblock, maintenance and supplied versions do not increment (#496: Blocked is not a configuration change).</summary>
     [Test]
     procedure AC04_AC05_VersionAndBlocked()
     var
@@ -315,24 +317,88 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Row.Add('Blocked', true);
         SetRow(Database::"Copy Table Mapping ori", Row, true);
         Mapping.Get(MappingId);
-        Assert.AreEqual(2, Mapping.Version, 'Block increments once');
+        Assert.AreEqual(1, Mapping.Version, 'Block does not increment');
         Row.Replace('Blocked', false);
         SetRow(Database::"Copy Table Mapping ori", Row, true);
         Mapping.Get(MappingId);
-        Assert.AreEqual(3, Mapping.Version, 'Unblock increments once');
+        Assert.AreEqual(1, Mapping.Version, 'Unblock does not increment');
         Mapping."Last Copy Time" := CurrentDateTime();
         Mapping.Version := 500;
         Mapping.Modify(true);
         Mapping.Get(MappingId);
         // [THEN] Caller supplied version is overwritten, maintenance does not invalidate preview.
-        Assert.AreEqual(3, Mapping.Version, 'Maintenance and direct Version ignored');
+        Assert.AreEqual(1, Mapping.Version, 'Maintenance and direct Version ignored');
         Row.Remove('Blocked');
         Row.Add('Version', 999);
         Response := SetRow(Database::"Copy Table Mapping ori", Row, false);
         AssertFailure(Response, '');
         Mapping.Get(MappingId);
-        Assert.AreEqual(3, Mapping.Version, 'Generic Version write refused');
+        Assert.AreEqual(1, Mapping.Version, 'Generic Version write refused');
         Cleanup(MappingId);
+    end;
+
+    /// <summary>#496 AC1: Blocked and Description of a mapping with a stored source view keep the version over Data.Records.Set; a new view raises it once.</summary>
+    [Test]
+    procedure AC496_FilteredMappingKeepsVersion()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        MappingId: Guid;
+        Header: JsonObject;
+        Row: JsonObject;
+    begin
+        Initialize();
+        // [GIVEN] A header authored with a source view
+        MappingId := CreateGuid();
+        Header := HeaderRow(MappingId);
+        Header.Add('Source Table View', FirstViewTok);
+        SetRow(Database::"Copy Table Mapping ori", Header, true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(FirstViewTok, Mapping."Source Table View", 'Stored view');
+        Assert.AreEqual(1, Mapping.Version, 'Initial version');
+        // [WHEN] Only Blocked or Description changes, over the message and in AL. [THEN] The version stays
+        Row.Add('ID', Format(MappingId, 0, 4));
+        Row.Add('Blocked', true);
+        SetRow(Database::"Copy Table Mapping ori", Row, true);
+        AssertVersion496(MappingId, 1, 'Block');
+        Row.Replace('Blocked', false);
+        Row.Add('Description', 'X496-NEW');
+        SetRow(Database::"Copy Table Mapping ori", Row, true);
+        AssertVersion496(MappingId, 1, 'Unblock and describe');
+        Mapping.Get(MappingId);
+        Mapping.Blocked := true;
+        Mapping.Modify(true);
+        Mapping.Blocked := false;
+        Mapping.Modify(true);
+        AssertVersion496(MappingId, 1, 'Two saves of one record');
+        // [WHEN] The view changes. [THEN] The version rises once
+        Clear(Row);
+        Row.Add('ID', Format(MappingId, 0, 4));
+        Row.Add('Source Table View', SecondViewTok);
+        SetRow(Database::"Copy Table Mapping ori", Row, true);
+        AssertVersion496(MappingId, 2, 'New view');
+        // [GIVEN] A filter that was saved without a view, as the mapping card does
+        Mapping.Get(MappingId);
+        Mapping."Source Table View" := '';
+        Mapping.SetViewAsFilter(FirstViewTok);
+        Mapping.Modify(true);
+        AssertVersion496(MappingId, 3, 'New filter');
+        // [WHEN] Blocked changes. [THEN] The version stays, also when the filter is loaded
+        Mapping.Get(MappingId);
+        Mapping.Blocked := true;
+        Mapping.Modify(true);
+        Mapping.CalcFields("Source Table Filter");
+        Mapping.Blocked := false;
+        Mapping.Modify(true);
+        AssertVersion496(MappingId, 3, 'Filter without a view');
+        Cleanup(MappingId);
+    end;
+
+    local procedure AssertVersion496(MappingId: Guid; Expected: Integer; Step: Text)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+    begin
+        Mapping.Get(MappingId);
+        Assert.AreEqual(Expected, Mapping.Version, Step);
     end;
 
     /// <summary>AC4: child insert, modification and deletion each increment the header once.</summary>
@@ -1163,7 +1229,8 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Card.Description.SetValue('X301-SAVE-AFTER-SUGGEST');
         Card.Close();
         Mapping.Find();
-        Assert.AreEqual(PreviousVersion + 2, Mapping.Version, 'One suggestion bump and one description edit');
+        Assert.AreEqual(PreviousVersion + 1, Mapping.Version, 'One suggestion bump; the description edit does not increment');
+        Assert.AreEqual('X301-SAVE-AFTER-SUGGEST', Mapping.Description, 'Description saved after the suggestion');
         Rule.SetRange("Mapping ID", MappingId);
         Assert.AreEqual(3, Rule.Count(), 'Only the three matching fields');
         // A target-field policy refuses the only compatible author fixture pair without a message.

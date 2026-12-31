@@ -1,0 +1,4 @@
+{
+  "provider": "ValitorPay",
+  "tableView": "WHERE(Due Date=FILTER(..2026-12-31),Payment Method Code=FILTER(<>FALLBACK))"
+}
