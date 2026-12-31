@@ -1,6 +1,11 @@
 ## Unreleased — #612 (a playbook run that a lock ended says whether it can be started again)
 - `Orchestrator.Playbook.Run`: when the step named by `failedStepNo` failed on a deadlock or a lock timeout, the answer adds `errorCode` `RecordLocked` and `nextStep`. The text says that the whole run can be started again only when nothing from the run was saved and no step that ran reaches outside Business Central; otherwise it says that part of the run may be done and names the first step that did not complete. The run is never repeated automatically. Other failures answer as before. The help names every message type that counts as inside Business Central; all others, such as `Help.Apps.Get`, do not. The same holds for a step that sends `"expectedCount": "@preview"`. No new object, parameter or message type.
 
+## Unreleased — #626 (Start conditions on a later step of a commit group)
+- `Orchestrator.Playbook.Verify` has a new warning, `CommitGroupStartConditionIgnored`: a step has Start conditions but is not the first step of its commit group. A run ignores them; only the Start conditions of the first step decide whether the group starts. The next step says how to correct the playbook, in English and Icelandic.
+- `Orchestrator.Playbook.Run`, `Orchestrator.Playbook.Schedule` and the Schedule action check a playbook before they start it, so an existing playbook with such conditions is refused there until it is corrected or `ignoreWarnings` is true (the action asks). Existing schedules, `Orchestrator.Playbook.Enqueue` and job queue runs are not affected, and the run itself is unchanged.
+- The help of commit groups and of Verify lists the warning. No new objects, fields or parameters. Tests `Scenario_AC01_*` to `Scenario_AC13_*` in 96485.
+
 ## Unreleased — #594 (refusal of a data.code with the wrong JSON type)
 - `Orchestrator.EventSetup.Get`, `Orchestrator.EventSetup.Set` and `Orchestrator.Event.Preview` now answer `InvalidParameterFormat` when `data.code` is an object or a list. Before, they answered `MissingParameter` although a code was sent. A code that is null or empty, or left out in Set and Preview, still answers `MissingParameter`.
 - The help of the three types lists every refusal of `data.code`. No new objects, labels or translations. Tests `Scenario594_*` in 96414.
@@ -48,6 +53,13 @@
 - The help examples of `Orchestrator.Report.Run` and `Orchestrator.Entry.Run` now send `expectedCount` 1. Without it, the copied request was answered with `ConfirmationRequired` when **Require Confirmation for Irreversible Messages** is on.
 - The failure example of `Orchestrator.Report.Run` uses report 99003805, which stops on its missing Starting Date. The success example shows `usedPreset` false. Both titles say that no preset is saved for the calling user.
 - Help text only; the message types work as before. No new objects. Test `IrreversibleTypes_EveryExampleRequestCarriesExpectedCount` in 96492.
+## Unreleased — #401 (three sample playbooks for monthly card charges)
+- New sample playbook `CARD-CHARGE-MONTH`: selects the open invoices with a table view, once, and starts the charge. With nothing to charge the run ends Completed.
+- New sample playbook `CARD-CHARGE-DAILY`: continues the batches that have been started, releases invoices the card cannot pay to another payment method, and lists cards that expire, charges with an unknown outcome, batches nobody has started and lines that still wait. It never makes a new selection and never charges an Unknown line again. Its lists are read page by page (needs #589 and #604).
+- New sample playbook `CARD-CHARGE-RELEASE`: CARD-CHARGE-DAILY calls it once per invoice line; it finds the line, then rereads and releases it in one commit group (steps 20–30). Start conditions on the first group member skip lines already released; Success conditions on the reread reject a line that has changed. Both language guides specify the commit settings and step-number ordering.
+- Without `BIFROST TCharge ori` or `BIFROST TToken ori` the run ends as Failed with the reason in the step log, and there is no new try in the same run.
+- They use message types of Bifrost Iceland Treasury. The guides are in English and Icelandic and name the permissions, the schedule and who reads the report. Keep the fallback payment method out of the table view, as the sample does.
+- No product objects. Tests `AC401_*` in 96444 with scripted `Test.CardCharge.*` and `Test.CardToken.List` types; new test objects: table 96407 `Card Charge Fixture ori`, enumextension 96449 `Card Charge Test Types ori` (values 96492-96496).
 
 ## Unreleased — #604 (a paged step also accepts `total`)
 - A paged playbook step reads the row count from `noOfRecords` as before. When the answer has no `noOfRecords`, `total` is used if the same answer also has `skip` and `take` as whole numbers. An invalid `noOfRecords` still fails the step.

@@ -1,0 +1,6 @@
+{
+  "batchId": "@_initial.batchId",
+  "lineNo": "@_initial.lineNo",
+  "paymentMethodCode": "@_initial.paymentMethodCode",
+  "dueDate": "@_initial.dueDate"
+}
