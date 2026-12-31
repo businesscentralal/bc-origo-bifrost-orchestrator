@@ -294,6 +294,254 @@ codeunit 96407 "Playbook Language Tests ori"
         TempArgument.Delete();
     end;
 
+    /// <summary>#543 AC2: start a prepared confirmation using only Foundation and the full Orchestrator role.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Confirm543_AC2_Start()
+    begin
+        ExerciseFullRole543('start');
+    end;
+
+    /// <summary>#543 AC2: inspect the title and file through the card and GetRun, and see the own cue.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Confirm543_AC2_Inspect()
+    begin
+        ExerciseFullRole543('inspect');
+    end;
+
+    /// <summary>#543 AC2: confirm the starter's prepared run from its card.</summary>
+    [Test]
+    [HandlerFunctions('Confirm543Message')]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Confirm543_AC2_CardConfirm()
+    begin
+        ExerciseFullRole543('card-confirm');
+    end;
+
+    /// <summary>#543: the restricted card explicitly reports continuation in the current session.</summary>
+    [MessageHandler]
+    procedure Confirm543Message(MessageText: Text[1024])
+    begin
+        AssertHasText(MessageText, 'You cannot create background jobs. The confirmed run will continue in this session.', 'Þú getur ekki stofnað bakgrunnsverk. Staðfesta keyrslan heldur áfram í þessari setu.');
+    end;
+
+    /// <summary>#543 AC2: reject the starter's prepared run from its card.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Confirm543_AC2_CardReject()
+    begin
+        ExerciseFullRole543('card-reject');
+    end;
+
+    /// <summary>#543 AC2: confirm the starter's prepared run through Resume in the same session.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Confirm543_AC2_ResumeConfirm()
+    begin
+        ExerciseFullRole543('resume-confirm');
+    end;
+
+    /// <summary>#543 AC2: reject the starter's prepared run through Resume.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Confirm543_AC2_ResumeReject()
+    begin
+        ExerciseFullRole543('resume-reject');
+    end;
+
+    local procedure ExerciseFullRole543(Action: Text)
+    var
+        Playbook: Record "Playbook ori";
+        Step: Record "Playbook Step ori";
+        Instance: Record "Playbook Instance ori";
+        Lower: Codeunit "Library - Lower Permissions";
+        Card: TestPage "Playbook Instance Card ori";
+        Cues: TestPage "Playbook Cues ori";
+        Request: JsonObject;
+        Response: JsonObject;
+        Id: Guid;
+        FileId: Guid;
+    begin
+        // [GIVEN] All fixture writes and file staging precede the restricted scope.
+        Lower.SetOutsideO365Scope();
+        Lib.Cleanup(CodeTok);
+        FileId := Stage('[{"value":"X543"}]');
+        Build('{"file":"' + Format(FileId, 0, 4) + '"}', '_initial.file', false, Id);
+        Playbook.Get(CodeTok);
+        Step.Get(CodeTok, 10);
+        Assert.AreEqual(Step."Step Kind"::WaitForConfirmation, Step."Step Kind", 'Fixture is a confirmation step.');
+        AssertStillWaiting(Id);
+        if Action = 'start' then begin
+            FileId := Stage('[{"value":"X543"}]');
+            Playbook.SetInitialRequestTemplate('{"file":"' + Format(FileId, 0, 4) + '"}');
+            Playbook.Description := 'X543 restricted start';
+            Playbook.Modify();
+        end;
+        Commit();
+        Lower.SetExactPermissionSet('BIFROST Full ori');
+        Lower.AddPermissionSet('BIFROST API ori');
+        Lower.AddPermissionSet('BIFROST Orchestr ori');
+        // [WHEN] Each action has its own test and therefore its own permission result.
+        case Action of
+            'start':
+                begin
+                    Request.Add('playbookCode', Playbook.Code);
+                    Request.Add('ignoreWarnings', true);
+                    Response := Dispatch543("Message Type ori"::"Orchestrator.Playbook.Run", Request);
+                    Assert.AreEqual('Success', Response.GetText('status'), 'Restricted start: ' + Format(Response));
+                    Evaluate(Id, Response.GetText('instanceId'));
+                    Instance.Get(Id);
+                    Assert.AreEqual(Instance.Status::"Waiting for Confirmation", Instance.Status, 'Restricted start reaches the confirmation: ' + Instance."Error Text");
+                end;
+            'inspect':
+                begin
+                    Card.OpenView();
+                    Card.GoToKey(Id);
+                    Card.ConfirmationTitle.AssertEquals('Confirm prepared data');
+                    Assert.IsTrue(Card.ConfirmationFiles.First(), 'The card shows the prepared file.');
+                    Card.ConfirmationFiles."File Name".AssertEquals('X469.json');
+                    Card.Close();
+                    Request.Add('instanceId', Format(Id, 0, 4));
+                    Response := Dispatch543("Message Type ori"::"Orchestrator.Playbook.GetRun", Request);
+                    Assert.AreEqual('Success', Response.GetText('status'), 'GetRun: ' + Format(Response));
+                    Assert.AreEqual('Confirm prepared data', Response.GetText('title'), 'GetRun title.');
+                    Assert.AreEqual(1, Response.GetArray('files').Count(), 'GetRun file metadata.');
+                    Request.Add('stagingId', Format(FileId, 0, 4));
+                    Response := Dispatch543("Message Type ori"::"Orchestrator.Playbook.GetRun", Request);
+                    Assert.AreEqual('Success', Response.GetText('status'), 'GetRun file: ' + Format(Response));
+                    Assert.AreEqual(1, Response.GetArray('rows').Count(), 'Prepared file contents are readable.');
+                    Cues.OpenView();
+                    Assert.IsTrue(Cues.RunsToConfirm.AsInteger() > 0, 'The starter sees the own waiting run in the cue.');
+                    Cues.Close();
+                end;
+            'card-confirm', 'card-reject':
+                begin
+                    Card.OpenView();
+                    Card.GoToKey(Id);
+                    if Action = 'card-confirm' then
+                        Card.ConfirmRun.Invoke()
+                    else
+                        Card.RejectRun.Invoke();
+                    Card.Close();
+                end;
+            'resume-confirm', 'resume-reject':
+                begin
+                    Request.Add('instanceId', Format(Id, 0, 4));
+                    if Action = 'resume-confirm' then
+                        Request.Add('decision', 'confirm')
+                    else
+                        Request.Add('decision', 'reject');
+                    Request.Add('background', false);
+                    Response := Dispatch543("Message Type ori"::"Orchestrator.Playbook.Resume", Request);
+                    Assert.AreEqual('Success', Response.GetText('status'), 'Resume: ' + Format(Response));
+                end;
+        end;
+        // [THEN] No Job Queue role is required: accepted confirmation completes in this session.
+        if Action.Contains('confirm') or Action.Contains('reject') then begin
+            Instance.Get(Id);
+            if Action.Contains('confirm') then
+                Assert.AreEqual(Instance.Status::Completed, Instance.Status, 'Own confirmation completes synchronously.')
+            else
+                Assert.AreEqual(Instance.Status::Rejected, Instance.Status, 'Own rejection ends the run.');
+        end;
+        Lower.SetOutsideO365Scope();
+        Lib.Cleanup(CodeTok);
+    end;
+
+    local procedure Dispatch543(MessageType: Enum "Message Type ori"; Request: JsonObject): JsonObject
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+    begin
+        TempArgument.Init();
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(Request);
+        Dispatch.ExecuteInSessionLanguage(MessageType, TempArgument);
+        exit(TempArgument.GetResponseJson());
+    end;
+
+    /// <summary>#543 AC1: legacy stored values are translated for each reader; blank and unknown values are preserved.</summary>
+    [Test]
+    procedure Confirm543_AC1_StoredSources()
+    var
+        Instance: Record "Playbook Instance ori";
+        Card: TestPage "Playbook Instance Card ori";
+        Id: Guid;
+        LanguageId: Integer;
+        SavedLanguage: Integer;
+        Sources: List of [Text];
+        Source: Text;
+        Expected: Text;
+    begin
+        Sources.Add('Run log');
+        Sources.Add('Message type');
+        Sources.Add('');
+        Sources.Add('X543 unknown');
+        SavedLanguage := GlobalLanguage();
+        Build('', '', false, Id);
+        LanguageId := SavedLanguage;
+        foreach Source in Sources do begin
+                Instance.Get(Id);
+                Instance."Answer Source" := CopyStr(Source, 1, MaxStrLen(Instance."Answer Source"));
+                Instance."Answered At" := CurrentDateTime();
+                Instance.Modify();
+                Expected := Source;
+                case Source of
+                    'Run log': Expected := Pick(LanguageId, 'Run log', 'Keyrsluskrá');
+                    'Message type': Expected := Pick(LanguageId, 'Message type', 'Skilaboðagerð');
+                end;
+                Card.OpenView();
+                Card.GoToKey(Id);
+                Card."Answer Source".AssertEquals(Expected);
+                Card.Close();
+                Instance.Get(Id);
+                Assert.AreEqual(Source, Instance."Answer Source", 'Reading the card never changes stored audit text.');
+        end;
+        GlobalLanguage(SavedLanguage);
+        Lib.Cleanup(CodeTok);
+    end;
+
+    /// <summary>#543 AC3, AC5: the full set never grants answering another user's run, from card or Resume.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Confirm543_AC3_ForeignRunRefused()
+    var
+        Instance: Record "Playbook Instance ori";
+        Lower: Codeunit "Library - Lower Permissions";
+        Card: TestPage "Playbook Instance Card ori";
+        Request: JsonObject;
+        Response: JsonObject;
+        Id: Guid;
+    begin
+        Lower.SetOutsideO365Scope();
+        Lib.Cleanup(CodeTok);
+        Build('', '', false, Id);
+        MakeForeign(Id);
+        Lower.SetExactPermissionSet('BIFROST Full ori');
+        Lower.AddPermissionSet('BIFROST API ori');
+        Lower.AddPermissionSet('BIFROST Orchestr ori');
+        Card.OpenView();
+        Card.GoToKey(Id);
+        asserterror Card.ConfirmRun.Invoke();
+        AssertHasText(GetLastErrorText(), 'Bifrost Confirm Prepared Runs', 'Bifröst staðfesta tilbúnar keyrslur');
+        asserterror Card.RejectRun.Invoke();
+        AssertHasText(GetLastErrorText(), 'Bifrost Reject Prepared Runs', 'Bifröst hafna tilbúnum keyrslum');
+        Card.Close();
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('decision', 'confirm');
+        Request.Add('background', false);
+        Response := Dispatch543("Message Type ori"::"Orchestrator.Playbook.Resume", Request);
+        Assert.AreEqual('Error', Response.GetText('status'), 'Resume refuses another user''s confirmation.');
+        Request.Replace('decision', 'reject');
+        Response := Dispatch543("Message Type ori"::"Orchestrator.Playbook.Resume", Request);
+        Assert.AreEqual('Error', Response.GetText('status'), 'Resume refuses another user''s rejection.');
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::"Waiting for Confirmation", Instance.Status, 'No foreign answer changes the run.');
+        Assert.AreEqual(0DT, Instance."Answered At", 'No foreign answer is audited.');
+        Lower.SetOutsideO365Scope();
+        Lib.Cleanup(CodeTok);
+    end;
+
     local procedure SummaryRequest(): Text
     begin
         exit('{"messageTypes":["Orchestrator.Playbook.Run"],"detail":"summary"}');

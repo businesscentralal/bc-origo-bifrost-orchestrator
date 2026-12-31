@@ -1,8 +1,9 @@
 namespace Origo.Bifrost.Orchestrator;
 
 /// <summary>
-/// Full permission set for the Bifrost Orchestrator extension: every table, page and
-/// codeunit the application owns. Assign it together with a Bifröst Foundation
+/// Full scheduling and playbook role, including confirmation of the starter's own runs.
+/// Copy mapping, events, Table Data and answering other users' runs have separate sets.
+/// Assign it together with a Bifröst Foundation
 /// permission set (<c>BIFROST Full ori</c> or <c>BIFROST Read ori</c>) - the message
 /// loop, the request log and the secret store live in Foundation, and job queue
 /// scheduling additionally needs the base-application job queue permissions.
@@ -11,6 +12,7 @@ permissionset 10035535 "BIFROST Orchestr ori"
 {
     Assignable = true;
     Caption = 'Bifrost Orchestrator', MaxLength = 30, Comment = 'is-IS=Bifröst stjórnandi';
+    IncludedPermissionSets = "BIFROST ConfInt ori";
 
     Permissions =
         codeunit "Playbook Integrity ori" = X,
