@@ -34,6 +34,10 @@ codeunit 96430 "Check Step Error Tests"
         StopInitialTok: Label '{"data":{"primaryKey":{"No_":"101001"}},"text":"abc","number":12.5,"date":"2026-12-24","flag":true,"nothing":null,"mail":"a@b","at":"see @_initial.text"}', Locked = true;
         DueDateTok: Label 'Due Date @_initial.date on document @_initial.data.primaryKey.No_ is not a working day.', Locked = true;
         DueDateFilledTok: Label 'Due Date 2026-12-24 on document 101001 is not a working day.', Locked = true;
+        RunPrefix534EnTok: Label 'Step %1 failed: ', Locked = true;
+        RunPrefix534IsTok: Label 'Skref %1 mistókst: ', Locked = true;
+        More534EnTok: Label ' (%1 more)', Locked = true;
+        More534IsTok: Label ' (%1 til viðbótar)', Locked = true;
 
         CallerTok: Label 'CALL589-A', Locked = true;
         CalledTok: Label 'CALL589-B', Locked = true;
@@ -44,6 +48,473 @@ codeunit 96430 "Check Step Error Tests"
         AfterCallTok: Label '{"step":"30","own":"@10.value","run":"@_run","steps":"@_steps","last":"@_sys.lastRun.instanceId","lastSuccessful":"@_sys.lastSuccessfulRun.instanceId","called":"@20.called","calledRun":"@20.run"}', Locked = true;
         RemoveStepIn: Code[20];
         RemoveStepNo: Integer;
+
+    // #534 extends this codeunit because the test codeunit range is full.
+    /// <summary>Issue #534: OneSeveralAndDuplicate.</summary>
+    [Test]
+    procedure Problems534_OneSeveralAndDuplicate()
+    var
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in Stop461Languages() do begin
+            GlobalLanguage(LanguageId);
+            AssertProblem534('[{"error":"Vendor is blocked.","parameter":"SECRET-PARAM","nextStep":"SECRET-NEXT","value":"SECRET-VALUE"}]', 'InvalidLine: Nothing created. Vendor is blocked.');
+            AssertProblem534('[{"error":"Vendor is blocked."},{"error":"Vendor is blocked."}]', 'InvalidLine: Nothing created. Vendor is blocked.' + More534(1));
+            AssertProblem534('[{},null,{"error":" "},{"message":"Readable problem."},{}]', 'InvalidLine: Nothing created. Readable problem.' + More534(4));
+            AssertProblem534('["Plain problem.",{}]', 'InvalidLine: Nothing created. Plain problem.' + More534(1));
+            AssertProblem534('[{"error":"","message":"Do not use fallback."},{"error":"Readable problem."}]', 'InvalidLine: Nothing created. Readable problem.' + More534(1));
+            AssertProblem534('[{"error":{},"message":"Do not use fallback."},{"error":[1]},{"error":"Readable problem."}]', 'InvalidLine: Nothing created. Readable problem.' + More534(2));
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>Issue #534: MissingEmptyAndMalformed.</summary>
+    [Test]
+    procedure Problems534_MissingEmptyAndMalformed()
+    var
+        Shape: Text;
+        Shapes: List of [Text];
+    begin
+        Shapes.Add('[]');
+        Shapes.Add('null');
+        Shapes.Add('{}');
+        Shapes.Add('"not an array"');
+        Shapes.Add('5');
+        Shapes.Add('true');
+        Shapes.Add('[null,{},[],true,5,{"error":null},{"error":5},{"error":" "}]');
+        foreach Shape in Shapes do
+            AssertProblem534(Shape, 'InvalidLine: Nothing created');
+        AssertProblem534('', 'InvalidLine: Nothing created');
+    end;
+
+    /// <summary>Issue #534: PunctuationAndExistingText.</summary>
+    [Test]
+    procedure Problems534_PunctuationAndExistingText()
+    var
+        Helper: Codeunit "Playbook JSON Helper ori";
+        Headline: Text;
+        Punctuation: Text;
+        Marks: Text;
+        ErrorText: Text;
+        Suffix: Text;
+    begin
+        Marks := '.,!,?,:,;,…';
+        foreach Punctuation in Marks.Split(',') do begin
+            Headline := 'Headline' + Punctuation;
+            Assert.IsTrue(Helper.IsErrorResponse('{"status":"Error","error":"' + Headline + '","errors":["First problem."]}', ErrorText), 'Error classified');
+            Assert.AreEqual(Headline + ' First problem.', ErrorText, 'Existing punctuation kept');
+        end;
+        Suffix := More534(1);
+        Assert.IsTrue(Helper.IsErrorResponse('{"status":"Error","error":"First problem. Already named.","errors":["First problem.",{}]}', ErrorText), 'Error classified');
+        Assert.AreEqual('First problem. Already named.' + Suffix, ErrorText, 'No duplicate problem; count still present');
+    end;
+
+    /// <summary>Issue #534: SuccessAndCondition.</summary>
+    [Test]
+    procedure Problems534_SuccessAndCondition()
+    var
+        Helper: Codeunit "Playbook JSON Helper ori";
+        ErrorText: Text;
+        Headline: Text;
+        Response: Text;
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in Stop461Languages() do begin
+            GlobalLanguage(LanguageId);
+            Lib.CreatePlaybook('X534');
+            Lib.AddStep('X534', 150, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{"step":"X534"}', 0, '', 0);
+            Lib.AddSuccessCondition('X534', 150, 'validationResult', 'Ready');
+            Response := '{"status":"Success","validationResult":"NotReady"';
+            Headline := Helper.DescribeStepFailure(Response + '}', 'X534', 150, "Playbook Cond. Type ori"::Success);
+            Response += ',"errors":["Vendor is blocked.",{}]}';
+            Assert.IsFalse(Helper.IsErrorResponse(Response, ErrorText), 'Success remains a success answer');
+            Assert.AreEqual('', ErrorText, 'Success classifier leaves error empty');
+            Assert.AreEqual(Headline + ' Vendor is blocked.' + More534(1), Helper.DescribeStepFailure(Response, 'X534', 150, "Playbook Cond. Type ori"::Success), 'The failed condition also names the problem');
+            Lib.Cleanup('X534');
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>Issue #534: LongProblemKeepsHeadlineAndCount.</summary>
+    [Test]
+    procedure Problems534_LongProblemKeepsHeadlineAndCount()
+    var
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in Stop461Languages() do begin
+            GlobalLanguage(LanguageId);
+            RunProblem534(false, false, PadStr('', 3000, 'x'));
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>Issue #534: RunAndConditionSurfaces.</summary>
+    [Test]
+    procedure Problems534_RunAndConditionSurfaces()
+    var
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in Stop461Languages() do begin
+            GlobalLanguage(LanguageId);
+            RunProblem534(false, false, 'Vendor is blocked.');
+            RunProblem534(true, false, 'Vendor is blocked.');
+            RunProblem534(false, true, 'Vendor is blocked.');
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>Issue #534: RestrictedCaller.</summary>
+    [Test]
+    procedure Problems534_RestrictedCaller()
+    begin
+        RunProblem534(false, false, 'Vendor is blocked.', true);
+    end;
+
+    /// <summary>Issue #534: ResumeSurfaces.</summary>
+    [Test]
+    procedure Problems534_ResumeSurfaces()
+    var
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in Stop461Languages() do begin
+            GlobalLanguage(LanguageId);
+            RunProblem534(false, false, 'Vendor is blocked.', false, true);
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure AssertProblem534(ErrorsJson: Text; Expected: Text)
+    var
+        Helper: Codeunit "Playbook JSON Helper ori";
+        Response: Text;
+        ErrorText: Text;
+    begin
+        Response := '{"status":"Error","code":"InvalidLine","error":"Nothing created"';
+        if ErrorsJson <> '' then
+            Response += ',"errors":' + ErrorsJson;
+        Response += '}';
+        Assert.IsTrue(Helper.IsErrorResponse(Response, ErrorText), 'Refusal remains a failure');
+        Assert.AreEqual(Expected, ErrorText, 'First readable problem only; no parameter, value or nextStep');
+    end;
+
+    /// <summary>Issue #534: exact problem budget and overflowing headline remain safe.</summary>
+    [Test]
+    procedure Problems534_LengthBoundaries()
+    var
+        Helper: Codeunit "Playbook JSON Helper ori";
+        Response: JsonObject;
+        Problems: JsonArray;
+        ResponseText: Text;
+        ErrorText: Text;
+        Headline: Text;
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+        ProblemLength: Integer;
+        Boundary: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in Stop461Languages() do begin
+            GlobalLanguage(LanguageId);
+            Clear(Response);
+            Clear(Problems);
+            Response.Add('status', 'Error');
+            Response.Add('error', 'Headline');
+            Problems.Add(PadStr('', 3000, 'x'));
+            Problems.Add('Other');
+            Response.Add('errors', Problems);
+            Response.WriteTo(ResponseText);
+            Assert.IsTrue(Helper.IsErrorResponse(ResponseText, ErrorText), 'Long problem classified');
+            Boundary := StrLen(ErrorText) - StrLen('Headline. ') - StrLen(More534(1));
+            for ProblemLength := Boundary - 1 to Boundary + 1 do begin
+                Clear(Problems);
+                Problems.Add(PadStr('', ProblemLength, 'x'));
+                Problems.Add('Other');
+                Response.Replace('errors', Problems);
+                Response.WriteTo(ResponseText);
+                Assert.IsTrue(Helper.IsErrorResponse(ResponseText, ErrorText), 'Boundary problem classified');
+                Assert.AreEqual('Headline. ' + PadStr('', Minimum534(ProblemLength, Boundary), 'x') + More534(1), ErrorText, 'Only the problem is shortened at the exact budget');
+            end;
+            Headline := PadStr('', 2050, 'H');
+            Response.Replace('error', Headline);
+            Response.WriteTo(ResponseText);
+            Assert.IsTrue(Helper.IsErrorResponse(ResponseText, ErrorText), 'Oversized headline classified');
+            Assert.AreEqual(Headline, ErrorText, 'An oversized headline keeps the existing downstream truncation behavior');
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>Issue #534 amendment: a contained first problem keeps its complete count at the actual run-prefix boundary.</summary>
+    [Test]
+    procedure Problems534_ContainedProblemBoundary()
+    var
+        Helper: Codeunit "Playbook JSON Helper ori";
+        Response: JsonObject;
+        Problems: JsonArray;
+        ResponseText: Text;
+        ErrorText: Text;
+        Headline: Text;
+        Prefix: Text;
+        StepNo: Integer;
+        StepNumbers: List of [Integer];
+        Boundary: Integer;
+        HeadlineLength: Integer;
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        StepNumbers.Add(150);
+        StepNumbers.Add(-2147483647 - 1);
+        foreach LanguageId in Stop461Languages() do begin
+            GlobalLanguage(LanguageId);
+            foreach StepNo in StepNumbers do begin
+                if LanguageId = 1039 then
+                    Prefix := StrSubstNo(RunPrefix534IsTok, StepNo)
+                else
+                    Prefix := StrSubstNo(RunPrefix534EnTok, StepNo);
+                Boundary := 2048 - StrLen(Prefix) - StrLen(More534(1));
+                for HeadlineLength := Boundary - 1 to Boundary + 1 do begin
+                    Headline := PadStr('First problem.', HeadlineLength, 'H');
+                    Clear(Response);
+                    Clear(Problems);
+                    Response.Add('status', 'Error');
+                    Response.Add('error', Headline);
+                    Problems.Add('First problem.');
+                    Problems.Add('Other problem.');
+                    Response.Add('errors', Problems);
+                    Response.WriteTo(ResponseText);
+                    Assert.IsTrue(Helper.IsErrorResponse(ResponseText, ErrorText, StepNo), 'Contained problem classified');
+                    if HeadlineLength <= Boundary then begin
+                        Assert.AreEqual(Headline + More534(1), ErrorText, 'The whole headline and whole count fit with the actual prefix');
+                        Assert.IsTrue(StrLen(Prefix + ErrorText) <= 2048, 'The complete run text fits');
+                    end else
+                        Assert.AreEqual(Headline, ErrorText, 'Insufficient space keeps the headline without a partial count');
+                    Assert.AreEqual(ErrorText, Helper.DescribeStepFailure(ResponseText, 'X534', StepNo, "Playbook Cond. Type ori"::Success), 'Both error entry points use the same budget');
+                    if StepNo = -2147483647 - 1 then begin
+                        Assert.IsTrue(Helper.IsErrorResponse(ResponseText, ErrorText), 'The original helper signature remains supported');
+                        if HeadlineLength <= Boundary then
+                            Assert.AreEqual(Headline + More534(1), ErrorText, 'Unknown step keeps a whole suffix with the conservative budget')
+                        else
+                            Assert.AreEqual(Headline, ErrorText, 'Unknown step never cuts the count mid-token');
+                    end;
+                end;
+            end;
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>Issue #534 amendment: the reported long-headline cases survive Run, Resume, GetRun and the run card.</summary>
+    [Test]
+    procedure Problems534_ContainedProblemSurfaces()
+    var
+        Headline: Text;
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in Stop461Languages() do begin
+            GlobalLanguage(LanguageId);
+            if LanguageId = 1039 then
+                Headline := PadStr('First problem.', 1998, 'H')
+            else
+                Headline := PadStr('First problem.', 2007, 'H');
+            RunProblem534(false, false, 'First problem.', false, false, Headline);
+            RunProblem534(false, true, 'First problem.', false, false, Headline);
+            RunProblem534(false, false, 'First problem.', false, true, Headline);
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure Minimum534(First: Integer; Second: Integer): Integer
+    begin
+        if First < Second then
+            exit(First);
+        exit(Second);
+    end;
+
+    /// <summary>Issue #534: errors in a successful answer do not fail a step, including a Check answering no.</summary>
+    [Test]
+    procedure Problems534_SuccessAndAnsweredNo()
+    var
+        Instance: Record "Playbook Instance ori";
+        StepLog: Record "Playbook Step Log ori";
+        Fixture: Codeunit "Condition Response Msg ori";
+        Answers: List of [Text];
+        InstanceId: Guid;
+        StepType: Enum "Playbook Step Type ori";
+        Ordinal: Integer;
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        Answers.Add('{"status":"Success","errors":["A problem.","Another."]}');
+        foreach LanguageId in Stop461Languages() do begin
+            GlobalLanguage(LanguageId);
+            foreach Ordinal in StepType.Ordinals() do begin
+                StepType := "Playbook Step Type ori".FromInteger(Ordinal);
+                Lib.CreatePlaybook('X534');
+                Lib.AddStep('X534', 150, StepType, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{"step":"X534"}', 0, '', 0);
+                if StepType = StepType::Check then
+                    Lib.AddSuccessCondition('X534', 150, 'status', 'No');
+                Fixture.Script('X534', Answers);
+                Lib.RunPlaybook('X534', InstanceId);
+                Instance.Get(InstanceId);
+                Assert.AreEqual(Instance.Status::Completed, Instance.Status, 'Successful step or answered-no Check completes run');
+                Assert.AreEqual('', Instance."Error Text", 'No run error');
+                StepLog.SetRange("Instance ID", InstanceId);
+                StepLog.FindFirst();
+                Assert.AreEqual('', StepLog."Error Text", 'No step error');
+                Fixture.ResetScript();
+                Lib.Cleanup('X534');
+            end;
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure More534(Count: Integer): Text
+    begin
+        if GlobalLanguage() = 1039 then
+            exit(StrSubstNo(More534IsTok, Count));
+        exit(StrSubstNo(More534EnTok, Count));
+    end;
+
+    local procedure RunProblem534(ConditionFailure: Boolean; CheckStep: Boolean; FirstProblem: Text)
+    begin
+        RunProblem534(ConditionFailure, CheckStep, FirstProblem, false);
+    end;
+
+    local procedure RunProblem534(ConditionFailure: Boolean; CheckStep: Boolean; FirstProblem: Text; Restricted: Boolean)
+    begin
+        RunProblem534(ConditionFailure, CheckStep, FirstProblem, Restricted, false);
+    end;
+
+    local procedure RunProblem534(ConditionFailure: Boolean; CheckStep: Boolean; FirstProblem: Text; Restricted: Boolean; WaitFirst: Boolean)
+    begin
+        RunProblem534(ConditionFailure, CheckStep, FirstProblem, Restricted, WaitFirst, '');
+    end;
+
+    local procedure RunProblem534(ConditionFailure: Boolean; CheckStep: Boolean; FirstProblem: Text; Restricted: Boolean; WaitFirst: Boolean; Headline: Text)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Instance: Record "Playbook Instance ori";
+        StepLog: Record "Playbook Step Log ori";
+        Step: Record "Playbook Step ori";
+        Fixture: Codeunit "Condition Response Msg ori";
+        Handler: Codeunit "Playbook Msg Handler ori";
+        ConfirmHandler: Codeunit "Playbook Confirm Handler ori";
+        Helper: Codeunit "Playbook JSON Helper ori";
+        Lower: Codeunit "Library - Lower Permissions";
+        Card: TestPage "Playbook Instance Card ori";
+        Request: JsonObject;
+        Response: JsonObject;
+        Problems: JsonArray;
+        Answer: JsonObject;
+        Answers: List of [Text];
+        InstanceId: Guid;
+        AnswerText: Text;
+        ExpectedStep: Text;
+        ExpectedRun: Text;
+    begin
+        Lib.CreatePlaybook('X534');
+        if WaitFirst then begin
+            Lib.AddStep('X534', 100, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{}', 0, '', 0);
+            Step.Get('X534', 100);
+            Step."Step Kind" := Step."Step Kind"::WaitForConfirmation;
+            Step."Confirmation Title" := 'X534 confirm';
+            Step.Modify();
+        end;
+        if CheckStep then
+            Lib.AddStep('X534', 150, "Playbook Step Type ori"::Check, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{"step":"X534"}', 0, '', 0)
+        else
+            Lib.AddStep('X534', 150, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{"step":"X534"}', 0, '', 0);
+        if ConditionFailure then begin
+            Answer.Add('status', 'Success');
+            Answer.Add('validationResult', 'NotReady');
+            Lib.AddSuccessCondition('X534', 150, 'validationResult', 'Ready');
+        end else begin
+            Lib.AddStatusSuccessCondition('X534', 150);
+            Answer.Add('status', 'Error');
+            Answer.Add('code', 'InvalidLine');
+            Answer.Add('error', 'Nothing created');
+        end;
+        if Headline <> '' then
+            Answer.Replace('error', Headline);
+        Problems.Add(FirstProblem);
+        Problems.Add(FirstProblem);
+        Answer.Add('errors', Problems);
+        Answer.WriteTo(AnswerText);
+        ExpectedStep := Helper.DescribeStepFailure(AnswerText, 'X534', 150, "Playbook Cond. Type ori"::Success);
+        if Headline <> '' then
+            Assert.AreEqual('InvalidLine: ' + Headline + More534(1), ExpectedStep, 'Reported long headline keeps the entire remaining-problem count');
+        Answers.Add(AnswerText);
+        Fixture.Script('X534', Answers);
+        Request.Add('playbookCode', 'X534');
+        Request.Add('ignoreWarnings', true);
+        TempArgument.Init();
+        // Reusing this argument for Resume/GetRun requires a persisted temporary row:
+        // Foundation's ModifyIfExists deliberately does nothing when ID is empty.
+        TempArgument.ID := CreateGuid();
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(Request);
+        Commit();
+        if Restricted then begin
+            Lower.SetExactPermissionSet('BIFROST Full ori');
+            Lower.AddPermissionSet('BIFROST API ori');
+            Lower.AddPermissionSet('BIFROST Orchestr ori');
+        end;
+        Handler.ExecuteRun(TempArgument);
+        Response := TempArgument.GetResponseJson();
+        Evaluate(InstanceId, Response.GetText('instanceId'));
+        Instance.Get(InstanceId);
+        if Restricted then
+            Lower.SetOutsideO365Scope();
+        if WaitFirst then begin
+            Assert.AreEqual(Instance.Status::"Waiting for Confirmation", Instance.Status, 'Run waits before failing step');
+            Clear(Request);
+            Request.Add('instanceId', Format(InstanceId, 0, 4));
+            Request.Add('decision', 'confirm');
+            TempArgument.SetRequestJson(Request);
+            ConfirmHandler.ExecuteResume(TempArgument);
+            Response := TempArgument.GetResponseJson();
+            Instance.Get(InstanceId);
+        end;
+        Assert.AreEqual(Instance.Status::Failed, Instance.Status, 'Run failed: ' + Format(Response));
+        StepLog.SetRange("Instance ID", InstanceId);
+        StepLog.SetRange("Step No.", 150);
+        StepLog.FindFirst();
+        Assert.AreEqual(ExpectedStep, StepLog."Error Text", 'Step text stored without losing the tail');
+        Assert.AreEqual(More534(1), CopyStr(StepLog."Error Text", StrLen(StepLog."Error Text") - StrLen(More534(1)) + 1), 'Count kept');
+        if GlobalLanguage() = 1039 then
+            ExpectedRun := 'Skref 150 mistókst: ' + ExpectedStep
+        else
+            ExpectedRun := 'Step 150 failed: ' + ExpectedStep;
+        Assert.AreEqual(ExpectedRun, Instance."Error Text", 'Run keeps the same headline and problem/count tail');
+        Assert.IsTrue(StrLen(ExpectedRun) <= 2048, 'Run fits its field');
+        Assert.AreEqual(ExpectedRun, Response.GetText('error'), 'Run or Resume response');
+        if not WaitFirst then
+            Assert.AreEqual(150, Response.GetInteger('failedStepNo'), 'Run names the failed step');
+        Clear(Request);
+        Request.Add('instanceId', Format(InstanceId, 0, 4));
+        TempArgument.SetRequestJson(Request);
+        ConfirmHandler.ExecuteGetRun(TempArgument);
+        Response := TempArgument.GetResponseJson();
+        Assert.AreEqual(ExpectedRun, Response.GetText('error'), 'GetRun response');
+        Card.OpenView();
+        Card.GoToRecord(Instance);
+        Card."Error Text".AssertEquals(ExpectedRun);
+        Card.Close();
+        Fixture.ResetScript();
+        Lib.Cleanup('X534');
+    end;
 
     // ---- the error classifier --------------------------------------------------------------
 

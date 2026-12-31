@@ -403,6 +403,33 @@ codeunit 10035488 "Copy Msg Common ori"
             RespondCode(Argument, IssueCodeName);
     end;
 
+    /// <summary>#496: refuses a changed version. When the request resumes the caller's own run and the mapping changed after that run began, a new Preview cannot help, so the next step says how to copy the remaining rows.</summary>
+    internal procedure RespondVersionChanged(var Argument: Record "Message Argument ori"; Mapping: Record "Copy Table Mapping ori"; ResumeId: Guid)
+    var
+        CopyRun: Record "Copy Table Run ori";
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+        IssueCodeName: Text;
+    begin
+        IssueCodeName := 'VersionChanged';
+        if not IsNullGuid(ResumeId) then
+            if CopyRun.Get(ResumeId) then
+                if (CopyRun."Mapping ID" = Mapping.ID) and (CopyRun.SystemModifiedBy = MappingCheck.GetCallerUserSecurityId()) and (CopyRun.Version <> Mapping.Version) then begin
+                    Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(RefusedErr, IssueCodeName), 'code', IssueCodeName, '', NoResumeNextTok);
+                    exit;
+                end;
+        RespondCode(Argument, IssueCodeName);
+    end;
+
+    /// <summary>#499: the next step of a run whose session has ended. It names resume only when the run can be resumed.</summary>
+    internal procedure EndedRunNextStep(CopyRun: Record "Copy Table Run ori"; Mapping: Record "Copy Table Mapping ori"): Text
+    begin
+        if CopyRun.Atomic then
+            exit(EndedAtomicNextTok);
+        if CopyRun.Version <> Mapping.Version then
+            exit(NoResumeNextTok);
+        exit(StrSubstNo(EndedResumeNextTok, Format(CopyRun.ID, 0, 4)));
+    end;
+
     /// <summary>True for a table mapping whose atomic:false is refused: it deletes its source, or the Run is in a Commit After Step group (Omit Commit).</summary>
     local procedure MustStayAtomic(Argument: Record "Message Argument ori"; Mapping: Record "Copy Table Mapping ori"): Boolean
     begin
@@ -787,6 +814,9 @@ SourceFilterTok: Label 'sourceFilter', Locked = true;
         CodeExpectedTok: Label 'the code of one of your own copy mappings', Comment = 'is-IS=kóði einnar af þínum eigin afritunarvörpunum';
         MissingCodeErr: Label 'Parameter "code" is required.', Comment = 'is-IS=Færibreytan "code" er nauðsynleg.';
         MissingCodeNextTok: Label 'Send the code of the copy mapping in data.code.', Comment = 'is-IS=Sendu kóða afritunarvörpunarinnar í data.code.';
+        NoResumeNextTok: Label 'This run cannot be resumed, because the mapping changed after the run began. To copy the remaining rows, start a new run: if Conflict Mode is InsertOnly, first set it to SkipExisting, so that the rows already copied are left alone. Then run Orchestrator.CopyMapping.Preview and send Orchestrator.CopyMapping.Run without resume.', Comment = 'is-IS=Ekki er hægt að halda þessari keyrslu áfram því vörpunin breyttist eftir að keyrslan hófst. Til að afrita færslurnar sem eftir eru skaltu hefja nýja keyrslu: ef árekstrarhamur er Aðeins stofna (InsertOnly) skaltu fyrst breyta honum í Sleppa fyrirliggjandi (SkipExisting), svo að færslur sem þegar hafa verið afritaðar haldist óbreyttar. Keyrðu síðan Orchestrator.CopyMapping.Preview og sendu Orchestrator.CopyMapping.Run án resume.';
+        EndedResumeNextTok: Label 'The session of this run has ended. The finished batches are kept. To copy the remaining rows, run Orchestrator.CopyMapping.Preview, then send Orchestrator.CopyMapping.Run with its version and expectedCount, atomic false and resume %1.', Comment = '%1 = run ID, is-IS=Lotu þessarar keyrslu er lokið. Afritaðar runur haldast. Til að afrita færslurnar sem eftir eru skaltu keyra Orchestrator.CopyMapping.Preview og senda síðan Orchestrator.CopyMapping.Run með version og expectedCount þaðan, atomic false og resume %1.';
+        EndedAtomicNextTok: Label 'The session of this run has ended and nothing was saved. Run Orchestrator.CopyMapping.Preview and start a new run.', Comment = 'is-IS=Lotu þessarar keyrslu er lokið og ekkert var vistað. Keyrðu Orchestrator.CopyMapping.Preview og hefðu nýja keyrslu.';
         RefusedErr: Label '%1: the request was refused and nothing was written.', Comment = '%1 = aggregate issue code, is-IS=%1: beiðninni var hafnað og engu var skrifað.';
         RecordLockedErr: Label 'RecordLocked: another session holds a lock on the same records. Nothing was written.', Comment = 'is-IS=RecordLocked: önnur lota heldur lás á sömu færslum. Engu var skrifað.';
         RecordLockedNextTok: Label 'Send the same call again after a moment.', Comment = 'is-IS=Sendu sama kall aftur eftir smástund.';
