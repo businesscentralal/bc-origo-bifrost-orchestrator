@@ -367,6 +367,12 @@ codeunit 10035549 "Playbook Log Mgt ori"
         exit(Masked);
     end;
 
+    /// <summary>The text that stands for a masked value.</summary>
+    internal procedure MaskText(): Text
+    begin
+        exit(RedactedTok);
+    end;
+
     local procedure IsNullValue(Token: JsonToken): Boolean
     begin
         if not Token.IsValue() then
@@ -374,7 +380,9 @@ codeunit 10035549 "Playbook Log Mgt ori"
         exit(Token.AsValue().IsNull());
     end;
 
-    local procedure IsSecretLikeKey(KeyName: Text): Boolean
+    /// <summary>True when a value under this name is masked in the log and in answers.</summary>
+    /// <param name="KeyName">The property name.</param>
+    internal procedure IsSecretLikeKey(KeyName: Text): Boolean
     var
         Marker: Text;
         Lower: Text;

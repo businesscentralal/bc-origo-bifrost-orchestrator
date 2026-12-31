@@ -17,6 +17,9 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         IdErr: Label 'instanceId must be a non-empty GUID.', Comment = 'is-IS=instanceId verður að vera gilt GUID-auðkenni.';
         ParameterErr: Label 'Invalid %1. Allowed: %2.', Comment = '%1 = parameter, %2 = allowed range, is-IS=Ógilt %1. Leyfilegt: %2.';
         DirectNextTxt: Label 'Read your run with Orchestrator.Playbook.GetRun, then call Resume directly as its starter.', Comment = 'is-IS=Lestu keyrsluna þína með Orchestrator.Playbook.GetRun og kallaðu síðan beint á Resume sem upphafsnotandi.';
+        RunFileTxt: Label 'a file of this run', Comment = 'is-IS=skrá úr þessari keyrslu';
+        WaitingRunTxt: Label 'a run you started that waits for confirmation', Comment = 'is-IS=keyrsla sem þú ræstir og bíður staðfestingar';
+        UpdateNextTxt: Label 'Read your run with Orchestrator.Playbook.GetRun, then call UpdateRun directly as its starter while it waits.', Comment = 'is-IS=Lestu keyrsluna þína með Orchestrator.Playbook.GetRun og kallaðu síðan beint á UpdateRun sem upphafsnotandi meðan hún bíður.';
         SessionNextTxt: Label 'Call Orchestrator.Playbook.Resume again with background false.', Comment = 'is-IS=Kallaðu aftur á Orchestrator.Playbook.Resume með background false.';
         SmallerNextTxt: Label 'Request fewer rows with take, or ask for files without workspace. The complete result was not returned.', Comment = 'is-IS=Biðja skal um færri raðir með take eða skrár án vinnusvæðis. Heildarniðurstöðunni var ekki skilað.';
         WorkspaceNextTxt: Label 'Workspace exceeds 1 MB; ask with include files. workspaceSize gives its complete size in bytes.', Comment = 'is-IS=Vinnusvæðið er stærra en 1 MB; biddu um include files. workspaceSize gefur alla stærð þess í bætum.';
@@ -33,6 +36,7 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         Confirmation: Codeunit "Playbook Confirmation ori";
         LogMgt: Codeunit "Playbook Log Mgt ori";
         Question: Codeunit "Playbook Question ori";
+        EditLines: Codeunit "Playbook Edit Lines ori";
         SavedQuestion: JsonObject;
         Request: JsonObject;
         Response: JsonObject;
@@ -48,6 +52,7 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         IncludeWorkspace: Boolean;
         IncludeFiles: Boolean;
         IncludeStepLog: Boolean;
+        IncludeEditable: Boolean;
         StepNo: Integer;
         Value: Text;
     begin
@@ -71,11 +76,13 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         end;
         IncludeWorkspace := true;
         IncludeFiles := true;
+        IncludeEditable := true;
         if Request.Get('include', Include) then begin
             IncludeWorkspace := false;
             IncludeFiles := false;
+            IncludeEditable := false;
             if not Include.IsArray() then begin
-                Refuse(Argument, StrSubstNo(ParameterErr, 'include', '["workspace","files","stepLog"]'), 'include', 'array');
+                Refuse(Argument, StrSubstNo(ParameterErr, 'include', '["workspace","files","stepLog","editable"]'), 'include', 'array');
                 exit;
             end;
             foreach Item in Include.AsArray() do begin
@@ -87,8 +94,9 @@ codeunit 10035118 "Playbook Confirm Handler ori"
                     'workspace': IncludeWorkspace := true;
                     'files': IncludeFiles := true;
                     'stepLog': IncludeStepLog := true;
+                    'editable': IncludeEditable := true;
                     else begin
-                        Refuse(Argument, StrSubstNo(ParameterErr, 'include', 'workspace, files, stepLog'), 'include', 'workspace, files, stepLog');
+                        Refuse(Argument, StrSubstNo(ParameterErr, 'include', 'workspace, files, stepLog, editable'), 'include', 'workspace, files, stepLog, editable');
                         exit;
                     end;
                 end;
@@ -147,6 +155,9 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         State := Wait.GetState();
         if Question.GetQuestion(State, SavedQuestion) then
             Response.Add('question', SavedQuestion);
+        // skip and take page the lines, unless they page the step log or the rows of a file.
+        if IncludeEditable and EditLines.HasList(State) then
+            Response.Add('editable', EditLines.GetRunObject(State, Skip, Take, not IncludeStepLog and IsNullGuid(FileId)));
         if IncludeWorkspace then begin
             State.GetObject('workspace').WriteTo(Value);
             Value := LogMgt.MaskSecrets(Value);
@@ -169,7 +180,7 @@ codeunit 10035118 "Playbook Confirm Handler ori"
             Response.Add('files', Files);
         if not IsNullGuid(FileId) then begin
             if not File.FindFirst() then begin
-                Refuse(Argument, UnknownErr, 'stagingId', 'a file of this run');
+                Refuse(Argument, UnknownErr, 'stagingId', RunFileTxt);
                 exit;
             end;
             AddRows(File, Skip, Take, Response);
@@ -195,6 +206,7 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         Decision: Text;
         Reason: Text;
         Refusal: Text;
+        Parameter: Text;
         Expected: Text;
         NextStep: Text;
         Background: Boolean;
@@ -223,7 +235,13 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         end;
         if Request.Get('answer', Token) then
             Confirmation.SetAnswer(Token);
+        if Request.Get('version', Token) then
+            Confirmation.SetVersion(Token);
         if not Confirmation.Answer(Id, Decision, Reason, Background, false, Refusal) then begin
+            if Confirmation.GetListRefusal(Parameter, Expected, NextStep) then begin
+                Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, Refusal, Parameter, '', Expected, NextStep);
+                exit;
+            end;
             if Confirmation.GetAnswerRefusal(Expected, NextStep) then begin
                 Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, Refusal, 'answer', '', Expected, NextStep);
                 exit;
@@ -231,10 +249,53 @@ codeunit 10035118 "Playbook Confirm Handler ori"
             if Confirmation.IsSessionRefusal() then
                 Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, Refusal, 'background', 'true', 'false', SessionNextTxt)
             else
-                Refuse(Argument, Refusal, 'instanceId', 'waiting confirmation owned by caller');
+                Refuse(Argument, Refusal, 'instanceId', WaitingRunTxt);
             exit;
         end;
         Argument.SetResponseJson(GetSummary(Id));
+    end;
+
+    /// <summary>Changes lines in the editable list of the caller's own waiting run and answers with the new version.</summary>
+    internal procedure ExecuteUpdateRun(var Argument: Record "Message Argument ori")
+    var
+        Instance: Record "Playbook Instance ori";
+        Confirmation: Codeunit "Playbook Confirmation ori";
+        Workspace: Codeunit "Playbook Workspace ori";
+        Request: JsonObject;
+        Response: JsonObject;
+        Token: JsonToken;
+        Lines: JsonToken;
+        Id: Guid;
+        NewVersion: Integer;
+        ChangedLines: Integer;
+        Refusal: Text;
+        Parameter: Text;
+        Expected: Text;
+        NextStep: Text;
+    begin
+        Request := Argument.GetRequestJson();
+        if not ReadId(Request, Id) then begin
+            Refuse(Argument, IdErr, 'instanceId', 'GUID');
+            exit;
+        end;
+        if Request.Get('version', Token) then
+            Confirmation.SetVersion(Token);
+        if not Request.Get('lines', Lines) then
+            Lines := Request.AsToken();
+        if not Confirmation.UpdateLines(Id, Lines, false, NewVersion, ChangedLines, Refusal) then begin
+            if Confirmation.GetListRefusal(Parameter, Expected, NextStep) then
+                Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, Refusal, Parameter, '', Expected, NextStep)
+            else
+                Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, Refusal, 'instanceId', '', WaitingRunTxt, UpdateNextTxt);
+            exit;
+        end;
+        Instance.Get(Id);
+        Response.Add('status', 'Success');
+        Response.Add('instanceId', Format(Id, 0, 4));
+        Response.Add('playbookStatus', Workspace.StatusToText(Instance.Status));
+        Response.Add('version', NewVersion);
+        Response.Add('changedLines', ChangedLines);
+        Argument.SetResponseJson(Response);
     end;
 
     /// <summary>Run response after answering, without private state.</summary>

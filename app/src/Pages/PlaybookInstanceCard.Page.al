@@ -211,6 +211,22 @@ page 10035549 "Playbook Instance Card ori"
                     CurrPage.Update(false);
                 end;
             }
+            action(PreparedLines)
+            {
+                ApplicationArea = All;
+                Caption = 'Prepared Lines', Comment = 'is-IS=Tilbúnar línur';
+                ToolTip = 'Shows the lines the run has prepared, and lets you change the values the playbook allows. The run keeps waiting. The user who started the run and a user with Bifrost Confirm Prepared Runs can open them.', Comment = 'is-IS=Sýnir línurnar sem keyrslan hefur undirbúið og leyfir þér að breyta þeim gildum sem keðjan leyfir. Keyrslan bíður áfram. Sá sem ræsti keyrsluna og notandi með Bifröst staðfesta tilbúnar keyrslur geta opnað þær.';
+                Image = EditLines;
+                Enabled = CanOpenLines;
+
+                trigger OnAction()
+                var
+                    Confirmation: Codeunit "Playbook Confirmation ori";
+                begin
+                    Confirmation.OpenLines(Rec.ID, PreparedAt);
+                    CurrPage.Update(false);
+                end;
+            }
             action(RejectRun)
             {
                 ApplicationArea = All;
@@ -252,6 +268,9 @@ page 10035549 "Playbook Instance Card ori"
             actionref(ConfirmRun_Promoted; ConfirmRun)
             {
             }
+            actionref(PreparedLines_Promoted; PreparedLines)
+            {
+            }
             actionref(RejectRun_Promoted; RejectRun)
             {
             }
@@ -273,6 +292,7 @@ page 10035549 "Playbook Instance Card ori"
         RunLogLbl: Label 'Run log', Comment = 'is-IS=Keyrsluskrá';
         MessageTypeLbl: Label 'Message type', Comment = 'is-IS=Skilaboðagerð';
         CanStopRun: Boolean;
+        CanOpenLines: Boolean;
         IsAnswered: Boolean;
         StopQst: Label 'Stop this waiting run? No more steps are run, and the run cannot be continued.', Comment = 'is-IS=Stöðva þessa keyrslu sem bíður? Engin fleiri skref eru keyrð og ekki er hægt að halda henni áfram.';
 
@@ -293,6 +313,7 @@ page 10035549 "Playbook Instance Card ori"
         end;
         // The Web Client does not hide a group on a comparison with 0DT in the Visible property.
         IsAnswered := Rec."Answered At" <> 0DT;
+        CanOpenLines := (Rec.Status = Rec.Status::"Waiting for Confirmation") and Confirmation.CanOpenLines(Rec.ID);
         CanStopRun := (Rec."Attempt No." > 0) and (Rec.Status in [Rec.Status::Waiting, Rec.Status::Running]);
     end;
     local procedure LoadConfirmation()

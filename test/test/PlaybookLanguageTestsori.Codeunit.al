@@ -4004,6 +4004,26 @@ codeunit 96407 "Playbook Language Tests ori"
         Assert.AreEqual(Wait.Phase::Confirmation, Wait.Phase, 'The wait is open.');
     end;
 
+    local procedure AssertListNotStarted(ListPath: Text[250]; LineKey: Text[250]; PropertyNames: Text[2048]; English: Text; Icelandic: Text)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Instance: Record "Playbook Instance ori";
+        Handler: Codeunit "Playbook Msg Handler ori";
+        Request: JsonObject;
+    begin
+        BuildListSteps(ListPath, LineKey, PropertyNames);
+        TempArgument.Init();
+        TempArgument.Insert();
+        Request.Add('playbookCode', LCodeTok);
+        Request.Add('ignoreWarnings', true);
+        TempArgument.SetRequestJson(Request);
+        Handler.ExecuteRun(TempArgument);
+        Assert.AreEqual('Error', TempArgument.GetResponseJson().GetText('status'), 'Verify stops the run: ' + English);
+        AssertHasText(TempArgument.GetResponseJson().GetText('error'), English, Icelandic);
+        Instance.SetRange("Playbook Code", LCodeTok);
+        Assert.RecordIsEmpty(Instance);
+    end;
+
     local procedure AssertFailedBeforeWait(Id: Guid; English: Text; Icelandic: Text)
     var
         Instance: Record "Playbook Instance ori";
@@ -4918,5 +4938,1275 @@ codeunit 96407 "Playbook Language Tests ori"
         StartRows := SessionInformation.SqlRowsRead();
         RunCues.CountRuns(RunCues.WindowStartAt(CurrentDateTime()), Recent, Failed, Running, Waiting);
         exit(SessionInformation.SqlRowsRead() - StartRows);
+    end;
+
+    // ---- #560: editable lines ----
+
+    var
+        LCodeTok: Label 'XL560', Locked = true;
+        ThreeLinesTok: Label '[{"lineNo":10000,"accountNo":"8110","dimensionCode":null,"description":"Paper","quantity":2.5,"blocked":false,"amount":120},{"lineNo":20000,"accountNo":"8120","dimensionCode":"SALES","description":"Ink","quantity":1,"blocked":true,"amount":80,"note":{"a":1}},{"lineNo":"X3","accountNo":"8130","dimensionCode":"PROD","description":"[redacted]","quantity":3,"blocked":false,"amount":50,"apiKey":"hush"}]', Locked = true;
+        PropertiesLbl: Label 'accountNo, dimensionCode ,description,quantity,blocked,extra', Locked = true;
+        LogFailedLbl: Label 'XL560 log row refused', Locked = true;
+        LinesMode: Text;
+        LinesOpened: Integer;
+        StaleRunId: Guid;
+
+    /// <summary>AC1: three lines, two changed over UpdateRun and confirmed at the new version. Later steps get the changed values, the original stays.</summary>
+    [Test]
+    procedure L560_AC1_FullRunOverMessageTypes()
+    var
+        Instance: Record "Playbook Instance ori";
+        Log: Record "Playbook Step Log ori";
+        Editable: JsonObject;
+        Response: JsonObject;
+        Change: JsonToken;
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+        Expiry: DateTime;
+        Id: Guid;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in GetLanguages() do begin
+            GlobalLanguage(LanguageId);
+            BuildLines(ThreeLinesTok, Id);
+            Expiry := ExpiryOf(Id);
+            Editable := GetRun(Id).GetObject('editable');
+            Assert.AreEqual(1, Editable.GetInteger('version'), 'The first version.');
+            Assert.AreEqual('lineNo', Editable.GetText('lineKey'), 'The line key.');
+            Assert.AreEqual(6, Editable.GetArray('properties').Count(), 'The properties that may change.');
+            Assert.AreEqual(3, Editable.GetArray('lines').Count(), 'All lines are returned.');
+            Assert.AreEqual(0, Editable.GetArray('changes').Count(), 'Nothing has changed.');
+
+            Response := Update(Id, 1, '[{"lineNo":10000,"accountNo":"9001"},{"lineNo":"20000","accountNo":"9002","description":"Toner"}]');
+            AssertUpdated(Response, 2, 2);
+            Assert.AreEqual('Waiting for Confirmation', Response.GetText('playbookStatus'), 'The run keeps waiting.');
+            AssertStillWaiting(Id);
+            Assert.AreEqual(Expiry, ExpiryOf(Id), 'Rule 10: the expiry does not move.');
+
+            Editable := GetRun(Id).GetObject('editable');
+            Assert.AreEqual(2, Editable.GetInteger('version'), 'The new version.');
+            Assert.AreEqual(3, Editable.GetArray('changes').Count(), 'One entry per changed property.');
+            Editable.GetArray('changes').Get(0, Change);
+            Assert.AreEqual(10000, Change.AsObject().GetInteger('line'), 'The line.');
+            Assert.AreEqual('accountNo', Change.AsObject().GetText('property'), 'The property.');
+            Assert.AreEqual('8110', Change.AsObject().GetText('original'), 'The original value.');
+            Assert.AreEqual('9001', Change.AsObject().GetText('current'), 'The current value.');
+            Assert.AreEqual(UserId(), Change.AsObject().GetText('changedBy'), 'Who changed it.');
+            Assert.IsTrue(Change.AsObject().Contains('changedAt'), 'When it was changed.');
+            Assert.IsFalse(Change.AsObject().Contains('changeCount'), 'It was changed once.');
+
+            Response := ResumeLines(Id, 'confirm', '2');
+            Assert.AreEqual('Success', Response.GetText('status'), AsText(Response));
+            Instance.Get(Id);
+            Assert.AreEqual(Instance.Status::Completed, Instance.Status, Instance."Error Text");
+            AssertLinesReachSteps(Id, '9001', '9002');
+            Log.Get(Id, 10, 0);
+            Assert.AreEqual('8110', FirstLine(Log.GetRequestSent(), 'lines').GetText('accountNo'), 'Request Sent keeps the original list.');
+            Assert.AreEqual(3, ReadArray(Log.GetResponseReceived(), 'changes').Count(), 'Response Received has every change.');
+            Assert.AreEqual(Log.Status::Completed, Log.Status, 'The row is completed by the confirmation.');
+            Assert.IsTrue(Log."Confirmation Note".Contains(UserId()), 'The row names who confirmed.');
+        end;
+        GlobalLanguage(PreviousLanguage);
+        CleanLines();
+    end;
+
+    /// <summary>Rule 1: later steps read @step.data also when nobody changed the list, and an empty list waits too.</summary>
+    [Test]
+    procedure L560_Rule1_UnchangedAndEmptyList()
+    var
+        Instance: Record "Playbook Instance ori";
+        Id: Guid;
+    begin
+        BuildLines(ThreeLinesTok, Id);
+        Assert.AreEqual('Success', ResumeLines(Id, 'confirm', '1').GetText('status'), 'Confirmed without a change.');
+        AssertLinesReachSteps(Id, '8110', '8120');
+
+        BuildLines('[]', Id);
+        Assert.AreEqual(0, GetRun(Id).GetObject('editable').GetInteger('total'), 'An empty list waits with no lines.');
+        Assert.AreEqual('Error', Update(Id, 1, '[{"lineNo":1,"accountNo":"1"}]').GetText('status'), 'There is no line to change.');
+        Assert.AreEqual('Success', ResumeLines(Id, 'reject', '').GetText('status'), 'Rejected.');
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::Rejected, Instance.Status, 'Reject needs no version.');
+        CleanLines();
+    end;
+
+    /// <summary>AC2: the same from the card and from the list. Confirm opens the lines first, and OK saves them as one update.</summary>
+    [Test]
+    [HandlerFunctions('PreparedLinesDialog')]
+    procedure L560_AC2_ConfirmFromThePage()
+    var
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+        UseList: Boolean;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in GetLanguages() do begin
+            GlobalLanguage(LanguageId);
+            ConfirmLinesOnPage(UseList);
+            UseList := true;
+        end;
+        GlobalLanguage(PreviousLanguage);
+        CleanLines();
+    end;
+
+    /// <summary>AC2: Prepared Lines saves without confirming, shows marks and originals, and Cancel saves nothing.</summary>
+    [Test]
+    [HandlerFunctions('PreparedLinesDialog')]
+    procedure L560_AC2_PreparedLinesActionAndCancel()
+    var
+        Card: TestPage "Playbook Instance Card ori";
+        Before: Text;
+        Id: Guid;
+    begin
+        BuildLines(ThreeLinesTok, Id);
+        Before := Snapshot(Id);
+        Card.OpenView();
+        Card.GoToKey(Id);
+        Assert.IsTrue(Card.PreparedLines.Enabled(), 'The action is available while the run waits.');
+        LinesMode := 'cancel';
+        Card.PreparedLines.Invoke();
+        Assert.AreEqual(Before, Snapshot(Id), 'Cancel on the action saves nothing.');
+        Card.ConfirmRun.Invoke();
+        Assert.AreEqual(Before, Snapshot(Id), 'Cancel on Confirm saves nothing and does not confirm.');
+        LinesMode := 'edit';
+        Card.PreparedLines.Invoke();
+        AssertStillWaiting(Id);
+        Assert.AreEqual(2, GetRun(Id).GetObject('editable').GetInteger('version'), 'One update for all edits.');
+        LinesMode := 'review';
+        Card.PreparedLines.Invoke();
+        Assert.AreEqual(2, GetRun(Id).GetObject('editable').GetInteger('version'), 'OK without an edit is no update.');
+        LinesMode := 'back';
+        Card.PreparedLines.Invoke();
+        Assert.AreEqual(3, GetRun(Id).GetObject('editable').GetInteger('version'), 'Setting values back is an update.');
+        Assert.AreEqual(1, GetRun(Id).GetObject('editable').GetArray('changes').Count(), 'Only the value that still differs is a change.');
+        LinesMode := 'wrong';
+        Card.PreparedLines.Invoke();
+        Assert.AreEqual(3, GetRun(Id).GetObject('editable').GetInteger('version'), 'A refused value is not saved.');
+        Card.Close();
+        Assert.AreEqual(6, LinesOpened, 'The page opened each time.');
+        Assert.AreEqual('Success', ResumeLines(Id, 'reject', '').GetText('status'), 'Rejected.');
+        Card.OpenView();
+        Card.GoToKey(Id);
+        Assert.IsFalse(Card.PreparedLines.Enabled(), 'The action is off when the run has ended.');
+        Card.Close();
+        CleanLines();
+    end;
+
+    /// <summary>AC2, rule 7: when somebody else changed the lines while the page was open, OK is refused and nothing is confirmed.</summary>
+    [Test]
+    [HandlerFunctions('PreparedLinesDialog')]
+    procedure L560_AC2_StalePageIsRefused()
+    var
+        Confirmation: Codeunit "Playbook Confirmation ori";
+        Id: Guid;
+    begin
+        BuildLines(ThreeLinesTok, Id);
+        StaleRunId := Id;
+        LinesMode := 'stale';
+        asserterror Confirmation.AnswerFromPage(Id, 'confirm', 0DT);
+        AssertHasText(GetLastErrorText(), 'not version 1', 'ekki útgáfu 1');
+        AssertStillWaiting(Id);
+        Assert.AreEqual(2, GetRun(Id).GetObject('editable').GetInteger('version'), 'Only the other update was saved.');
+        LinesMode := 'staleedit';
+        asserterror Confirmation.AnswerFromPage(Id, 'confirm', 0DT);
+        AssertHasText(GetLastErrorText(), 'not version 2', 'ekki útgáfu 2');
+        AssertStillWaiting(Id);
+        CleanLines();
+    end;
+
+    /// <summary>Ruling 1: fourteen properties. Next Columns shows the rest, and edits in hidden columns are kept.</summary>
+    [Test]
+    [HandlerFunctions('PreparedLinesDialog')]
+    procedure L560_Rule9_MoreThanTenProperties()
+    var
+        Confirmation: Codeunit "Playbook Confirmation ori";
+        Line: JsonObject;
+        Id: Guid;
+    begin
+        BuildList('[{"lineNo":1,"p1":"a","p11":"k","p14":"n"}]', '@_initial.lines', 'lineNo', 'p1,p2,p3,p4,p5,p6,p7,p8,p9,p10,p11,p12,p13,p14', Id);
+        LinesMode := 'many';
+        Confirmation.OpenLines(Id, 0DT);
+        Line := FirstLine(AsText(GetRun(Id).GetObject('editable')), 'lines');
+        Assert.AreEqual('first', Line.GetText('p1'), 'The edit in the first set of columns.');
+        Assert.AreEqual('last', Line.GetText('p14'), 'The edit in the second set of columns.');
+        Assert.AreEqual('k', Line.GetText('p11'), 'A value that was only shown is unchanged.');
+        Assert.AreEqual(2, GetRun(Id).GetObject('editable').GetInteger('version'), 'One update.');
+        CleanLines();
+    end;
+
+    /// <summary>AC3: each refusal of a version or a line, in both languages, leaves the run and the list unchanged.</summary>
+    [Test]
+    procedure L560_AC3_LineRefusalsChangeNothing()
+    var
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+        Id: Guid;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in GetLanguages() do begin
+            GlobalLanguage(LanguageId);
+            BuildLines(ThreeLinesTok, Id);
+            AssertUpdated(Update(Id, 1, '[{"lineNo":10000,"accountNo":"9001"}]'), 2, 1);
+            AssertVersionRefused(Id, '1', 'version 2', 'útgáfu 2');
+            AssertVersionRefused(Id, '3', 'version 2', 'útgáfu 2');
+            AssertVersionRefused(Id, '', 'version is needed', 'version vantar');
+            AssertVersionRefused(Id, 'null', 'version is needed', 'version vantar');
+            AssertVersionRefused(Id, '"2"', 'whole number', 'heiltala');
+            AssertVersionRefused(Id, '2.5', 'whole number', 'heiltala');
+            AssertVersionRefused(Id, '{}', 'whole number', 'heiltala');
+            AssertLinesRefused(Id, '', 'at least one', 'að minnsta kosti einni');
+            AssertLinesRefused(Id, '[]', 'at least one', 'að minnsta kosti einni');
+            AssertLinesRefused(Id, '{"lineNo":10000}', 'at least one', 'að minnsta kosti einni');
+            AssertLinesRefused(Id, '[5]', 'Entry 1', 'Færsla 1');
+            AssertLinesRefused(Id, '[{"accountNo":"1"}]', 'needs lineNo', 'þarf lineNo');
+            AssertLinesRefused(Id, '[{"lineNo":null,"accountNo":"1"}]', 'needs lineNo', 'þarf lineNo');
+            AssertLinesRefused(Id, '[{"lineNo":30000,"accountNo":"1"}]', 'no line with lineNo 30000', 'Engin lína er með lineNo 30000');
+            AssertLinesRefused(Id, '[{"lineNo":"x3","accountNo":"1"}]', 'no line with lineNo x3', 'Engin lína er með lineNo x3');
+            AssertLinesRefused(Id, '[{"lineNo":10000,"accountNo":"1"},{"lineNo":"10000","accountNo":"2"}]', 'more than once', 'oftar en einu sinni');
+            AssertLinesRefused(Id, '[{"lineNo":20000}]', 'names no property', 'nefnir enga eigind');
+            AssertLinesRefused(Id, '[{"lineNo":20000,"amount":1}]', 'property amount in the line with lineNo 20000', 'eigindinni amount í línunni með lineNo 20000');
+            AssertLinesRefused(Id, '[{"lineNo":20000,"AccountNo":"1"}]', 'property AccountNo', 'eigindinni AccountNo');
+            AssertLinesRefused(Id, '[{"lineNo":20000,"accountNo":{"a":1}}]', 'accountNo in the line with lineNo 20000', 'accountNo í línunni með lineNo 20000');
+            AssertLinesRefused(Id, '[{"lineNo":20000,"accountNo":["1"]}]', 'object or a list', 'hlut eða lista');
+            AssertLinesRefused(Id, '[{"lineNo":20000,"accountNo":"' + PadStr('', 2049, 'A') + '"}]', '2,048', '2.048');
+            AssertLinesRefused(Id, '[{"lineNo":20000,"accountNo":"[redacted]"}]', 'hidden value', 'hulið gildi');
+            AssertLinesRefused(Id, '[{"lineNo":10000,"extra":"[redacted]"}]', 'hidden value', 'hulið gildi');
+            // The first line is fine: all or nothing.
+            AssertLinesRefused(Id, '[{"lineNo":20000,"accountNo":"9002"},{"lineNo":"X3","quantity":"many"}]', 'must be a number', 'verður að vera tala');
+            AssertUpdated(Update(Id, 2, '[{"lineNo":20000,"accountNo":"' + PadStr('', 2048, 'A') + '"}]'), 3, 1);
+        end;
+        GlobalLanguage(PreviousLanguage);
+        CleanLines();
+    end;
+
+    /// <summary>AC3: refusals of the run itself. An expired run is refused and left as it is; Resume then closes it.</summary>
+    [Test]
+    procedure L560_AC3_RunRefusalsChangeNothing()
+    var
+        Instance: Record "Playbook Instance ori";
+        Step: Record "Playbook Step ori";
+        Wait: Record "Playbook Wait ori";
+        Workspace: Codeunit "Playbook Workspace ori";
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+        Starter: Guid;
+        Id: Guid;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in GetLanguages() do begin
+            GlobalLanguage(LanguageId);
+            BuildLines(ThreeLinesTok, Id);
+            Workspace.EnterStep();
+            AssertRunRefused(Id, 'not through a playbook step', 'ekki í gegnum keðjuskref');
+            Workspace.LeaveStep();
+            Starter := MakeForeign(Id);
+            Assert.IsFalse(IsNullGuid(Starter), 'Another user started the run.');
+            AssertRunRefused(Id, 'is unknown', 'er óþekkt');
+            Instance.Get(Id);
+            Instance."Initiated By" := UserSecurityId();
+            Instance.Modify();
+
+            Step.Get(LCodeTok, 20);
+            Step.Description := 'Changed';
+            Step.Modify();
+            Commit();
+            AssertRunRefused(Id, 'playbook changed', 'Keðjan breyttist');
+            Step.Description := '';
+            Step.Modify();
+            Commit();
+
+            SetPastDeadline(Id);
+            AssertRunRefused(Id, 'expired at 2026-04-03 08:32', 'rann út 2026-04-03 08:32');
+            Assert.AreEqual('Error', ResumeLines(Id, 'confirm', '1').GetText('status'), 'Resume refuses the expired run.');
+            Instance.Get(Id);
+            Assert.AreEqual(Instance.Status::Cancelled, Instance.Status, 'Resume closes the expired run.');
+            Assert.IsFalse(Wait.Get(Id), 'The saved state is gone.');
+
+            BuildLines(ThreeLinesTok, Id);
+            Assert.AreEqual('Success', ResumeLines(Id, 'confirm', '1').GetText('status'), 'Confirmed.');
+            AssertHasText(Update(Id, 1, '[{"lineNo":10000,"accountNo":"1"}]').GetText('error'), 'already been answered', 'þegar verið svarað');
+            AssertHasText(Update(CreateGuid(), 1, '[{"lineNo":10000,"accountNo":"1"}]').GetText('error'), 'is unknown', 'er óþekkt');
+        end;
+        GlobalLanguage(PreviousLanguage);
+        CleanLines();
+    end;
+
+    /// <summary>AC3, rule 7: Resume needs the current version. Reject ignores one, also a wrong one.</summary>
+    [Test]
+    procedure L560_AC3_ResumeNeedsTheVersion()
+    var
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+        Before: Text;
+        Id: Guid;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in GetLanguages() do begin
+            GlobalLanguage(LanguageId);
+            BuildLines(ThreeLinesTok, Id);
+            AssertUpdated(Update(Id, 1, '[{"lineNo":10000,"accountNo":"9001"}]'), 2, 1);
+            Before := Snapshot(Id);
+            AssertResumeRefused(Id, '', 'version is needed', 'version vantar');
+            AssertResumeRefused(Id, 'null', 'version is needed', 'version vantar');
+            AssertResumeRefused(Id, '1', 'Read the run again', 'Lestu keyrsluna aftur');
+            AssertResumeRefused(Id, '"2"', 'whole number', 'heiltala');
+            Assert.AreEqual(Before, Snapshot(Id), 'The refusals changed nothing.');
+            Assert.AreEqual('Success', ResumeLines(Id, 'reject', '99').GetText('status'), 'Reject ignores the version.');
+        end;
+        GlobalLanguage(PreviousLanguage);
+        CleanLines();
+    end;
+
+    /// <summary>AC3: an update from a background session is refused.</summary>
+    [Test]
+    procedure L560_AC3_BackgroundSessionIsRefused()
+    var
+        Marker: Record "Test Run Marker";
+        Before: Text;
+        ChildSession: Integer;
+        Attempts: Integer;
+        Id: Guid;
+    begin
+        BuildLines(ThreeLinesTok, Id);
+        Before := Snapshot(Id);
+        Marker.Init();
+        Marker.Source := 'UPD' + Format(Id, 0, 4);
+        Marker.Insert();
+        Commit();
+        Assert.IsTrue(Session.StartSession(ChildSession, Codeunit::"Condition Response Msg ori", CompanyName(), Marker), 'The child session starts.');
+        repeat
+            Sleep(100);
+            Marker.Get(Marker."Entry No.");
+            Attempts += 1;
+        until (Marker.Source in ['Error', 'Success']) or (Attempts >= 150);
+        Assert.AreEqual('Error', Marker.Source, 'The update is refused in a background session.');
+        Assert.AreEqual(Before, Snapshot(Id), 'Nothing changed.');
+        Marker.Delete();
+        CleanLines();
+    end;
+
+    /// <summary>AC4: of two updates from one version the first wins; an update and a confirmation from one version never both go through.</summary>
+    [Test]
+    procedure L560_AC4_FirstOneWins()
+    var
+        Id: Guid;
+    begin
+        BuildLines(ThreeLinesTok, Id);
+        AssertUpdated(Update(Id, 1, '[{"lineNo":10000,"accountNo":"9001"}]'), 2, 1);
+        AssertVersionRefused(Id, '1', 'version 2', 'útgáfu 2');
+        // The update came first: the confirmation of version 1 is refused.
+        AssertResumeRefused(Id, '1', 'not version 1', 'ekki útgáfu 1');
+        // The confirmation comes first: the update is refused.
+        Assert.AreEqual('Success', ResumeLines(Id, 'confirm', '2').GetText('status'), 'Confirmed.');
+        AssertHasText(Update(Id, 2, '[{"lineNo":10000,"accountNo":"9003"}]').GetText('error'), 'already been answered', 'þegar verið svarað');
+        AssertLinesReachSteps(Id, '9001', '8120');
+        CleanLines();
+    end;
+
+    /// <summary>AC5: a value keeps the type of the original. null is refused for every type, also where the original is null or missing.</summary>
+    [Test]
+    procedure L560_AC5_ValuesKeepTheirType()
+    var
+        Line: JsonObject;
+        Id: Guid;
+    begin
+        BuildLines(ThreeLinesTok, Id);
+        AssertUpdated(Update(Id, 1, '[{"lineNo":10000,"accountNo":"6110","quantity":7.25,"blocked":true,"dimensionCode":"ADM","extra":5}]'), 2, 1);
+        Line := FirstLine(AsText(GetRun(Id).GetObject('editable')), 'lines');
+        Assert.IsTrue(AsText(Line).Contains('"accountNo":"6110"'), 'A text stays a text.');
+        Assert.IsTrue(AsText(Line).Contains('"quantity":7.25'), 'A number stays a number.');
+        Assert.IsTrue(AsText(Line).Contains('"blocked":true'), 'true/false stays true/false.');
+        Assert.IsTrue(AsText(Line).Contains('"dimensionCode":"ADM"'), 'A null takes a text.');
+        Assert.IsTrue(AsText(Line).Contains('"extra":5'), 'A missing property takes a number.');
+        // Where the original is null or missing, later updates may use any of the three types.
+        AssertUpdated(Update(Id, 2, '[{"lineNo":10000,"dimensionCode":5,"extra":"five"}]'), 3, 1);
+        AssertUpdated(Update(Id, 3, '[{"lineNo":10000,"dimensionCode":true,"extra":false}]'), 4, 1);
+        AssertUpdated(Update(Id, 4, '[{"lineNo":10000,"accountNo":""}]'), 5, 1);
+
+        AssertTypeRefused(Id, '"accountNo":5', 'must be a text', 'verður að vera texti');
+        AssertTypeRefused(Id, '"accountNo":true', 'must be a text', 'verður að vera texti');
+        AssertTypeRefused(Id, '"quantity":"5"', 'must be a number', 'verður að vera tala');
+        AssertTypeRefused(Id, '"quantity":false', 'must be a number', 'verður að vera tala');
+        AssertTypeRefused(Id, '"blocked":"true"', 'true or false', 'true eða false');
+        AssertTypeRefused(Id, '"blocked":1', 'true or false', 'true eða false');
+        AssertTypeRefused(Id, '"accountNo":null', 'null is not a value', 'null er ekki gildi');
+        AssertTypeRefused(Id, '"quantity":null', 'null is not a value', 'null er ekki gildi');
+        AssertTypeRefused(Id, '"blocked":null', 'null is not a value', 'null er ekki gildi');
+        AssertTypeRefused(Id, '"dimensionCode":null', 'null is not a value', 'null er ekki gildi');
+        AssertTypeRefused(Id, '"extra":null', 'null is not a value', 'null er ekki gildi');
+        CleanLines();
+    end;
+
+    /// <summary>AC5, rule 6: a reference text is used as that text, in a template, in a list and in a forEach step.</summary>
+    [Test]
+    procedure L560_AC5_ReferencesAreText()
+    var
+        Lines: JsonArray;
+        Change: JsonObject;
+        Value: Text;
+        Id: Guid;
+    begin
+        foreach Value in ReferenceTexts() do begin
+            BuildLines(ThreeLinesTok, Id);
+            Clear(Lines);
+            Clear(Change);
+            Change.Add('lineNo', 10000);
+            Change.Add('accountNo', Value);
+            Lines.Add(Change);
+            AssertUpdated(Update(Id, 1, AsText(Lines)), 2, 1);
+            Assert.AreEqual('Success', ResumeLines(Id, 'confirm', '2').GetText('status'), Value);
+            AssertLinesReachSteps(Id, Value, '8120');
+        end;
+        CleanLines();
+    end;
+
+    /// <summary>Rule 3: what counts as a change, and changeCount.</summary>
+    [Test]
+    procedure L560_Rule3_EqualValuesAndSettingBack()
+    var
+        Log: Record "Playbook Step Log ori";
+        Editable: JsonObject;
+        Change: JsonToken;
+        Id: Guid;
+    begin
+        BuildLines(ThreeLinesTok, Id);
+        AssertUpdated(Update(Id, 1, '[{"lineNo":10000,"accountNo":"8110","quantity":2.50},{"lineNo":20000,"accountNo":"8120"}]'), 1, 0);
+        AssertUpdated(Update(Id, 1, '[{"lineNo":10000,"accountNo":"8110"},{"lineNo":20000,"accountNo":"9002"}]'), 2, 1);
+        AssertUpdated(Update(Id, 2, '[{"lineNo":20000,"accountNo":"9003"}]'), 3, 1);
+        Editable := GetRun(Id).GetObject('editable');
+        Assert.AreEqual(1, Editable.GetArray('changes').Count(), 'One property differs.');
+        Editable.GetArray('changes').Get(0, Change);
+        Assert.AreEqual(2, Change.AsObject().GetInteger('changeCount'), 'It was changed twice.');
+        Assert.AreEqual('9003', Change.AsObject().GetText('current'), 'The last value.');
+        AssertUpdated(Update(Id, 3, '[{"lineNo":20000,"accountNo":"8120"}]'), 4, 1);
+        Assert.AreEqual(0, GetRun(Id).GetObject('editable').GetArray('changes').Count(), 'A value set back is no longer different.');
+        Log.Get(Id, 10, 0);
+        Assert.AreEqual(3, ReadArray(Log.GetResponseReceived(), 'changes').Count(), 'The log has every change.');
+        CleanLines();
+    end;
+
+    /// <summary>AC6: 1,000 lines are paged, changed in one update and read by later steps. 1,001 lines fail the step.</summary>
+    [Test]
+    procedure L560_AC6_ThousandLines()
+    var
+        Request: JsonObject;
+        Editable: JsonObject;
+        Id: Guid;
+    begin
+        BuildLines(ManyLines(1000, '8110'), Id);
+        Editable := GetRun(Id).GetObject('editable');
+        Assert.AreEqual(1000, Editable.GetInteger('total'), 'All lines are counted.');
+        Assert.AreEqual(100, Editable.GetInteger('returned'), 'The default page.');
+        AssertUpdated(Update(Id, 1, ManyChanges(1000, '9001')), 2, 1000);
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('skip', 990);
+        Request.Add('take', 1000);
+        Editable := CallGet(Request).GetObject('editable');
+        Assert.AreEqual(10, Editable.GetInteger('returned'), 'The last page.');
+        Assert.AreEqual(10, Editable.GetArray('changes').Count(), 'The changes of the returned lines only.');
+        Assert.AreEqual(991, FirstLine(AsText(Editable), 'lines').GetInteger('lineNo'), 'The first line of the last page.');
+        Request.Replace('skip', 1000);
+        Assert.AreEqual(0, CallGet(Request).GetObject('editable').GetInteger('returned'), 'Past the end.');
+        Assert.AreEqual('Success', ResumeLines(Id, 'reject', '').GetText('status'), 'Rejected.');
+
+        BuildLines(ManyLines(1001, '8110'), Id);
+        AssertFailedBeforeWait(Id, 'has 1001 lines', 'með 1001 línur');
+        CleanLines();
+    end;
+
+    /// <summary>Clarification 8: skip and take page the lines, unless they page the log or a file; include decides what is returned.</summary>
+    [Test]
+    procedure L560_GetRunPagingAndInclude()
+    var
+        Request: JsonObject;
+        Response: JsonObject;
+        Editable: JsonObject;
+        Include: JsonArray;
+        Id: Guid;
+    begin
+        BuildLines(ThreeLinesTok, Id);
+        AssertUpdated(Update(Id, 1, '[{"lineNo":10000,"accountNo":"9001"}]'), 2, 1);
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Include.Add('editable');
+        Request.Add('include', Include);
+        Request.Add('skip', 1);
+        Request.Add('take', 1);
+        Response := CallGet(Request);
+        Assert.IsFalse(Response.Contains('workspace') or Response.Contains('files'), 'Only editable is asked for.');
+        Editable := Response.GetObject('editable');
+        Assert.AreEqual(3, Editable.GetInteger('total'), 'total counts all lines.');
+        Assert.AreEqual(1, Editable.GetInteger('returned'), 'One line is returned.');
+        Assert.AreEqual(20000, FirstLine(AsText(Editable), 'lines').GetInteger('lineNo'), 'The second line.');
+        Assert.AreEqual(0, Editable.GetArray('changes').Count(), 'The changed line is not on this page.');
+        Include.Add('stepLog');
+        Request.Replace('include', Include);
+        Request.Add('stepNo', 10);
+        Response := CallGet(Request);
+        Assert.IsTrue(Response.Contains('stepLog'), 'The log is paged.');
+        Editable := Response.GetObject('editable');
+        Assert.IsFalse(Editable.Contains('lines') or Editable.Contains('changes'), 'With the log there are no lines.');
+        Assert.AreEqual(2, Editable.GetInteger('version'), 'The version is there.');
+        Clear(Request);
+        Clear(Include);
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Include.Add('files');
+        Request.Add('include', Include);
+        Assert.IsFalse(CallGet(Request).Contains('editable'), 'Without editable in include it is left out.');
+        CleanLines();
+    end;
+
+    /// <summary>AC7: a step without an editable list works as before, and a version is refused there.</summary>
+    [Test]
+    procedure L560_AC7_StepWithoutList()
+    var
+        Log: Record "Playbook Step Log ori";
+        Id: Guid;
+    begin
+        Build('', '', false, Id);
+        Assert.IsFalse(GetRun(Id).Contains('editable'), 'GetRun has no editable.');
+        Assert.IsFalse(Log.Get(Id, 10, 0), 'The log row is written on Confirm only.');
+        AssertResumeRefused(Id, '1', 'has no editable list', 'ekki með breytanlegan lista');
+        AssertHasText(Update(Id, 1, '[{"lineNo":1,"a":"b"}]').GetText('error'), 'has no editable list', 'ekki með breytanlegan lista');
+        AssertStillWaiting(Id);
+        AssertAccepted(Id, 'confirm', '');
+        Log.Get(Id, 10, 0);
+        Assert.AreEqual('', Log.GetRequestSent() + Log.GetResponseReceived(), 'The log row is as before.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    /// <summary>AC8: another user with the confirm right changes the lines on the page only; the reject right and the view set give nothing.</summary>
+    [Test]
+    [HandlerFunctions('PreparedLinesDialog')]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure L560_AC8_WhoMayChangeTheLines()
+    var
+        Confirmation: Codeunit "Playbook Confirmation ori";
+        Lower: Codeunit "Library - Lower Permissions";
+        Id: Guid;
+    begin
+        Lower.SetOutsideO365Scope();
+        BuildLines(ThreeLinesTok, Id);
+        Lower.SetExactPermissionSet('BIFROST Full ori');
+        Lower.AddPermissionSet('BIFROST API ori');
+        Lower.AddPermissionSet('BIFROST Orchestr ori');
+        Lower.AddPermissionSet('BIFROST PlaybAdm ori');
+        AssertUpdated(Update(Id, 1, '[{"lineNo":10000,"accountNo":"9001"}]'), 2, 1);
+        Lower.SetOutsideO365Scope();
+        MakeForeign(Id);
+
+        SetRunRole(Lower, 'BIFROST PlaybVw ori');
+        AssertCannotChangeLines(Id);
+        SetRunRole(Lower, 'BIFROST PlaybRej ori');
+        AssertCannotChangeLines(Id);
+        SetRunRole(Lower, 'BIFROST PlaybCnf ori');
+        Assert.IsTrue(Confirmation.CanOpenLines(Id), 'The confirm right opens the lines.');
+        LinesMode := 'review';
+        Confirmation.OpenLines(Id, 0DT);
+        LinesMode := 'edit';
+        Confirmation.OpenLines(Id, 0DT);
+        AssertHasText(Update(Id, 3, '[{"lineNo":10000,"accountNo":"1"}]').GetText('error'), 'is unknown', 'er óþekkt');
+        Lower.SetOutsideO365Scope();
+        Assert.AreEqual(3, VersionOf(Id), 'The page saved one update for the other user.');
+        CleanLines();
+    end;
+
+    /// <summary>AC9: export and import keep the settings.</summary>
+    [Test]
+    procedure L560_AC9_ExportImportKeepTheSettings()
+    var
+        Step: Record "Playbook Step ori";
+        Exporter: Codeunit "Table JSON Export ori";
+        Importer: Codeunit "Table JSON Import ori";
+        Envelope: JsonObject;
+        Id: Guid;
+    begin
+        BuildLines(ThreeLinesTok, Id);
+        Assert.AreEqual('Success', ResumeLines(Id, 'reject', '').GetText('status'), 'Rejected.');
+        Envelope := Exporter.ExportPlaybook(LCodeTok);
+        Lib.Cleanup(LCodeTok);
+        Assert.IsFalse(Step.Get(LCodeTok, 10), 'The playbook is gone.');
+        Importer.ImportPlaybookFromUI(Envelope);
+        Step.Get(LCodeTok, 10);
+        Assert.AreEqual('@_initial.lines', Step."Editable List", 'Editable List');
+        Assert.AreEqual('lineNo', Step."Line Key", 'Line Key');
+        Assert.AreEqual(PropertiesLbl, Step."Editable Properties", 'Editable Properties');
+        CleanLines();
+    end;
+
+    /// <summary>AC9: Verify reports each wrong setting and a reference to data on a step without a list, and nothing on a correct step.</summary>
+    [Test]
+    procedure L560_AC9_VerifyFindings()
+    var
+        Step: Record "Playbook Step ori";
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+        Id: Guid;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in GetLanguages() do begin
+            GlobalLanguage(LanguageId);
+            BuildLines(ThreeLinesTok, Id);
+            Assert.AreEqual('Success', ResumeLines(Id, 'reject', '').GetText('status'), 'Rejected.');
+            Lib.AddCondition(LCodeTok, 40, "Playbook Cond. Type ori"::Start, 90000, '10.data[0].accountNo', "Playbook Cond. Operator ori"::Exists, '');
+            AssertNoEditableFinding();
+            AssertEditSetting('_initial.lines', 'lineNo', 'a', 'EditableListPathInvalid', 'error', 10, Pick(LanguageId, 'Editable List of step 10', 'Breytanlegur listi í skrefi 10'));
+            AssertEditSetting('@collect:5', 'lineNo', 'a', 'EditableListPathInvalid', 'error', 10, '');
+            AssertEditSetting('@20.lines', 'lineNo', 'a', 'StepReferenceNotEarlier', 'error', 10, '');
+            AssertEditSetting('@_initial.lines', '', 'a', 'EditableLineKeyInvalid', 'error', 10, Pick(LanguageId, 'Line Key of step 10', 'Lykill línu í skrefi 10'));
+            AssertEditSetting('@_initial.lines', 'a.b', 'a', 'EditableLineKeyInvalid', 'error', 10, '');
+            AssertEditSetting('@_initial.lines', 'apiKey', 'a', 'EditableLineKeyInvalid', 'error', 10, Pick(LanguageId, 'is masked', 'er hulin'));
+            AssertEditSetting('@_initial.lines', 'lineNo', '', 'EditablePropertiesInvalid', 'error', 10, Pick(LanguageId, 'is empty', 'eru auðar'));
+            AssertEditSetting('@_initial.lines', 'lineNo', 'a,,b', 'EditablePropertiesInvalid', 'error', 10, Pick(LanguageId, 'empty name', 'autt heiti'));
+            AssertEditSetting('@_initial.lines', 'lineNo', 'a.b', 'EditablePropertiesInvalid', 'error', 10, Pick(LanguageId, 'without dots', 'án punkta'));
+            AssertEditSetting('@_initial.lines', 'lineNo', 'a, a', 'EditablePropertiesInvalid', 'error', 10, Pick(LanguageId, 'more than once', 'oftar en einu sinni'));
+            AssertEditSetting('@_initial.lines', 'lineNo', 'a,lineNo', 'EditablePropertiesInvalid', 'error', 10, Pick(LanguageId, 'cannot be changed', 'Ekki er hægt að breyta'));
+            AssertEditSetting('@_initial.lines', 'lineNo', 'a,userPassword', 'EditablePropertiesInvalid', 'error', 10, Pick(LanguageId, 'is masked', 'er hulin'));
+            AssertEditSetting('', 'lineNo', '', 'EditableSettingsWithoutList', 'warning', 10, Pick(LanguageId, 'nothing can be changed', 'engu hægt að breyta'));
+            // Step 20 reads it in its template, step 30 iterates it and step 40 has it in a start condition.
+            AssertEditSetting('', '', '', 'UnknownFieldReference', 'error', 20, Pick(LanguageId, 'has no Editable List', 'ekki með Breytanlegan lista'));
+            AssertEditSetting('', '', '', 'UnknownFieldReference', 'error', 30, '');
+            AssertEditSetting('', '', '', 'UnknownFieldReference', 'error', 40, '');
+            // A property under data is not judged.
+            Step.Get(LCodeTok, 20);
+            Step.SetRequestTemplate('{"step":"@10.data[0].whatever"}');
+            Step.Description := 'Reads one property';
+            Step.Modify();
+            AssertEditSettingOk('@_initial.lines', 'lineNo', 'accountNo');
+        end;
+        GlobalLanguage(PreviousLanguage);
+        CleanLines();
+    end;
+
+    /// <summary>Clarification 11: the source step must be enabled.</summary>
+    [Test]
+    procedure L560_AC9_VerifyDisabledSource()
+    var
+        Step: Record "Playbook Step ori";
+        Id: Guid;
+    begin
+        BuildLines(ThreeLinesTok, Id);
+        Assert.AreEqual('Success', ResumeLines(Id, 'reject', '').GetText('status'), 'Rejected.');
+        AddTransformStep(LCodeTok, 5, '{"lines":"@_initial.lines"}', 'lines');
+        AssertEditSettingOk('@5.lines', 'lineNo', 'accountNo');
+        Step.Get(LCodeTok, 5);
+        Step.Disabled := true;
+        Step.Modify();
+        AssertEditSetting('@5.lines', 'lineNo', 'accountNo', 'EditableListSourceDisabled', 'error', 10, Pick(GlobalLanguage(), 'is disabled', 'er óvirkt'));
+        CleanLines();
+    end;
+
+    /// <summary>The step fails with a clear reason, before it waits, when the settings or the list cannot be used.</summary>
+    [Test]
+    procedure L560_ListIsCheckedBeforeTheRunWaits()
+    var
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in GetLanguages() do begin
+            GlobalLanguage(LanguageId);
+            AssertListFails('[]', '@_initial.nothing', 'lineNo', 'a', 'cannot find the editable list', 'finnur ekki breytanlega listann');
+            AssertListFails('{"a":1}', '@_initial.lines', 'lineNo', 'a', 'is not a list of objects', 'er ekki listi af hlutum');
+            AssertListFails('["AA111"]', '@_initial.lines', 'lineNo', 'a', 'Line 1 of the editable list of step 10 is not an object', 'Lína 1 í breytanlega listanum í skrefi 10 er ekki hlutur');
+            AssertListFails('[{"lineNo":1},{"a":"AA111"}]', '@_initial.lines', 'lineNo', 'a', 'Line 2 of the editable list of step 10 needs lineNo', 'Lína 2 í breytanlega listanum í skrefi 10 þarf lineNo');
+            AssertListFails('[{"lineNo":""}]', '@_initial.lines', 'lineNo', 'a', 'needs lineNo', 'þarf lineNo');
+            AssertListFails('[{"lineNo":"' + PadStr('', 251, 'A') + '"}]', '@_initial.lines', 'lineNo', 'a', 'needs lineNo', 'þarf lineNo');
+            AssertListFails('[{"lineNo":1.5}]', '@_initial.lines', 'lineNo', 'a', 'needs lineNo', 'þarf lineNo');
+            AssertListFails('[{"lineNo":true}]', '@_initial.lines', 'lineNo', 'a', 'needs lineNo', 'þarf lineNo');
+            AssertListFails('[{"lineNo":10},{"lineNo":11},{"lineNo":"10"}]', '@_initial.lines', 'lineNo', 'a', 'Lines 1 and 3', 'Línur 1 og 3');
+            AssertListFails('[{"lineNo":1,"a":{"b":"AA111"}}]', '@_initial.lines', 'lineNo', 'a', 'has an object or a list in a', 'með hlut eða lista í a');
+            AssertListNotStarted('_initial.lines', 'lineNo', 'a', 'Editable List of step 10', 'Breytanlegur listi í skrefi 10');
+            AssertListNotStarted('@_initial.lines', '', 'a', 'Line Key of step 10', 'Lykill línu í skrefi 10');
+            AssertListNotStarted('@_initial.lines', 'lineNo', '', 'Editable Properties of step 10', 'Breytanlegar eigindir í skrefi 10');
+            AssertListNotStarted('@_initial.lines', 'lineNo', 'a,clientSecret', 'is masked', 'er hulin');
+        end;
+        GlobalLanguage(PreviousLanguage);
+        CleanLines();
+    end;
+
+    /// <summary>Clarification 4: the version goes on through the run, so the version of an earlier step never confirms a later one.</summary>
+    [Test]
+    procedure L560_VersionGoesOnThroughTheRun()
+    var
+        Wait: Record "Playbook Wait ori";
+        Id: Guid;
+    begin
+        CleanLines();
+        Lib.CreatePlaybook(LCodeTok);
+        AddEditStep(LCodeTok, 10, '@_initial.lines', 'lineNo', 'accountNo');
+        AddEditStep(LCodeTok, 20, '@10.data', 'lineNo', 'accountNo');
+        Commit();
+        Id := StartLines(ThreeLinesTok);
+        AssertUpdated(Update(Id, 1, '[{"lineNo":10000,"accountNo":"9001"}]'), 2, 1);
+        Assert.AreEqual('Success', ResumeLines(Id, 'confirm', '2').GetText('status'), 'Step 10 is confirmed.');
+        Wait.Get(Id);
+        Assert.AreEqual(20, Wait."Step No.", 'Step 20 waits.');
+        Assert.AreEqual(3, GetRun(Id).GetObject('editable').GetInteger('version'), 'The list of step 20 starts at the next version.');
+        Assert.AreEqual('9001', FirstLine(AsText(GetRun(Id).GetObject('editable')), 'lines').GetText('accountNo'), 'Step 20 starts from the changed list.');
+        Assert.AreEqual('Error', ResumeLines(Id, 'confirm', '2').GetText('status'), 'The version that step 10 was confirmed with is refused.');
+        Wait.Get(Id);
+        Assert.AreEqual(Wait.Phase::Confirmation, Wait.Phase, 'Step 20 still waits.');
+        Assert.AreEqual('Success', ResumeLines(Id, 'confirm', '3').GetText('status'), 'Step 20 is confirmed.');
+        CleanLines();
+    end;
+
+    /// <summary>Rule 12: the answer to a question and the version are checked together.</summary>
+    [Test]
+    procedure L560_Rule12_TogetherWithAQuestion()
+    var
+        Step: Record "Playbook Step ori";
+        Log: Record "Playbook Step Log ori";
+        Before: Text;
+        Id: Guid;
+    begin
+        BuildLines(ThreeLinesTok, Id);
+        Assert.AreEqual('Success', ResumeLines(Id, 'reject', '').GetText('status'), 'Rejected.');
+        Step.Get(LCodeTok, 10);
+        Step."Answer Name" := 'plate';
+        Step."Answer Required" := true;
+        Step."Allow Another Value" := true;
+        Step.Modify();
+        Commit();
+        Id := StartLines(ThreeLinesTok);
+        AssertUpdated(Update(Id, 1, '[{"lineNo":10000,"accountNo":"9001"}]'), 2, 1);
+        Before := Snapshot(Id);
+        AssertHasText(ResumeBoth(Id, '2', '').GetText('error'), 'A value is needed', 'Gildi vantar');
+        AssertHasText(ResumeBoth(Id, '1', '{"plate":"AB123"}').GetText('error'), 'not version 1', 'ekki útgáfu 1');
+        Assert.AreEqual(Before, Snapshot(Id), 'The refusals changed nothing.');
+        Assert.AreEqual('Success', ResumeBoth(Id, '2', '{"plate":"AB123"}').GetText('status'), 'Both are right.');
+        AssertLinesReachSteps(Id, '9001', '8120');
+        Log.Get(Id, 10, 0);
+        Assert.IsTrue(Log.GetResponseReceived().Contains('"answer":{"plate":"AB123"}'), 'The log row has the answer.');
+        Assert.AreEqual(1, ReadArray(Log.GetResponseReceived(), 'changes').Count(), 'And the changes.');
+        CleanLines();
+    end;
+
+    /// <summary>Rule 11: the log row exists while the run waits, stays after a rejection, and secrets are masked in it and in GetRun.</summary>
+    [Test]
+    procedure L560_Rule11_LogAndMask()
+    var
+        Log: Record "Playbook Step Log ori";
+        Id: Guid;
+    begin
+        BuildLines(ThreeLinesTok, Id);
+        Log.Get(Id, 10, 0);
+        Assert.AreEqual(Log.Status::"Waiting for Confirmation", Log.Status, 'The row is written when the run stops.');
+        Assert.AreEqual(3, ReadArray(Log.GetRequestSent(), 'lines').Count(), 'It has the original list.');
+        Assert.IsFalse(Log.GetRequestSent().Contains('hush'), 'The secret is masked in the log.');
+        Assert.IsFalse(AsText(GetRun(Id)).Contains('hush'), 'The secret is masked in GetRun.');
+        AssertUpdated(Update(Id, 1, '[{"lineNo":10000,"accountNo":"9001"}]'), 2, 1);
+        Assert.AreEqual('Success', ResumeLines(Id, 'reject', '').GetText('status'), 'Rejected.');
+        Log.Get(Id, 10, 0);
+        Assert.AreEqual('8110', FirstLine(Log.GetRequestSent(), 'lines').GetText('accountNo'), 'The original stays after a rejection.');
+        Assert.AreEqual('9001', FirstLine(Log.GetResponseReceived(), 'changes').GetText('new'), 'The change stays after a rejection.');
+        Assert.AreEqual(UserId(), FirstLine(Log.GetResponseReceived(), 'changes').GetText('user'), 'With who changed it.');
+
+        // The saved state keeps the real value for later steps.
+        BuildLines(ThreeLinesTok, Id);
+        Assert.AreEqual('Success', ResumeLines(Id, 'confirm', '1').GetText('status'), 'Confirmed.');
+        CleanLines();
+    end;
+
+    /// <summary>Clarification 7: when the log row cannot be written, the update is undone.</summary>
+    [Test]
+    procedure L560_Rule11_FailedLogRowUndoesTheUpdate()
+    var
+        Failing: Codeunit "Playbook Chat Host Sub ori";
+        Confirmation: Codeunit "Playbook Confirmation ori";
+        Changes: JsonToken;
+        Before: Text;
+        Refusal: Text;
+        NewVersion: Integer;
+        ChangedLines: Integer;
+        Version: JsonToken;
+        Id: Guid;
+    begin
+        BuildLines(ThreeLinesTok, Id);
+        Before := Snapshot(Id);
+        Commit();
+        Version.ReadFrom('1');
+        Changes.ReadFrom('[{"lineNo":10000,"accountNo":"9001"}]');
+        Confirmation.SetVersion(Version);
+        Failing.FailLogRows(LogFailedLbl);
+        BindSubscription(Failing);
+        asserterror Confirmation.UpdateLines(Id, Changes, false, NewVersion, ChangedLines, Refusal);
+        UnbindSubscription(Failing);
+        Failing.Reset();
+        Assert.ExpectedError(LogFailedLbl);
+        Assert.AreEqual(Before, Snapshot(Id), 'The list, the version and the log row are as before.');
+        CleanLines();
+    end;
+
+    [ModalPageHandler]
+    procedure PreparedLinesDialog(var LinesPage: TestPage "Playbook Prepared Lines ori")
+    begin
+        LinesOpened += 1;
+        case LinesMode of
+            'edit', 'cancel':
+                EditThreeLines(LinesPage);
+            'review':
+                ReviewThreeLines(LinesPage);
+            'back':
+                SetLinesBack(LinesPage);
+            'wrong':
+                EnterWrongValues(LinesPage);
+            'stale':
+                AssertUpdated(Update(StaleRunId, 1, '[{"lineNo":"X3","accountNo":"7777"}]'), 2, 1);
+            'staleedit':
+                begin
+                    AssertUpdated(Update(StaleRunId, 2, '[{"lineNo":"X3","accountNo":"7778"}]'), 3, 1);
+                    LinesPage.First();
+                    LinesPage.Column1.SetValue('9001');
+                end;
+            'many':
+                EditManyColumns(LinesPage);
+        end;
+        if LinesMode = 'cancel' then
+            LinesPage.Cancel().Invoke()
+        else
+            LinesPage.OK().Invoke();
+    end;
+
+    local procedure EditThreeLines(var LinesPage: TestPage "Playbook Prepared Lines ori")
+    begin
+        Assert.IsTrue(LinesPage.ShownColumns.Value().StartsWith('1–6 '), LinesPage.ShownColumns.Value());
+        Assert.IsFalse(LinesPage.NextColumns.Enabled(), 'All properties fit.');
+        Assert.IsFalse(LinesPage.LineKey.Editable(), 'The line key cannot be changed.');
+        LinesPage.First();
+        Assert.AreEqual('10000', LinesPage.LineKey.Value(), 'The line key.');
+        Assert.AreEqual('accountNo', LinesPage.Column1.Caption(), 'The property name is the caption.');
+        LinesPage.Column1.SetValue('9001');
+        Assert.AreEqual('accountNo: 8110', LinesPage.OriginalValue.Value(), 'The original value of the changed cell.');
+        LinesPage.Column4.SetValue(Format(7.25));
+        LinesPage.Column6.SetValue('6110');
+        AssertHasText(LinesPage.OriginalValue.Value(), 'extra: (empty)', 'extra: (autt)');
+        LinesPage.Next();
+        LinesPage.Column1.SetValue('9002');
+        LinesPage.Column5.SetValue(Format(false));
+        LinesPage.Column3.AssistEdit();
+        Assert.AreEqual('description: Ink', LinesPage.OriginalValue.Value(), 'The original of the chosen cell.');
+    end;
+
+    local procedure ReviewThreeLines(var LinesPage: TestPage "Playbook Prepared Lines ori")
+    begin
+        LinesPage.First();
+        Assert.AreEqual('9001', LinesPage.Column1.Value(), 'The changed value is shown.');
+        Assert.IsTrue(LinesPage.OriginalValue.Value().Contains('accountNo: 8110'), 'The line lists the originals of what changed: ' + LinesPage.OriginalValue.Value());
+        LinesPage.Last();
+        Assert.AreEqual('', LinesPage.OriginalValue.Value(), 'Nothing changed in the last line.');
+    end;
+
+    local procedure SetLinesBack(var LinesPage: TestPage "Playbook Prepared Lines ori")
+    begin
+        LinesPage.First();
+        LinesPage.Column1.SetValue('8110');
+        LinesPage.Column4.SetValue(Format(2.5));
+        LinesPage.Next();
+        LinesPage.Column1.SetValue('8120');
+        LinesPage.Column5.SetValue(Format(true));
+    end;
+
+    local procedure EnterWrongValues(var LinesPage: TestPage "Playbook Prepared Lines ori")
+    begin
+        LinesPage.First();
+        asserterror LinesPage.Column4.SetValue('many');
+        AssertHasText(GetLastErrorText(), 'must be a number', 'verður að vera tala');
+        asserterror LinesPage.Column5.SetValue('perhaps');
+        AssertHasText(GetLastErrorText(), 'true or false', 'true eða false');
+        asserterror LinesPage.Column1.SetValue('[redacted]');
+        AssertHasText(GetLastErrorText(), 'hidden value', 'hulið gildi');
+        asserterror LinesPage.Column1.SetValue(PadStr('', 2049, 'A'));
+        AssertHasText(GetLastErrorText(), '2,048', '2.048');
+    end;
+
+    local procedure EditManyColumns(var LinesPage: TestPage "Playbook Prepared Lines ori")
+    begin
+        Assert.IsTrue(LinesPage.ShownColumns.Value().StartsWith('1–10 '), LinesPage.ShownColumns.Value());
+        Assert.IsFalse(LinesPage.PreviousColumns.Enabled(), 'There is nothing before the first set.');
+        LinesPage.First();
+        LinesPage.Column1.SetValue('first');
+        LinesPage.NextColumns.Invoke();
+        Assert.IsTrue(LinesPage.ShownColumns.Value().StartsWith('11–14 '), LinesPage.ShownColumns.Value());
+        Assert.IsTrue(LinesPage.ShownColumns.Value().EndsWith(' 14'), LinesPage.ShownColumns.Value());
+        Assert.IsFalse(LinesPage.NextColumns.Enabled(), 'This is the last set.');
+        Assert.AreEqual('k', LinesPage.Column1.Value(), 'Column 1 now shows p11.');
+        Assert.IsFalse(LinesPage.Column5.Editable(), 'An empty column cannot be edited.');
+        LinesPage.Column4.SetValue('last');
+        LinesPage.PreviousColumns.Invoke();
+        Assert.AreEqual('first', LinesPage.Column1.Value(), 'The edit in the first set is kept.');
+    end;
+
+    local procedure ConfirmLinesOnPage(UseList: Boolean)
+    var
+        Log: Record "Playbook Step Log ori";
+        Runs: TestPage "Playbook Instances ori";
+        Id: Guid;
+    begin
+        BuildLines(ThreeLinesTok, Id);
+        LinesMode := 'edit';
+        if UseList then begin
+            Runs.OpenView();
+            Runs.GoToKey(Id);
+            Runs.ConfirmRun.Invoke();
+            Runs.Close();
+        end else
+            ConfirmOnCard(Id);
+        RunWaitJob(Id);
+        AssertLinesReachSteps(Id, '9001', '9002');
+        Log.Get(Id, 20, 0);
+        Assert.IsTrue(Log.GetRequestSent().Contains('"quantity":7.25'), 'A number typed on the page is a number.');
+        Assert.IsTrue(Log.GetRequestSent().Contains('"extra":"6110"'), 'Where the original is missing, the page saves a text.');
+        Log.Get(Id, 10, 0);
+        Assert.AreEqual(2, ReadInteger(Log.GetResponseReceived(), 'version'), 'All edits are one update.');
+        Assert.AreEqual(5, ReadArray(Log.GetResponseReceived(), 'changes').Count(), 'Every edit is in the log.');
+    end;
+
+    local procedure SetRunRole(var Lower: Codeunit "Library - Lower Permissions"; RoleId: Code[20])
+    begin
+        Lower.SetExactPermissionSet('BIFROST Full ori');
+        Lower.AddPermissionSet('BIFROST API ori');
+        Lower.AddPermissionSet(RoleId);
+    end;
+
+    local procedure AssertCannotChangeLines(Id: Guid)
+    var
+        Confirmation: Codeunit "Playbook Confirmation ori";
+        Version: JsonToken;
+        Changes: JsonToken;
+        NewVersion: Integer;
+        ChangedLines: Integer;
+        Refusal: Text;
+    begin
+        Assert.IsFalse(Confirmation.CanOpenLines(Id), 'The action is off.');
+        asserterror Confirmation.OpenLines(Id, 0DT);
+        AssertHasText(GetLastErrorText(), 'no prepared lines that you can change', 'ekki með tilbúnar línur');
+        Version.ReadFrom('2');
+        Changes.ReadFrom('[{"lineNo":10000,"accountNo":"1"}]');
+        Confirmation.SetVersion(Version);
+        Assert.IsFalse(Confirmation.UpdateLines(Id, Changes, true, NewVersion, ChangedLines, Refusal), 'The update is refused.');
+        AssertHasText(Refusal, 'Bifrost Confirm Prepared Runs', 'staðfesta tilbúnar keyrslur');
+    end;
+
+    local procedure BuildLines(LinesJson: Text; var Id: Guid)
+    begin
+        BuildList(LinesJson, '@_initial.lines', 'lineNo', PropertiesLbl, Id);
+    end;
+
+    /// <summary>Step 10 has the editable list, step 20 sends the lines and the original, step 30 iterates the lines, step 40 only has a start condition.</summary>
+    local procedure BuildList(LinesJson: Text; ListPath: Text[250]; LineKey: Text[250]; PropertyNames: Text[2048]; var Id: Guid)
+    begin
+        BuildListSteps(ListPath, LineKey, PropertyNames);
+        Id := StartLines(LinesJson);
+    end;
+
+    local procedure BuildListSteps(ListPath: Text[250]; LineKey: Text[250]; PropertyNames: Text[2048])
+    begin
+        CleanLines();
+        LinesOpened := 0;
+        Lib.CreatePlaybook(LCodeTok);
+        AddEditStep(LCodeTok, 10, ListPath, LineKey, PropertyNames);
+        Lib.AddStep(LCodeTok, 20, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{"lines":"@10.data","original":"@_initial.lines"}', 0, '', 0);
+        Lib.AddStatusSuccessCondition(LCodeTok, 20);
+        Lib.AddStep(LCodeTok, 30, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{"account":"@_current.accountNo","text":"Account @_current.accountNo."}', 10, 'data', 0);
+        Lib.AddStatusSuccessCondition(LCodeTok, 30);
+        Lib.AddStep(LCodeTok, 40, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{}', 0, '', 0);
+        Lib.AddStatusSuccessCondition(LCodeTok, 40);
+        Commit();
+    end;
+
+    local procedure StartLines(LinesJson: Text): Guid
+    var
+        Request: JsonObject;
+    begin
+        Request.ReadFrom('{"lines":' + LinesJson + '}');
+        exit(StartPlaybook(LCodeTok, Request));
+    end;
+
+    local procedure AddEditStep(PlaybookCode: Code[20]; StepNo: Integer; ListPath: Text[250]; LineKey: Text[250]; PropertyNames: Text[2048])
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        Lib.AddStep(PlaybookCode, StepNo, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '', 0, '', 0);
+        Step.Get(PlaybookCode, StepNo);
+        Step.Validate("Step Kind", Step."Step Kind"::WaitForConfirmation);
+        Step."Confirmation Title" := 'Invoice lines';
+        Step."Editable List" := ListPath;
+        Step."Line Key" := LineKey;
+        Step."Editable Properties" := PropertyNames;
+        Step.Modify();
+    end;
+
+    local procedure Update(Id: Guid; Version: Integer; LinesJson: Text): JsonObject
+    begin
+        exit(UpdateRaw(Id, Format(Version, 0, 9), LinesJson));
+    end;
+
+    local procedure UpdateRaw(Id: Guid; VersionJson: Text; LinesJson: Text): JsonObject
+    var
+        Request: JsonObject;
+        Token: JsonToken;
+    begin
+        Request.Add('instanceId', Format(Id, 0, 4));
+        if VersionJson <> '' then begin
+            Token.ReadFrom(VersionJson);
+            Request.Add('version', Token);
+        end;
+        if LinesJson <> '' then begin
+            Token.ReadFrom(LinesJson);
+            Request.Add('lines', Token);
+        end;
+        exit(CallInLanguage("Message Type ori"::"Orchestrator.Playbook.UpdateRun", Request, GlobalLanguage()));
+    end;
+
+    local procedure ResumeLines(Id: Guid; Decision: Text; VersionJson: Text): JsonObject
+    begin
+        exit(ResumeBoth(Id, Decision, VersionJson, ''));
+    end;
+
+    local procedure ResumeBoth(Id: Guid; VersionJson: Text; AnswerText: Text): JsonObject
+    begin
+        exit(ResumeBoth(Id, 'confirm', VersionJson, AnswerText));
+    end;
+
+    local procedure ResumeBoth(Id: Guid; Decision: Text; VersionJson: Text; AnswerText: Text): JsonObject
+    var
+        Request: JsonObject;
+        Token: JsonToken;
+    begin
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('decision', Decision);
+        if VersionJson <> '' then begin
+            Token.ReadFrom(VersionJson);
+            Request.Add('version', Token);
+        end;
+        if AnswerText <> '' then begin
+            Token.ReadFrom(AnswerText);
+            Request.Add('answer', Token);
+        end;
+        exit(CallInLanguage("Message Type ori"::"Orchestrator.Playbook.Resume", Request, GlobalLanguage()));
+    end;
+
+    local procedure AssertUpdated(Response: JsonObject; Version: Integer; ChangedLines: Integer)
+    begin
+        Assert.AreEqual('Success', Response.GetText('status'), AsText(Response));
+        Assert.AreEqual(Version, Response.GetInteger('version'), 'The version after the update.');
+        Assert.AreEqual(ChangedLines, Response.GetInteger('changedLines'), 'The number of changed lines.');
+    end;
+
+    local procedure AssertVersionRefused(Id: Guid; VersionJson: Text; English: Text; Icelandic: Text)
+    begin
+        AssertUpdateRefused(Id, VersionJson, '[{"lineNo":20000,"accountNo":"1"}]', 'version', English, Icelandic);
+    end;
+
+    local procedure AssertLinesRefused(Id: Guid; LinesJson: Text; English: Text; Icelandic: Text)
+    begin
+        AssertUpdateRefused(Id, Format(VersionOf(Id), 0, 9), LinesJson, 'lines', English, Icelandic);
+    end;
+
+    local procedure AssertTypeRefused(Id: Guid; PropertyJson: Text; English: Text; Icelandic: Text)
+    begin
+        AssertLinesRefused(Id, '[{"lineNo":10000,' + PropertyJson + '}]', English, Icelandic);
+    end;
+
+    local procedure AssertRunRefused(Id: Guid; English: Text; Icelandic: Text)
+    begin
+        AssertUpdateRefused(Id, '1', '[{"lineNo":20000,"accountNo":"1"}]', 'instanceId', English, Icelandic);
+    end;
+
+    local procedure AssertUpdateRefused(Id: Guid; VersionJson: Text; LinesJson: Text; Parameter: Text; English: Text; Icelandic: Text)
+    var
+        Response: JsonObject;
+        Before: Text;
+    begin
+        Before := Snapshot(Id);
+        Response := UpdateRaw(Id, VersionJson, LinesJson);
+        Assert.AreEqual('Error', Response.GetText('status'), 'Refused: ' + CopyStr(LinesJson, 1, 200));
+        Assert.IsTrue(Response.GetText('error').Contains(Pick(GlobalLanguage(), English, Icelandic)) or
+            ((GlobalLanguage() <> 1039) and Response.GetText('error').Contains(Icelandic)), English + ' -> ' + Response.GetText('error'));
+        Assert.IsTrue(AsText(Response).Contains('"' + Parameter + '"'), 'The parameter is named: ' + AsText(Response));
+        Assert.AreNotEqual('', Response.GetText('nextStep'), 'A refusal says what to do next.');
+        Assert.AreEqual(Before, Snapshot(Id), 'Nothing changed: ' + CopyStr(LinesJson, 1, 200));
+    end;
+
+    local procedure AssertResumeRefused(Id: Guid; VersionJson: Text; English: Text; Icelandic: Text)
+    var
+        Response: JsonObject;
+    begin
+        Response := ResumeLines(Id, 'confirm', VersionJson);
+        Assert.AreEqual('Error', Response.GetText('status'), 'Refused: ' + VersionJson);
+        AssertHasText(Response.GetText('error'), English, Icelandic);
+        Assert.IsTrue(AsText(Response).Contains('"version"'), 'The parameter is named: ' + AsText(Response));
+        AssertStillWaiting(Id);
+    end;
+
+    /// <summary>The changed values reach a template, a list and a forEach step; the original list stays.</summary>
+    local procedure AssertLinesReachSteps(Id: Guid; FirstAccount: Text; SecondAccount: Text)
+    var
+        Log: Record "Playbook Step Log ori";
+        Line: JsonToken;
+    begin
+        Log.Get(Id, 20, 0);
+        Assert.AreEqual(FirstAccount, FirstLine(Log.GetRequestSent(), 'lines').GetText('accountNo'), 'The first line.');
+        ReadArray(Log.GetRequestSent(), 'lines').Get(1, Line);
+        Assert.AreEqual(SecondAccount, Line.AsObject().GetText('accountNo'), 'The second line.');
+        Assert.AreEqual('8110', FirstLine(Log.GetRequestSent(), 'original').GetText('accountNo'), 'The original list is unchanged.');
+        Log.Reset();
+        Log.SetRange("Instance ID", Id);
+        Log.SetRange("Step No.", 30);
+        Assert.AreEqual(3, Log.Count(), 'The forEach step runs once for each line.');
+        Log.FindFirst();
+        Assert.AreEqual(FirstAccount, ReadText(Log.GetRequestSent(), 'account'), 'The forEach step reads the changed line.');
+        Assert.AreEqual('Account ' + FirstAccount + '.', ReadText(Log.GetRequestSent(), 'text'), 'Inside a longer text.');
+    end;
+
+    local procedure AssertListFails(LinesJson: Text; ListPath: Text[250]; LineKey: Text[250]; PropertyNames: Text[2048]; English: Text; Icelandic: Text)
+    var
+        Id: Guid;
+    begin
+        BuildList(LinesJson, ListPath, LineKey, PropertyNames, Id);
+        AssertFailedBeforeWait(Id, English, Icelandic);
+    end;
+
+    local procedure SetEditSettings(ListPath: Text[250]; LineKey: Text[250]; PropertyNames: Text[2048])
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        Step.Get(LCodeTok, 10);
+        Step."Editable List" := ListPath;
+        Step."Line Key" := LineKey;
+        Step."Editable Properties" := PropertyNames;
+        Step.Modify();
+    end;
+
+    local procedure AssertEditSetting(ListPath: Text[250]; LineKey: Text[250]; PropertyNames: Text[2048]; Code: Text; Severity: Text; StepNo: Integer; Expected: Text)
+    var
+        Verify: Codeunit "Playbook Verify ori";
+        Findings: JsonArray;
+    begin
+        SetEditSettings(ListPath, LineKey, PropertyNames);
+        Verify.GetFindings(LCodeTok, Findings);
+        Assert.IsTrue(HasFindingWith(Findings, Code, Severity, StepNo), Code + ' ' + ListPath + ' ' + LineKey + ' ' + PropertyNames + ': ' + AsText(Findings));
+        Assert.IsTrue(AsText(Findings).Contains(Expected), Expected + ': ' + AsText(Findings));
+    end;
+
+    local procedure AssertEditSettingOk(ListPath: Text[250]; LineKey: Text[250]; PropertyNames: Text[2048])
+    begin
+        SetEditSettings(ListPath, LineKey, PropertyNames);
+        AssertNoEditableFinding();
+    end;
+
+    local procedure AssertNoEditableFinding()
+    var
+        Verify: Codeunit "Playbook Verify ori";
+        Findings: JsonArray;
+    begin
+        Verify.GetFindings(LCodeTok, Findings);
+        Assert.IsFalse(AsText(Findings).Contains('"Editable') or AsText(Findings).Contains('UnknownFieldReference') or AsText(Findings).Contains('StepReference'), AsText(Findings));
+    end;
+
+    /// <summary>Everything a refusal must leave as it was: the saved state, the version, the expiry, the status and the log row.</summary>
+    local procedure Snapshot(Id: Guid) Result: Text
+    var
+        Instance: Record "Playbook Instance ori";
+        Wait: Record "Playbook Wait ori";
+        Log: Record "Playbook Step Log ori";
+    begin
+        Instance.Get(Id);
+        Wait.Get(Id);
+        Log.Get(Id, 10, 0);
+        Wait.GetState().WriteTo(Result);
+        Result += '|' + Format(Instance."List Version") + '|' + Format(Instance.Status.AsInteger()) + '|' + Format(Wait.Phase.AsInteger());
+        Result += '|' + Format(Wait."Confirmation Expires At", 0, 9) + '|' + Format(Instance."Answered At", 0, 9);
+        Result += '|' + Log.GetRequestSent() + '|' + Log.GetResponseReceived() + '|' + Format(Log.SystemId);
+    end;
+
+    local procedure VersionOf(Id: Guid): Integer
+    var
+        Instance: Record "Playbook Instance ori";
+    begin
+        Instance.Get(Id);
+        exit(Instance."List Version");
+    end;
+
+    local procedure ExpiryOf(Id: Guid): DateTime
+    var
+        Wait: Record "Playbook Wait ori";
+    begin
+        Wait.Get(Id);
+        exit(Wait."Confirmation Expires At");
+    end;
+
+    local procedure ManyLines(NumberOf: Integer; Account: Text) Result: Text
+    var
+        Lines: JsonArray;
+        Line: JsonObject;
+        Index: Integer;
+    begin
+        for Index := 1 to NumberOf do begin
+            Clear(Line);
+            Line.Add('lineNo', Index);
+            Line.Add('accountNo', Account);
+            Line.Add('dimensionCode', 'SALES');
+            Line.Add('description', 'Line');
+            Line.Add('amount', Index);
+            Lines.Add(Line);
+        end;
+        Lines.WriteTo(Result);
+    end;
+
+    local procedure ManyChanges(NumberOf: Integer; Account: Text) Result: Text
+    var
+        Lines: JsonArray;
+        Line: JsonObject;
+        Index: Integer;
+    begin
+        for Index := 1 to NumberOf do begin
+            Clear(Line);
+            Line.Add('lineNo', Index);
+            Line.Add('accountNo', Account);
+            Lines.Add(Line);
+        end;
+        Lines.WriteTo(Result);
+    end;
+
+    local procedure ReadArray(JsonText: Text; PropertyName: Text): JsonArray
+    var
+        Content: JsonObject;
+    begin
+        Content.ReadFrom(JsonText);
+        exit(Content.GetArray(PropertyName));
+    end;
+
+    local procedure ReadInteger(JsonText: Text; PropertyName: Text): Integer
+    var
+        Content: JsonObject;
+    begin
+        Content.ReadFrom(JsonText);
+        exit(Content.GetInteger(PropertyName));
+    end;
+
+    local procedure FirstLine(JsonText: Text; PropertyName: Text): JsonObject
+    var
+        Line: JsonToken;
+    begin
+        ReadArray(JsonText, PropertyName).Get(0, Line);
+        exit(Line.AsObject());
+    end;
+
+    local procedure AsText(Content: JsonObject) Result: Text
+    begin
+        Content.WriteTo(Result);
+    end;
+
+    local procedure AsText(Content: JsonArray) Result: Text
+    begin
+        Content.WriteTo(Result);
+    end;
+
+    local procedure CleanLines()
+    begin
+        DeleteRuns(LCodeTok);
+        Lib.Cleanup(LCodeTok);
+        Commit();
     end;
 }
