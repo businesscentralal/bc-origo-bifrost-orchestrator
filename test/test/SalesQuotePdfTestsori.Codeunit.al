@@ -617,7 +617,7 @@ codeunit 96471 "Sales Quote Pdf Tests ori"
         Assert.IsTrue(Notes.Contains('@N.stagingId'), 'is-IS notes still name @N.stagingId');
     end;
 
-    /// <summary>#607 AC1, AC2: the response chapter lists status for the staged answer only, and only the staged example has it.</summary>
+    /// <summary>#607 AC1, AC2: the response chapter lists status for the staged answer only, and only the staged example answers Success.</summary>
     [Test]
     procedure Scenario607_QuoteHelpListsStatus()
     var
@@ -641,7 +641,8 @@ codeunit 96471 "Sales Quote Pdf Tests ori"
                 Assert.IsTrue(ExampleToken.SelectToken('$.response.status', Token), 'The staged example has status');
                 Assert.AreEqual('Success', Token.AsValue().AsText(), 'status in the staged example');
             end else
-                Assert.IsFalse(ExampleToken.SelectToken('$.response.status', Token), 'An inline example has no status');
+                if ExampleToken.SelectToken('$.response.status', Token) then
+                    Assert.AreEqual('Error', Token.AsValue().AsText(), 'Without staged only a refusal example has status');
         Assert.AreEqual(1, StagedExamples, 'One staged example');
     end;
 

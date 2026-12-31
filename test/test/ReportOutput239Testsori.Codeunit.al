@@ -280,7 +280,7 @@ codeunit 96464 "Report Output 239 Tests ori"
         VerifyContract(1039, 'staged');
     end;
 
-    /// <summary>#607 AC1, AC2: the response chapter lists status for the staged answer only, and only the staged example has it.</summary>
+    /// <summary>#607 AC1, AC2: the response chapter lists status for the staged answer only, and only the staged example answers Success.</summary>
     [Test]
     procedure Scenario607_SaveAsHelpListsStatusAndWarnings()
     var
@@ -309,7 +309,8 @@ codeunit 96464 "Report Output 239 Tests ori"
                 Assert.AreEqual('Success', Token.AsValue().AsText(), 'status in the staged example');
                 Assert.IsFalse(ExampleToken.SelectToken('$.response.warnings', Token), 'warnings is not in the example');
             end else
-                Assert.IsFalse(ExampleToken.SelectToken('$.response.status', Token), 'An inline example has no status');
+                if ExampleToken.SelectToken('$.response.status', Token) then
+                    Assert.AreEqual('Error', Token.AsValue().AsText(), 'Without staged only a refusal example has status');
         Assert.AreEqual(1, StagedExamples, 'One staged example');
     end;
 
