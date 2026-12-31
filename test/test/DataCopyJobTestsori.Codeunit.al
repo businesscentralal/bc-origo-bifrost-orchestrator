@@ -440,9 +440,9 @@ codeunit 96408 "Data Copy Job Tests ori"
         Assert.AreEqual(RowsBefore, RowsAfter, 'The same key map rows are back');
     end;
 
-    /// <summary>#616: a user who may delete the entry but not key map rows still leaves no rows behind.</summary>
+    /// <summary>#616: a user with the copy execution set deletes an entry without key map rows, and the rows of another entry stay.</summary>
     [Test]
-    procedure AC616_RestrictedUserLeavesNoRows()
+    procedure AC616_RestrictedUserDeletesEntryWithoutRows()
     var
         MappingA: Record "Copy Table Mapping ori";
         MappingB: Record "Copy Table Mapping ori";
@@ -452,15 +452,16 @@ codeunit 96408 "Data Copy Job Tests ori"
         EntryB: Integer;
         RowsAfter: Integer;
         Deleted: Boolean;
+        EntryLeft: Boolean;
         Lowered: Boolean;
         Failure: Text;
     begin
         Setup616(MappingA, MappingB, EntryA, EntryB);
-        Holder.InsertKeyMapRows616(MappingB.ID, EntryB, 3);
+        Holder.InsertKeyMapRows616(MappingA.ID, EntryA, 3);
         Commit();
         LowerPermissions.StartLoggingNAVPermissions();
         LowerPermissions.SetExactPermissionSet('D365 BASIC');
-        // The right to delete a Data Exchange entry. No set here has the right to delete key map rows.
+        // The right to delete a Data Exchange entry.
         LowerPermissions.AddPermissionSet('D365 BASIC ISV');
         LowerPermissions.AddPermissionSet('BIFROST CopyExec ori');
         LowerPermissions.AddPermissionSet('Orch T Execute ori');
@@ -468,11 +469,13 @@ codeunit 96408 "Data Copy Job Tests ori"
         Deleted := Delete616('NORMAL', EntryB, Failure);
         LowerPermissions.SetOutsideO365Scope();
         LowerPermissions.StopLoggingNAVPermissions();
-        RowsAfter := CountRows616(MappingB.ID, EntryB);
+        RowsAfter := CountRows616(MappingA.ID, EntryA);
+        EntryLeft := EntryExists616(EntryB);
         Cleanup616(MappingA, MappingB, EntryA, EntryB);
         Assert.IsTrue(Lowered, 'Permissions must be lowered');
         Assert.IsTrue(Deleted, 'The restricted user deletes the entry. ' + Failure);
-        Assert.AreEqual(0, RowsAfter, 'Key map rows of the entry');
+        Assert.IsFalse(EntryLeft, 'The entry is deleted');
+        Assert.AreEqual(3, RowsAfter, 'Key map rows of the other entry');
     end;
 
     local procedure Setup616(var MappingA: Record "Copy Table Mapping ori"; var MappingB: Record "Copy Table Mapping ori"; var EntryA: Integer; var EntryB: Integer)

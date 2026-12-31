@@ -27,8 +27,9 @@ codeunit 10035623 "Copy Table Events ori"
     var
         FoundKeyMap: Record "Copy Key Map ori";
         KeyMap: Record "Copy Key Map ori";
-        KeyMapId: RecordId;
-        KeyMapIds: List of [RecordId];
+        MappingIds: List of [Guid];
+        SourceIds: List of [Guid];
+        Index: Integer;
     begin
         if Rec.IsTemporary() then
             exit;
@@ -40,11 +41,12 @@ codeunit 10035623 "Copy Table Events ori"
         FoundKeyMap.SetLoadFields("Data Exch. Entry No.");
         if FoundKeyMap.FindSet() then
             repeat
-                KeyMapIds.Add(FoundKeyMap.RecordId());
+                MappingIds.Add(FoundKeyMap."Mapping ID");
+                SourceIds.Add(FoundKeyMap."Source SystemId");
             until FoundKeyMap.Next() = 0;
         KeyMap.ReadIsolation := IsolationLevel::UpdLock;
-        foreach KeyMapId in KeyMapIds do
-            if KeyMap.Get(KeyMapId) then
+        for Index := 1 to MappingIds.Count() do
+            if KeyMap.Get(MappingIds.Get(Index), SourceIds.Get(Index)) then
                 if KeyMap."Data Exch. Entry No." = Rec."Entry No." then
                     KeyMap.Delete();
     end;
