@@ -460,7 +460,7 @@ Finance wants the nightly *Aged Accounts Receivable* report generated every work
 | 10035499 | `BIFROST EventAdm ori` | Set up playbook events; read-only on playbooks, steps and runs. |
 | 10035500 | `BIFROST EventUse ori` | Optional rights Business Central needs to queue a background run; no Orchestrator object rights. |
 | 10035106 | `BIFROST PlaybRej ori` | View runs and reject another user's prepared run on the run pages; no right to confirm it. |
-| 10035107 | `BIFROST PlaybCnf ori` | View runs and confirm or reject another user's prepared run on the run pages; no rights to the data the steps use. |
+| 10035107 | `BIFROST PlaybCnf ori` | View runs, confirm or reject another user's prepared run and change its prepared lines on the run pages; no rights to the data the steps use. |
 | 10035108 | `BIFROST PlaybLog ori` | View runs and read the stored requests and answers of every run. |
 | 10035540 | `BIFROST TblRead ori` | View table data and export JSON and Excel; no edit, delete or import. |
 
@@ -504,7 +504,7 @@ needs the base application's own Job Queue permissions.
 | `BIFROST EventAdm ori` | Event admin | Set up playbook events, including record and webhook events; read-only on playbooks, steps and runs |
 | `BIFROST EventUse ori` | Event causer (optional) | Optional: the Job Queue and error message table rights that Business Central needs to queue a background run; no right to Orchestrator objects. Not needed by a user who has these rights from another set. An event caused by a user without the rights starts no background run, and the user is not stopped |
 | `BIFROST PlaybRej ori` | Reject others' runs | `BIFROST PlaybVw ori` plus the right to reject another user's prepared run on the run pages; no right to confirm it |
-| `BIFROST PlaybCnf ori` | Confirm others' runs | `BIFROST PlaybVw ori` plus the right to confirm or reject another user's prepared run on the run pages; the rest of the run uses the rights of the user who confirms, and the set gives no rights to the data of the steps |
+| `BIFROST PlaybCnf ori` | Confirm others' runs | `BIFROST PlaybVw ori` plus the right to confirm or reject another user's prepared run and to change its prepared lines on the run pages; the rest of the run uses the rights of the user who confirms, and the set gives no rights to the data of the steps |
 | `BIFROST TblRead ori` | Table Data reader | Open **Table Data Management**, view table data and export it as JSON and Excel; no edit, delete or import |
 
 The permission-set object names have a hard 20-character ceiling because `Role ID` is `Code[20]` —

@@ -105,6 +105,21 @@ page 10035553 "Playbook Steps Subpage ori"
                     ApplicationArea = All;
                     Visible = false;
                 }
+                field("Editable List"; Rec."Editable List")
+                {
+                    ApplicationArea = All;
+                    Visible = false;
+                }
+                field("Line Key"; Rec."Line Key")
+                {
+                    ApplicationArea = All;
+                    Visible = false;
+                }
+                field("Editable Properties"; Rec."Editable Properties")
+                {
+                    ApplicationArea = All;
+                    Visible = false;
+                }
                 field("Step Kind"; Rec."Step Kind")
                 {
                     ApplicationArea = All;

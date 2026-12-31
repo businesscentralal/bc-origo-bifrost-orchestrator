@@ -106,6 +106,22 @@ page 10035550 "Playbook Instances ori"
                     CurrPage.Update(false);
                 end;
             }
+            action(PreparedLines)
+            {
+                ApplicationArea = All;
+                Caption = 'Prepared Lines', Comment = 'is-IS=Tilbúnar línur';
+                ToolTip = 'Shows the lines the run has prepared, and lets you change the values the playbook allows. The run keeps waiting. The user who started the run and a user with Bifrost Confirm Prepared Runs can open them.', Comment = 'is-IS=Sýnir línurnar sem keyrslan hefur undirbúið og leyfir þér að breyta þeim gildum sem keðjan leyfir. Keyrslan bíður áfram. Sá sem ræsti keyrsluna og notandi með Bifröst staðfesta tilbúnar keyrslur geta opnað þær.';
+                Image = EditLines;
+                Enabled = CanOpenLines;
+
+                trigger OnAction()
+                var
+                    Confirmation: Codeunit "Playbook Confirmation ori";
+                begin
+                    Confirmation.OpenLines(Rec.ID, PreparedAt);
+                    CurrPage.Update(false);
+                end;
+            }
             action(RejectRun)
             {
                 ApplicationArea = All;
@@ -168,6 +184,9 @@ page 10035550 "Playbook Instances ori"
             actionref(ConfirmRun_Promoted; ConfirmRun)
             {
             }
+            actionref(PreparedLines_Promoted; PreparedLines)
+            {
+            }
             actionref(RejectRun_Promoted; RejectRun)
             {
             }
@@ -195,6 +214,7 @@ page 10035550 "Playbook Instances ori"
         ConfirmationShown: Boolean;
         StatusStyle: Text;
         CanStopRun: Boolean;
+        CanOpenLines: Boolean;
         StopQst: Label 'Stop this waiting run? No more steps are run, and the run cannot be continued.', Comment = 'is-IS=Stöðva þessa keyrslu sem bíður? Engin fleiri skref eru keyrð og ekki er hægt að halda henni áfram.';
         CloseAbandonedQst: Label 'Mark every run in this list that has been Running for more than 24 hours as Failed? Nothing is deleted.', Comment = 'is-IS=Merkja allar keyrslur á þessum lista sem hafa verið í gangi í meira en 24 klukkustundir sem mistókst? Engu er eytt.';
         ClosedMsg: Label '%1 abandoned run(s) closed as Failed.', Comment = '%1 = number of runs, is-IS=%1 yfirgefnum keyrslum var lokað sem mistókst.';
@@ -232,5 +252,6 @@ page 10035550 "Playbook Instances ori"
         Confirmation.GetPageDetails(Rec.ID, Title, Body, Expiry, WorkspaceText, PreparedAt);
         CurrPage.ConfirmationDetails.Page.SetDetails(Title, Body, Expiry);
         CurrPage.ConfirmationFiles.Page.SetRun(Rec.ID);
+        CanOpenLines := ConfirmationShown and Confirmation.CanOpenLines(Rec.ID);
     end;
 }
