@@ -4,6 +4,10 @@
 
 # Changelog
 
+## Unreleased — #614 (check before sending a document again)
+- The notes in the help of `Purchase.Order.Send`, `Sales.OrderConfirmation.Send` and `Sales.Quote.Send` now say what to check when a call gives no answer: `No. Printed` on the document compared with the value from before the call, on a quote also `Quote Sent to Customer`, and with an e-mail profile also Sent Emails, the Email Outbox and Job Queue Entries. `No. Printed` is a sign, not proof.
+- Help text only: a retry still sends again, `idempotent` is still false, and requests and answers are unchanged. No new objects. Test `SendHelp_TellsToCheckBeforeSendingAgain` in 96472.
+
 ## Unreleased — #607 (help lists `status` of a staged answer)
 - The help of `Orchestrator.Report.SaveAs`, `Sales.OrderConfirmation.Pdf`, `Sales.Quote.Pdf` and `Purchase.Order.Pdf` now lists `status` and says that it is present only when the file is saved for later use (staged). The staged examples show `"status":"Success"`.
 - `Orchestrator.Report.SaveAs` also lists `warnings`, which a staged answer has when the request holds an unknown data key or a subject.
