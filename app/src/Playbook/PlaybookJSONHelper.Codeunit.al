@@ -135,6 +135,25 @@ codeunit 10035546 "Playbook JSON Helper ori"
         exit(Token.AsValue().AsText());
     end;
 
+    /// <summary>
+    /// True when an answer of Orchestrator.Playbook.Run says that the run ended Failed. The answer itself has status
+    /// Success, so <c>IsErrorResponse</c> does not see it (#589).
+    /// </summary>
+    /// <param name="ResponseText">The answer.</param>
+    /// <param name="ErrorText">Receives the error of that run, possibly empty. Not changed when the run did not fail.</param>
+    /// <returns>True when playbookStatus is Failed.</returns>
+    procedure IsFailedPlaybookAnswer(ResponseText: Text; var ErrorText: Text): Boolean
+    var
+        ResponseJson: JsonObject;
+    begin
+        if not ResponseJson.ReadFrom(ResponseText) then
+            exit(false);
+        if GetTextProperty(ResponseJson, 'playbookStatus') <> 'Failed' then
+            exit(false);
+        ErrorText := GetTextProperty(ResponseJson, 'error');
+        exit(true);
+    end;
+
     local procedure GetTextProperty(Source: JsonObject; PropertyName: Text): Text
     var
         Token: JsonToken;

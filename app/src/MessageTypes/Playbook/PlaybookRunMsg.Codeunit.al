@@ -178,6 +178,7 @@ codeunit 10035562 "Playbook Run Msg ori" implements "Msg Interface ori", "Msg Di
             ' The internal executor refuses Omit Commit for irreversible, missing or unknown effect contracts and for the Orchestrator types that commit on their own execute path; only posting types declare irreversible, and committing or external-write types declare write. Only explicit read and write types that do not commit are allowed. This runner still commits each step independently and does not expose a roll-back-together signal.';
         Notes += LanguageNotesTok;
         Notes += RetryNotesTok;
+        Notes += CalledPlaybookNotesTok;
         Notes += ConfirmationNotesTok;
         exit(true);
     end;
@@ -206,6 +207,7 @@ codeunit 10035562 "Playbook Run Msg ori" implements "Msg Interface ori", "Msg Di
         Handler: Codeunit "Playbook Msg Handler ori";
     var
         LanguageNotesTok: Label ' Each step uses the caller language (lcid), including grouped steps.', Locked = true;
+        CalledPlaybookNotesTok: Label ' A playbook step can run another playbook with this message type. The called playbook has its own workspace: the calling playbook keeps its own values after every call, whatever the outcome, and reads the result of the called playbook from the response of its step, for example with Result Log Paths playbookStatus>called. The step results of the called playbook are in the step log of its instanceId. When the called playbook ends Failed without a Stop with error step, the execution result and the Success conditions of the calling step determine its status and path. If the step is not already Failed, the failure of the called playbook marks the calling run Failed and its error names the calling step with the error of the called run, unless the step has Exclude From Run Status.', Locked = true;
         RetryNotesTok: Label ' A step with Retry Until Done that is not done yet ends the call: the answer has playbookStatus Waiting, attempt and nextAttemptAt, and the job queue continues the run as the same user and language. Waiting is not a final result; read Status of the Bifrost Playbook Instance with instanceId. Calling Run again starts a second run.', Locked = true;
     var
         ConfirmationNotesTok: Label ' A Wait for Confirmation step returns playbookStatus Waiting for Confirmation and instanceId without an error. Inspect Orchestrator.Playbook.GetRun and answer with Orchestrator.Playbook.Resume as the starter. Named files move to the run until answered; an MCP blob reference is not kept alive.', Locked = true;

@@ -7550,6 +7550,38 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     end;
 
     [Test]
+    procedure Call589_ADocumentCheckWhoseCalledPlaybookFailsReleasesNothing()
+    var
+        SalesHeader: Record "Sales Header";
+    begin
+        // [SCENARIO 589] The usual condition status Equals Success holds for a called playbook that failed. That is no yes
+        ResetEvents();
+        NewPlaybook('EVTKID', true);
+        CreateEnabledPlaybook(Playbook430, 'EVTPAR');
+        Lib.AddStep('EVTPAR', 10, "Playbook Step Type ori"::Check, "Message Type ori"::"Orchestrator.Playbook.Run", '{"playbookCode":"EVTKID","ignoreWarnings":true}', 0, '', 0);
+        Lib.AddStatusSuccessCondition('EVTPAR', 10);
+        NewCheck('SREL', "Bifrost Event Type ori"::SalesDocumentBeforeRelease, 'EVTPAR');
+        NewSales(SalesHeader, "Sales Document Type"::Order, '');
+        Commit();
+
+        Assert.IsFalse(Codeunit.Run(Codeunit::"Sales Manual Release", SalesHeader), 'Not released');
+        Assert.AreEqual(1, CountPlaybookRuns('EVTKID'), 'The called playbook has run');
+        SalesHeader.Find();
+        Assert.AreEqual(SalesHeader.Status::Open, SalesHeader.Status, 'Still open');
+
+        // [THEN] The same document is released when the called playbook succeeds
+        ResetEvents();
+        NewPlaybook('EVTKID', false);
+        CreateEnabledPlaybook(Playbook430, 'EVTPAR');
+        Lib.AddStep('EVTPAR', 10, "Playbook Step Type ori"::Check, "Message Type ori"::"Orchestrator.Playbook.Run", '{"playbookCode":"EVTKID","ignoreWarnings":true}', 0, '', 0);
+        Lib.AddStatusSuccessCondition('EVTPAR', 10);
+        NewCheck('SREL', "Bifrost Event Type ori"::SalesDocumentBeforeRelease, 'EVTPAR');
+        Commit();
+        Assert.IsTrue(Codeunit.Run(Codeunit::"Sales Manual Release", SalesHeader), GetLastErrorText());
+        ResetEvents();
+    end;
+
+    [Test]
     procedure Check463_AC2AC3_SalesReleaseAndPosting()
     var
         SalesHeader: Record "Sales Header";

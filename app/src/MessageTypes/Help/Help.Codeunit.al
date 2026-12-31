@@ -1481,6 +1481,8 @@ codeunit 10035576 "Help ori"
         O.AppendLine(SysConstantsLbl);
         O.AppendLine('- WhoAmI context: stored at `_who` (user profile, User Setup, salesperson, company info)');
         O.AppendLine('');
+        O.AppendLine('**A called playbook has its own workspace.** A step with `Orchestrator.Playbook.Run` keeps the values of the calling playbook, whatever the outcome. Read the result of the called playbook from the response of the step (Result Log Paths, for example `playbookStatus>called`); its step results are in the step log of its `instanceId`. A called playbook that ends `Failed` makes the calling run `Failed` too, also from a `Check` step, unless the step has `ExcludeFromRunStatus`.');
+        O.AppendLine('');
         O.AppendLine('**Phase 2 — Build:** Request templates use `@path` references resolved from workspace:');
         O.AppendLine('A missing workspace reference fails the step before its message is sent. Inspect the source response and correct the path; primary-key fields of Data.Records.Get are under `primaryKey`, not `fields`.');
         O.AppendLine('');
