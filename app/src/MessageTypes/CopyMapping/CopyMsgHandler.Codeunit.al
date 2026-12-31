@@ -53,7 +53,7 @@ codeunit 10035489 "Copy Msg Handler ori"
     begin
         Parameters.Reset();
         RequestJson := Argument.GetRequestJson();
-        if not Common.ResolveMapping(Argument, RequestJson, Mapping) then
+        if not Common.ResolveMapping(Argument, RequestJson, Mapping, false) then
             exit;
         if not Common.ReadSourceFilter(Argument, RequestJson, Mapping, EntryNo) then
             exit;
@@ -295,7 +295,7 @@ codeunit 10035489 "Copy Msg Handler ori"
     begin
         Parameters.Reset();
         RequestJson := Argument.GetRequestJson();
-        if not Common.ResolveMapping(Argument, RequestJson, Mapping) then
+        if not Common.ResolveMapping(Argument, RequestJson, Mapping, false) then
             exit;
         if not Common.ReadSourceFilter(Argument, RequestJson, Mapping, EntryNo) then
             exit;
@@ -478,7 +478,7 @@ codeunit 10035489 "Copy Msg Handler ori"
     begin
         Parameters.Reset();
         RequestJson := Argument.GetRequestJson();
-        if not Common.ResolveMapping(Argument, RequestJson, Mapping) then
+        if not Common.ResolveMapping(Argument, RequestJson, Mapping, false) then
             exit;
         if Mapping."Delete Source After Copy" then begin
             Common.RespondCode(Argument, 'DeleteSourceNotAllowed');
@@ -608,7 +608,7 @@ codeunit 10035489 "Copy Msg Handler ori"
                 Clear(Mapping);
             RunsJson.Add(RunJson(CopyRun, Mapping));
         end else begin
-            if not Common.ResolveMapping(Argument, RequestJson, Mapping) then
+            if not Common.ResolveMapping(Argument, RequestJson, Mapping, true) then
                 exit;
             Last := 5;
             if not Common.ReadInteger(Argument, RequestJson, 'last', Last, LastPresent) then
