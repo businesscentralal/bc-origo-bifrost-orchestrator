@@ -7017,6 +7017,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = parameter, %2 = allowed range, is-IS=Ógilt %1. Leyfilegt: %2.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType ParameterErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2562596661 - NamedType 1314922217" size-unit="char" translate="yes" xml:space="preserve">
+          <source>a file of this run</source>
+          <target>skrá úr þessari keyrslu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=skrá úr þessari keyrslu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType RunFileTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2562596661 - NamedType 3351596299" size-unit="char" translate="yes" xml:space="preserve">
           <source>Call Orchestrator.Playbook.Resume again with background false.</source>
           <target>Kallaðu aftur á Orchestrator.Playbook.Resume með background false.</target>
@@ -7052,6 +7058,12 @@
           <target>Lestu keyrsluna þína með Orchestrator.Playbook.GetRun og kallaðu síðan beint á UpdateRun sem upphafsnotandi meðan hún bíður.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Lestu keyrsluna þína með Orchestrator.Playbook.GetRun og kallaðu síðan beint á UpdateRun sem upphafsnotandi meðan hún bíður.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType UpdateNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2562596661 - NamedType 2418272382" size-unit="char" translate="yes" xml:space="preserve">
+          <source>a run you started that waits for confirmation</source>
+          <target>keyrsla sem þú ræstir og bíður staðfestingar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=keyrsla sem þú ræstir og bíður staðfestingar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType WaitingRunTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 2562596661 - NamedType 1659304758" size-unit="char" translate="yes" xml:space="preserve">
           <source>Workspace exceeds 1 MB; ask with include files. workspaceSize gives its complete size in bytes.</source>

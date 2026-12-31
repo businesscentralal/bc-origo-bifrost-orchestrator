@@ -17,6 +17,8 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         IdErr: Label 'instanceId must be a non-empty GUID.', Comment = 'is-IS=instanceId verður að vera gilt GUID-auðkenni.';
         ParameterErr: Label 'Invalid %1. Allowed: %2.', Comment = '%1 = parameter, %2 = allowed range, is-IS=Ógilt %1. Leyfilegt: %2.';
         DirectNextTxt: Label 'Read your run with Orchestrator.Playbook.GetRun, then call Resume directly as its starter.', Comment = 'is-IS=Lestu keyrsluna þína með Orchestrator.Playbook.GetRun og kallaðu síðan beint á Resume sem upphafsnotandi.';
+        RunFileTxt: Label 'a file of this run', Comment = 'is-IS=skrá úr þessari keyrslu';
+        WaitingRunTxt: Label 'a run you started that waits for confirmation', Comment = 'is-IS=keyrsla sem þú ræstir og bíður staðfestingar';
         UpdateNextTxt: Label 'Read your run with Orchestrator.Playbook.GetRun, then call UpdateRun directly as its starter while it waits.', Comment = 'is-IS=Lestu keyrsluna þína með Orchestrator.Playbook.GetRun og kallaðu síðan beint á UpdateRun sem upphafsnotandi meðan hún bíður.';
         SessionNextTxt: Label 'Call Orchestrator.Playbook.Resume again with background false.', Comment = 'is-IS=Kallaðu aftur á Orchestrator.Playbook.Resume með background false.';
         SmallerNextTxt: Label 'Request fewer rows with take, or ask for files without workspace. The complete result was not returned.', Comment = 'is-IS=Biðja skal um færri raðir með take eða skrár án vinnusvæðis. Heildarniðurstöðunni var ekki skilað.';
@@ -178,7 +180,7 @@ codeunit 10035118 "Playbook Confirm Handler ori"
             Response.Add('files', Files);
         if not IsNullGuid(FileId) then begin
             if not File.FindFirst() then begin
-                Refuse(Argument, UnknownErr, 'stagingId', 'a file of this run');
+                Refuse(Argument, UnknownErr, 'stagingId', RunFileTxt);
                 exit;
             end;
             AddRows(File, Skip, Take, Response);
@@ -247,7 +249,7 @@ codeunit 10035118 "Playbook Confirm Handler ori"
             if Confirmation.IsSessionRefusal() then
                 Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, Refusal, 'background', 'true', 'false', SessionNextTxt)
             else
-                Refuse(Argument, Refusal, 'instanceId', 'waiting confirmation owned by caller');
+                Refuse(Argument, Refusal, 'instanceId', WaitingRunTxt);
             exit;
         end;
         Argument.SetResponseJson(GetSummary(Id));
@@ -284,7 +286,7 @@ codeunit 10035118 "Playbook Confirm Handler ori"
             if Confirmation.GetListRefusal(Parameter, Expected, NextStep) then
                 Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, Refusal, Parameter, '', Expected, NextStep)
             else
-                Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, Refusal, 'instanceId', '', 'waiting confirmation owned by caller', UpdateNextTxt);
+                Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, Refusal, 'instanceId', '', WaitingRunTxt, UpdateNextTxt);
             exit;
         end;
         Instance.Get(Id);

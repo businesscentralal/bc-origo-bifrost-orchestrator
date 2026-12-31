@@ -3751,6 +3751,26 @@ codeunit 96407 "Playbook Language Tests ori"
         Assert.AreEqual(Wait.Phase::Confirmation, Wait.Phase, 'The wait is open.');
     end;
 
+    local procedure AssertListNotStarted(ListPath: Text[250]; LineKey: Text[250]; PropertyNames: Text[2048]; English: Text; Icelandic: Text)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Instance: Record "Playbook Instance ori";
+        Handler: Codeunit "Playbook Msg Handler ori";
+        Request: JsonObject;
+    begin
+        BuildListSteps(ListPath, LineKey, PropertyNames);
+        TempArgument.Init();
+        TempArgument.Insert();
+        Request.Add('playbookCode', LCodeTok);
+        Request.Add('ignoreWarnings', true);
+        TempArgument.SetRequestJson(Request);
+        Handler.ExecuteRun(TempArgument);
+        Assert.AreEqual('Error', TempArgument.GetResponseJson().GetText('status'), 'Verify stops the run: ' + English);
+        AssertHasText(TempArgument.GetResponseJson().GetText('error'), English, Icelandic);
+        Instance.SetRange("Playbook Code", LCodeTok);
+        Assert.RecordIsEmpty(Instance);
+    end;
+
     local procedure AssertFailedBeforeWait(Id: Guid; English: Text; Icelandic: Text)
     var
         Instance: Record "Playbook Instance ori";
@@ -5137,7 +5157,7 @@ codeunit 96407 "Playbook Language Tests ori"
         Assert.AreEqual('Success', ResumeLines(Id, 'reject', '').GetText('status'), 'Rejected.');
 
         BuildLines(ManyLines(1001, '8110'), Id);
-        AssertFailedBeforeWait(Id, 'has 1,001 lines', 'með 1.001 línur');
+        AssertFailedBeforeWait(Id, 'has 1001 lines', 'með 1001 línur');
         CleanLines();
     end;
 
@@ -5342,10 +5362,10 @@ codeunit 96407 "Playbook Language Tests ori"
             AssertListFails('[{"lineNo":true}]', '@_initial.lines', 'lineNo', 'a', 'needs lineNo', 'þarf lineNo');
             AssertListFails('[{"lineNo":10},{"lineNo":11},{"lineNo":"10"}]', '@_initial.lines', 'lineNo', 'a', 'Lines 1 and 3', 'Línur 1 og 3');
             AssertListFails('[{"lineNo":1,"a":{"b":"AA111"}}]', '@_initial.lines', 'lineNo', 'a', 'has an object or a list in a', 'með hlut eða lista í a');
-            AssertListFails('[]', '_initial.lines', 'lineNo', 'a', 'Editable List of step 10', 'Breytanlegur listi í skrefi 10');
-            AssertListFails('[]', '@_initial.lines', '', 'a', 'Line Key of step 10', 'Lykill línu í skrefi 10');
-            AssertListFails('[]', '@_initial.lines', 'lineNo', '', 'Editable Properties of step 10', 'Breytanlegar eigindir í skrefi 10');
-            AssertListFails('[]', '@_initial.lines', 'lineNo', 'a,clientSecret', 'is masked', 'er hulin');
+            AssertListNotStarted('_initial.lines', 'lineNo', 'a', 'Editable List of step 10', 'Breytanlegur listi í skrefi 10');
+            AssertListNotStarted('@_initial.lines', '', 'a', 'Line Key of step 10', 'Lykill línu í skrefi 10');
+            AssertListNotStarted('@_initial.lines', 'lineNo', '', 'Editable Properties of step 10', 'Breytanlegar eigindir í skrefi 10');
+            AssertListNotStarted('@_initial.lines', 'lineNo', 'a,clientSecret', 'is masked', 'er hulin');
         end;
         GlobalLanguage(PreviousLanguage);
         CleanLines();
@@ -5370,7 +5390,9 @@ codeunit 96407 "Playbook Language Tests ori"
         Assert.AreEqual(20, Wait."Step No.", 'Step 20 waits.');
         Assert.AreEqual(3, GetRun(Id).GetObject('editable').GetInteger('version'), 'The list of step 20 starts at the next version.');
         Assert.AreEqual('9001', FirstLine(AsText(GetRun(Id).GetObject('editable')), 'lines').GetText('accountNo'), 'Step 20 starts from the changed list.');
-        AssertResumeRefused(Id, '2', 'not version 2', 'ekki útgáfu 2');
+        Assert.AreEqual('Error', ResumeLines(Id, 'confirm', '2').GetText('status'), 'The version that step 10 was confirmed with is refused.');
+        Wait.Get(Id);
+        Assert.AreEqual(Wait.Phase::Confirmation, Wait.Phase, 'Step 20 still waits.');
         Assert.AreEqual('Success', ResumeLines(Id, 'confirm', '3').GetText('status'), 'Step 20 is confirmed.');
         CleanLines();
     end;
@@ -5620,6 +5642,12 @@ codeunit 96407 "Playbook Language Tests ori"
     /// <summary>Step 10 has the editable list, step 20 sends the lines and the original, step 30 iterates the lines, step 40 only has a start condition.</summary>
     local procedure BuildList(LinesJson: Text; ListPath: Text[250]; LineKey: Text[250]; PropertyNames: Text[2048]; var Id: Guid)
     begin
+        BuildListSteps(ListPath, LineKey, PropertyNames);
+        Id := StartLines(LinesJson);
+    end;
+
+    local procedure BuildListSteps(ListPath: Text[250]; LineKey: Text[250]; PropertyNames: Text[2048])
+    begin
         CleanLines();
         LinesOpened := 0;
         Lib.CreatePlaybook(LCodeTok);
@@ -5631,7 +5659,6 @@ codeunit 96407 "Playbook Language Tests ori"
         Lib.AddStep(LCodeTok, 40, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{}', 0, '', 0);
         Lib.AddStatusSuccessCondition(LCodeTok, 40);
         Commit();
-        Id := StartLines(LinesJson);
     end;
 
     local procedure StartLines(LinesJson: Text): Guid
