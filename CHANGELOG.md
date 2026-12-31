@@ -1,3 +1,9 @@
+## Unreleased — #551 (every refusal in the help of the copy mapping types)
+- The errors chapters of `Orchestrator.CopyMapping.Preview`, `.Run` and `.Enqueue` now list every refusal the type can answer. New entries: `sourceFilter`, the Data Exchange entry, `InvalidParameterFormat`, `ClassificationFailed`, `SetupModeRequired`, `ForegroundOnly`, `ParameterUnknown` of a stored rule and `Failed`. Preview also gets `level`, `sampleSize` and `VersionChanged`; Run an unsupported `onError`, `batchSize`, `resume` and `Blocked` of a run; Enqueue `DeleteSourceNotAllowed` and an `expectedCount` that does not match.
+- Preview declares the optional parameter `onError`, which it already read: `SkipRow` is refused when the preview is atomic, and any other value is ignored. Side effect: Foundation no longer adds its `UnknownParameter` warning for `onError` on Preview, and `strict:true` no longer refuses it.
+- The parameters `code` and `id` of Preview and Run say that one of them is required.
+- Help text only; the answers are otherwise unchanged. No new objects. Tests `AC551_*` in 96424.
+
 ## Unreleased — #506 (copy mapping lookup by `code` or `id`)
 - `Orchestrator.CopyMapping.Preview`, `.Run`, `.Enqueue` and `Orchestrator.CopyRun.Get`: an `id` that is not a GUID is now refused with `InvalidParameter` and parameter `id`, not as a missing `code`. The `MissingParameter` text says that `code` or `id` can be sent. A GUID that matches no mapping of yours is `RecordNotFound` with parameter `id`.
 - The help of the four types lists `MissingParameter` and the `id` refusal. No new objects or parameters. Tests `AC506_*` in 96424.

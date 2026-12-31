@@ -115,6 +115,48 @@ codeunit 10035488 "Copy Msg Common ori"
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, 'id: not a GUID.', 'id is sent without code and its value is not a GUID.', 'Send the mapping ID as a GUID in id, or send code.');
     end;
 
+    /// <summary>#551: the refusals that the start checks of Preview, Run and Enqueue share, for the help. SetupModeRequired and ForegroundOnly have another fix for Enqueue, so each type adds them itself.</summary>
+    internal procedure AddStartErrors(var Errors: JsonArray)
+    var
+        Parts: Codeunit "Orch B1 Contract Parts ori";
+        SourceFilterErrorLbl: Label 'sourceFilter: missing, not allowed or not in the right form.', Locked = true;
+        SourceFilterCauseLbl: Label 'A mapping with the source kind Data Exchange Line has no sourceFilter, or its sourceFilter is not an object with exactly one key, dataExchEntryNo, holding a whole number from 1 to 2147483647. Or sourceFilter was sent for a mapping with a table source.', Locked = true;
+        SourceFilterFixLbl: Label 'For a Data Exchange Line mapping send {"dataExchEntryNo": n}. For a table source leave sourceFilter out.', Locked = true;
+        EntryErrorLbl: Label 'sourceFilter: the Data Exchange entry was not found.', Locked = true;
+        EntryCauseLbl: Label 'The entry does not exist, another user created it, or it belongs to another definition than the mapping. The answer is the same as for a mapping that was not found.', Locked = true;
+        EntryFixLbl: Label 'Send the number of an entry that you imported yourself with the definition of the mapping.', Locked = true;
+        ClassificationErrorLbl: Label 'ClassificationFailed: the protection check failed.', Locked = true;
+        ClassificationCauseLbl: Label 'The check that decides whether the tables and fields of the mapping are protected ended with an error.', Locked = true;
+        ClassificationFixLbl: Label 'Ask the administrator of the app that owns the table.', Locked = true;
+        RuleErrorLbl: Label 'ParameterUnknown: a stored field rule with a parameter is not valid.', Locked = true;
+        RuleCauseLbl: Label 'A field rule with Value Source Parameter also has a Source Field ID, or its parameter name is empty, longer than 100 characters or has other characters than letters, digits and underscore. The parameters in the request are not the cause. Preview and Run answer this only for a child mapping or a route target; a rule of the mapping itself gives InvalidParameter with ParameterType there.', Locked = true;
+        RuleFixLbl: Label 'Correct the field rule with Data.Records.Set and send the call again.', Locked = true;
+        FailedErrorLbl: Label 'Failed: the operation ended with an error that has no name of its own.', Locked = true;
+        FailedCauseLbl: Label 'Business Central stopped the operation, for example because of a missing permission. The reason is left out because it can contain values from a row.', Locked = true;
+        FailedFixLbl: Label 'Check your permissions and the mapping with a Preview at level schema. Contact the administrator if the error stays.', Locked = true;
+    begin
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, SourceFilterErrorLbl, SourceFilterCauseLbl, SourceFilterFixLbl);
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, EntryErrorLbl, EntryCauseLbl, EntryFixLbl);
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, ClassificationErrorLbl, ClassificationCauseLbl, ClassificationFixLbl);
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, RuleErrorLbl, RuleCauseLbl, RuleFixLbl);
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, FailedErrorLbl, FailedCauseLbl, FailedFixLbl);
+    end;
+
+    /// <summary>#551: the setup mode refusals of Preview and Run, for the help.</summary>
+    internal procedure AddForegroundErrors(var Errors: JsonArray)
+    var
+        Parts: Codeunit "Orch B1 Contract Parts ori";
+        SetupErrorLbl: Label 'SetupModeRequired: the mapping is restricted and setup mode is off.', Locked = true;
+        SetupCauseLbl: Label 'The mapping reads a protected source or writes a restricted target, itself or through a mapping that belongs to it, and setup mode is off.', Locked = true;
+        SetupFixLbl: Label 'Turn on setup mode and send the same call again.', Locked = true;
+        ForegroundErrorLbl: Label 'ForegroundOnly: setup mode is on and the call runs in a background session.', Locked = true;
+        ForegroundCauseLbl: Label 'While setup mode is on, a copy mapping is checked and copied in a foreground session only. A job queue entry is a background session.', Locked = true;
+        ForegroundFixLbl: Label 'Send the call from a foreground session, or turn off setup mode if the mapping is not restricted.', Locked = true;
+    begin
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, SetupErrorLbl, SetupCauseLbl, SetupFixLbl);
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, ForegroundErrorLbl, ForegroundCauseLbl, ForegroundFixLbl);
+    end;
+
     /// <summary>
     /// #354 (ruling 7806172738 point 4): reads sourceFilter with a dedicated reader and sets the engine's entry, then runs the header-only
     /// owner and Def Code check before any Data Exch. Field read. A Data Exchange Line mapping needs exactly {"dataExchEntryNo": 1..2147483647};

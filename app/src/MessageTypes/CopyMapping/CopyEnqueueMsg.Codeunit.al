@@ -97,6 +97,21 @@ codeunit 10035486 "Copy Enqueue Msg ori" implements "Msg Interface ori", "Msg Di
         AtomicLimitErrorLbl: Label 'AtomicLimit: the filtered source exceeds Atomic Max Rows; nothing was enqueued.', Locked = true;
         AtomicLimitCauseLbl: Label 'The job would be atomic and the filtered source has more rows than Atomic Max Rows in Scheduler Setup.', Locked = true;
         AtomicLimitFixLbl: Label 'Narrow the source filter, Preview again and send the new version and expectedCount. Or send atomic:false to commit per batch, only for a table mapping. A Data Exchange copy cannot opt out: split the import or contact the administrator.', Locked = true;
+        DeleteErrorLbl: Label 'DeleteSourceNotAllowed: a mapping that deletes its source cannot be queued.', Locked = true;
+        DeleteCauseLbl: Label 'The mapping has Delete Source After Copy.', Locked = true;
+        DeleteFixLbl: Label 'Copy it in the foreground with Orchestrator.CopyMapping.Run.', Locked = true;
+        CountErrorLbl: Label 'PreconditionFailed: expectedCount does not match.', Locked = true;
+        CountCauseLbl: Label 'The number of source rows differs from expectedCount.', Locked = true;
+        CountFixLbl: Label 'Preview again and send the returned expectedCount.', Locked = true;
+        FormatErrorLbl: Label 'expectedCount or version: not a whole number.', Locked = true;
+        FormatCauseLbl: Label 'The parameter was sent as a text, a decimal number, an object or an array.', Locked = true;
+        FormatFixLbl: Label 'Send the parameter as a JSON whole number, as Orchestrator.CopyMapping.Preview returned it.', Locked = true;
+        SetupErrorLbl: Label 'SetupModeRequired: the mapping is restricted and setup mode is off.', Locked = true;
+        SetupCauseLbl: Label 'The mapping reads a protected source or writes a restricted target, itself or through a mapping that belongs to it. A restricted mapping cannot be queued.', Locked = true;
+        SetupFixLbl: Label 'Turn on setup mode and copy in the foreground with Orchestrator.CopyMapping.Run.', Locked = true;
+        ForegroundErrorLbl: Label 'ForegroundOnly: setup mode is on.', Locked = true;
+        ForegroundCauseLbl: Label 'While setup mode is on, no copy can be queued.', Locked = true;
+        ForegroundFixLbl: Label 'Turn off setup mode to queue the copy, or copy in the foreground with Orchestrator.CopyMapping.Run. A restricted mapping needs setup mode, so only Run can copy it.', Locked = true;
     begin
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'The copy mapping or run was not found.', 'The mapping does not exist or belongs to another user.', 'Send the code of a mapping you saved yourself.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, PreconditionFailedLbl, PreconditionFailedCauseLbl, PreconditionFailedFixLbl);
@@ -105,6 +120,12 @@ codeunit 10035486 "Copy Enqueue Msg ori" implements "Msg Interface ori", "Msg Di
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::Retryable, 'RecordLocked: another session holds a lock on the same records. Nothing was written.', 'A deadlock or a lock timeout stopped the start checks, for example while another session saves a mapping or runs a copy. No job was created.', 'Send the same call again after a moment.');
         CopyCommon.AddLookupErrors(Errors);
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::MissingParameter, 'expectedCount or version is missing.', 'The confirmation from Preview is incomplete.', 'Preview the mapping and send its expectedCount and version.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, DeleteErrorLbl, DeleteCauseLbl, DeleteFixLbl);
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, CountErrorLbl, CountCauseLbl, CountFixLbl);
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameterFormat, FormatErrorLbl, FormatCauseLbl, FormatFixLbl);
+        CopyCommon.AddStartErrors(Errors);
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, SetupErrorLbl, SetupCauseLbl, SetupFixLbl);
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, ForegroundErrorLbl, ForegroundCauseLbl, ForegroundFixLbl);
         exit(true);
     end;
 

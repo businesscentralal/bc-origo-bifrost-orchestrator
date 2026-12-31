@@ -1758,4 +1758,444 @@ codeunit 96424 "Data Copy Run Tests ori"
         if ErrorCode <> 'RecordNotFound' then
             Assert.AreEqual(LanguageId = 1039, Token.AsValue().AsText().StartsWith('Sendu'), Written);
     end;
+
+    /// <summary>#551 AC1/AC2: every refusal of Preview that a request can cause has one entry in the errors chapter, in 1033 and 1039. The accepted bounds are not refused.</summary>
+    [Test]
+    procedure AC551_PreviewErrorsAreListed()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        PreviewMsg: Codeunit "Copy Preview Msg ori";
+        Errors: JsonArray;
+        Request: JsonObject;
+        LanguageId: Integer;
+        SavedLanguage: Integer;
+    begin
+        SavedLanguage := GlobalLanguage();
+        PreviewMsg.GetErrors(Errors);
+        CopyLib.MsgSetup(Mapping, 2);
+        Mapping.Get(Mapping.ID);
+        foreach LanguageId in Languages496() do begin
+            GlobalLanguage(LanguageId);
+            Refused551(PreviewType551(), Errors, Request551('{}'), 'MissingParameter', 'code', '', 'code or id is missing.');
+            Refused551(PreviewType551(), Errors, With551(Mapping, '{"level":"full"}'), 'InvalidParameter', 'level', 'full', 'level: the value is not supported.');
+            Refused551(PreviewType551(), Errors, With551(Mapping, '{"sampleSize":"10"}'), 'InvalidParameterFormat', 'sampleSize', '', 'sampleSize: not a whole number.');
+            Refused551(PreviewType551(), Errors, With551(Mapping, '{"sampleSize":1.5}'), 'InvalidParameterFormat', 'sampleSize', '', 'sampleSize: not a whole number.');
+            Refused551(PreviewType551(), Errors, With551(Mapping, '{"sampleSize":0}'), 'InvalidParameter', 'sampleSize', '0', 'sampleSize: outside 1 to 1000.');
+            Refused551(PreviewType551(), Errors, With551(Mapping, '{"sampleSize":1001}'), 'InvalidParameter', 'sampleSize', '1001', 'sampleSize: outside 1 to 1000.');
+            StartRefusals551(PreviewType551(), Errors, Mapping, '{}');
+            GlobalLanguage(SavedLanguage);
+        end;
+        CopyLib.MsgAssertSuccess(CopyLib.MsgDispatch(PreviewType551(), With551(Mapping, '{"sampleSize":1}')));
+        Request := With551(Mapping, '{"sampleSize":1000}');
+        CopyLib.MsgAssertSuccess(CopyLib.MsgDispatch(PreviewType551(), Request));
+        CopyLib.MsgCleanup();
+    end;
+
+    /// <summary>#551 AC1/AC2: every refusal of Run that a request can cause has one entry in the errors chapter, in 1033 and 1039.</summary>
+    [Test]
+    procedure AC551_RunErrorsAreListed()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        RunMsg: Codeunit "Copy Run Msg ori";
+        Errors: JsonArray;
+        Response: JsonObject;
+        Confirm: Text;
+        RunId: Text;
+        LanguageId: Integer;
+        SavedLanguage: Integer;
+    begin
+        SavedLanguage := GlobalLanguage();
+        RunMsg.GetErrors(Errors);
+        CopyLib.MsgSetup(Mapping, 2);
+        Mapping.Get(Mapping.ID);
+        Confirm := Confirm551(Mapping, 2);
+        foreach LanguageId in Languages496() do begin
+            GlobalLanguage(LanguageId);
+            Refused551(RunType551(), Errors, Request551('{}'), 'MissingParameter', 'code', '', 'code or id is missing.');
+            ConfirmationRefusals551(RunType551(), Errors, Mapping, 'expectedCount, version or batchSize: not a whole number.');
+            Refused551(RunType551(), Errors, With551(Mapping, Confirm + ',"batchSize":"10"}'), 'InvalidParameterFormat', 'batchSize', '', 'expectedCount, version or batchSize: not a whole number.');
+            Refused551(RunType551(), Errors, With551(Mapping, Confirm + ',"batchSize":0}'), 'InvalidParameter', 'batchSize', '0', 'batchSize: outside 1 to 5000.');
+            Refused551(RunType551(), Errors, With551(Mapping, Confirm + ',"batchSize":5001}'), 'InvalidParameter', 'batchSize', '5001', 'batchSize: outside 1 to 5000.');
+            Refused551(RunType551(), Errors, With551(Mapping, Confirm + ',"onError":"Ignore"}'), 'InvalidParameter', 'onError', 'ignore', 'onError value: not supported.');
+            Refused551(RunType551(), Errors, With551(Mapping, Confirm + ',"resume":"abc"}'), 'RecordNotFound', 'code', '', 'resume: the run was not found.');
+            Refused551(RunType551(), Errors, With551(Mapping, Confirm + ',"resume":"' + Format(CreateGuid(), 0, 4) + '"}'), 'RecordNotFound', 'code', '', 'resume: the run was not found.');
+            StartRefusals551(RunType551(), Errors, Mapping, Confirm + '}');
+            GlobalLanguage(SavedLanguage);
+        end;
+        Assert.IsTrue(Target.IsEmpty(), 'Refusals write nothing');
+        // [THEN] The accepted bounds run.
+        CopyLib.MsgAssertSuccess(CopyLib.MsgDispatch(RunType551(), With551(Mapping, Confirm + ',"batchSize":1}')));
+        Response := CopyLib.MsgDispatch(RunType551(), With551(Mapping, Confirm + ',"batchSize":5000,"onError":"SkipRow"}'));
+        CopyLib.MsgAssertSuccess(Response);
+        // [WHEN] The completed run is resumed. [THEN] Blocked has an entry that is not about the mapping.
+        RunId := CopyLib.MsgGetText(Response, 'runId');
+        Refused551(RunType551(), Errors, With551(Mapping, Confirm + ',"resume":"' + RunId + '"}'), 'PreconditionFailed', 'code', 'Blocked', 'Blocked: the run cannot start or resume, and the mapping itself is not Blocked.');
+        CopyLib.MsgCleanup();
+    end;
+
+    /// <summary>#551 (ruling point 5): every refusal of Enqueue that a request can cause has one entry in the errors chapter, in 1033 and 1039. No job is created.</summary>
+    [Test]
+    procedure AC551_EnqueueErrorsAreListed()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Unused: Record "Copy Table Mapping ori";
+        Entry: Record "Job Queue Entry";
+        EnqueueMsg: Codeunit "Copy Enqueue Msg ori";
+        Errors: JsonArray;
+        JobsBefore: Integer;
+        LanguageId: Integer;
+        SavedLanguage: Integer;
+    begin
+        SavedLanguage := GlobalLanguage();
+        EnqueueMsg.GetErrors(Errors);
+        CopyLib.MsgSetup(Mapping, 2);
+        Mapping.Get(Mapping.ID);
+        JobsBefore := Entry.Count();
+        foreach LanguageId in Languages496() do begin
+            GlobalLanguage(LanguageId);
+            Refused551(EnqueueType551(), Errors, Request551('{}'), 'MissingParameter', 'code', '', 'code or id is missing.');
+            ConfirmationRefusals551(EnqueueType551(), Errors, Mapping, 'expectedCount or version: not a whole number.');
+            StartRefusals551(EnqueueType551(), Errors, Mapping, Confirm551(Mapping, 2) + '}');
+            GlobalLanguage(SavedLanguage);
+        end;
+        CopyLib.MsgCleanup();
+        // [WHEN] The mapping deletes its source. [THEN] The chapter names DeleteSourceNotAllowed.
+        CopyLib.PostingSetup384(Mapping, Unused, false);
+        Refused551(EnqueueType551(), Errors, With551(Mapping, Confirm551(Mapping, 1) + '}'), 'PreconditionFailed', 'code', 'DeleteSourceNotAllowed', 'DeleteSourceNotAllowed: a mapping that deletes its source cannot be queued.');
+        CopyLib.PostingCleanup384();
+        Assert.AreEqual(JobsBefore, Entry.Count(), 'Refusals create no job');
+    end;
+
+    /// <summary>#551 AC2: a Data Exchange mapping without its entry, with a wrong filter and with an unknown entry, for all three types.</summary>
+    [Test]
+    procedure AC551_SourceFilterErrorsAreListed()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        MessageType: Enum "Message Type ori";
+        Errors: JsonArray;
+        Confirm: Text;
+        EntryA: Integer;
+        EntryB: Integer;
+        LanguageId: Integer;
+        SavedLanguage: Integer;
+    begin
+        SavedLanguage := GlobalLanguage();
+        CopyLib.Exch354Setup(Mapping, EntryA, EntryB, 'A', 'B');
+        Commit();
+        foreach MessageType in Types551() do begin
+            Errors := Errors551(MessageType);
+            Confirm := '{';
+            if MessageType <> PreviewType551() then
+                Confirm := Confirm551(Mapping, 2) + ',';
+            foreach LanguageId in Languages496() do begin
+                GlobalLanguage(LanguageId);
+                Refused551(MessageType, Errors, With551(Mapping, Confirm.TrimEnd(',') + '}'), 'InvalidParameter', 'sourceFilter', '', 'sourceFilter: missing, not allowed or not in the right form.');
+                Refused551(MessageType, Errors, With551(Mapping, Confirm + '"sourceFilter":{"dataExchEntryNo":0}}'), 'InvalidParameter', 'sourceFilter', '', 'sourceFilter: missing, not allowed or not in the right form.');
+                Refused551(MessageType, Errors, With551(Mapping, Confirm + '"sourceFilter":{"dataExchEntryNo":2147483647}}'), 'RecordNotFound', 'code', '', 'sourceFilter: the Data Exchange entry was not found.');
+                GlobalLanguage(SavedLanguage);
+            end;
+        end;
+        CopyLib.ExchCleanup();
+    end;
+
+    /// <summary>#551 AC2: a stored rule that takes a parameter and also a source field is ParameterUnknown with PreconditionFailed on Enqueue, and on Preview when a child mapping has it. All three chapters have the entry.</summary>
+    [Test]
+    procedure AC551_StoredParameterRuleIsListed()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Child: Record "Copy Table Mapping ori";
+        MessageType: Enum "Message Type ori";
+    begin
+        // [GIVEN] A mapping with a rule that is not valid, stored without the checks of the table.
+        CopyLib.MsgSetup(Mapping, 2);
+        StoreParameterRule551(Mapping.ID);
+        Mapping.Get(Mapping.ID);
+        // [WHEN] It is queued. [THEN] The refusal is about the stored rule.
+        Refused551(EnqueueType551(), Errors551(EnqueueType551()), With551(Mapping, Confirm551(Mapping, 2) + '}'), 'PreconditionFailed', 'code', 'ParameterUnknown', 'ParameterUnknown: a stored field rule with a parameter is not valid.');
+        // [WHEN] Preview gets the parameter. [THEN] For the mapping itself it is ParameterType, as the entry says.
+        Refused551(PreviewType551(), Errors551(PreviewType551()), With551(Mapping, '{"parameters":{"p551":"text"}}'), 'InvalidParameter', 'p551', '', 'ParameterMissing / ParameterUnknown / ParameterType: parameter name only; nothing was written.');
+        // [GIVEN] A valid mapping with a child that has such a rule.
+        CopyLib.MsgSetup(Mapping, 2);
+        CopyLib.CreateMapping(Child, Database::"Copy Marker Line Source ori", Database::"Copy Marker Line Target ori", Database::"Copy Marker Source ori", false);
+        Child.Code := 'BIFT-551-C';
+        Child.Modify(true);
+        StoreParameterRule551(Child.ID);
+        // [WHEN] The parent is previewed. [THEN] Preview answers ParameterUnknown.
+        Refused551(PreviewType551(), Errors551(PreviewType551()), With551(Mapping, '{}'), 'PreconditionFailed', 'code', 'ParameterUnknown', 'ParameterUnknown: a stored field rule with a parameter is not valid.');
+        foreach MessageType in Types551() do
+            AssertEntry551(Errors551(MessageType), 'PreconditionFailed', 'ParameterUnknown: a stored field rule with a parameter is not valid.');
+        Child.Delete(true);
+        CopyLib.MsgCleanup();
+    end;
+
+    local procedure StoreParameterRule551(MappingId: Guid)
+    var
+        Rule: Record "Copy Field Rule ori";
+    begin
+        Rule.SetRange("Mapping ID", MappingId);
+        Rule.FindLast();
+        Rule."Value Source" := Rule."Value Source"::Parameter;
+        Rule."Parameter Name" := 'p551';
+        Rule.Modify(false);
+        Commit();
+    end;
+
+    /// <summary>#551 AC2: with setup mode on, Enqueue answers ForegroundOnly for a mapping that is not restricted, and its chapter has the entry.</summary>
+    [Test]
+    procedure AC551_EnqueueForegroundOnlyIsListed()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Wizard: TestPage "Setup Mode Wizard ori";
+        Approval: JsonObject;
+        Response: JsonObject;
+        ApprovalResponse: JsonObject;
+    begin
+        CopyLib.MsgSetup(Mapping, 2);
+        Mapping.Get(Mapping.ID);
+        Wizard.OpenEdit();
+        Wizard.Next.Invoke();
+        Wizard.Finish.Invoke();
+        Commit();
+        Approval.Add('action', 'Approve');
+        ApprovalResponse := CopyLib.MsgDispatchFrom("Message Type ori"::"Session.Source.Approve", Approval, false, 'X-COPY551');
+        Response := CopyLib.MsgDispatchFrom(EnqueueType551(), CopyLib.MsgConfirm(Mapping, 2), false, 'X-COPY551');
+        // End setup mode before the assertions, also when the answer is wrong.
+        Wizard.OpenEdit();
+        Wizard.EndSetupMode.Invoke();
+        Commit();
+        CopyLib.MsgAssertSuccess(ApprovalResponse);
+        AssertListed551(Response, Errors551(EnqueueType551()), 'PreconditionFailed', 'code', 'ForegroundOnly', 'ForegroundOnly: setup mode is on.');
+        CopyLib.MsgCleanup();
+    end;
+
+    /// <summary>#551 AC2: refusals that need a second session or a background session are in the chapters of the types that can answer them.</summary>
+    [Test]
+    procedure AC551_CodeReadErrorsAreListed()
+    var
+        MessageType: Enum "Message Type ori";
+    begin
+        AssertEntry551(Errors551(PreviewType551()), 'PreconditionFailed', 'VersionChanged: the mapping was changed while the preview started.');
+        AssertEntry551(Errors551(PreviewType551()), 'PreconditionFailed', 'ForegroundOnly: setup mode is on and the call runs in a background session.');
+        AssertEntry551(Errors551(RunType551()), 'PreconditionFailed', 'ForegroundOnly: setup mode is on and the call runs in a background session.');
+        foreach MessageType in Types551() do
+            AssertEntry551(Errors551(MessageType), 'PreconditionFailed', 'Failed: the operation ended with an error that has no name of its own.');
+    end;
+
+    /// <summary>#551 AC3/AC5: Preview declares onError. Only SkipRow on an atomic preview is refused; other values are ignored and give no warning. Restricted permission sets, 1033 and 1039.</summary>
+    [Test]
+    procedure AC551_PreviewDeclaresOnError()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Response: JsonObject;
+        Data: Text;
+        Written: Text;
+        LanguageId: Integer;
+        SavedLanguage: Integer;
+    begin
+        SavedLanguage := GlobalLanguage();
+        CopyLib.MsgSetup(Mapping, 2);
+        foreach LanguageId in Languages496() do begin
+            GlobalLanguage(LanguageId);
+            LowerPermissions.SetExactPermissionSet('BIFROST Full ori');
+            LowerPermissions.AddPermissionSet('BIFROST API ori');
+            LowerPermissions.AddPermissionSet('BIFROST Orchestr ori');
+            LowerPermissions.AddPermissionSet('BIFROST CopyExec ori');
+            Refused551(PreviewType551(), Errors551(PreviewType551()), With551(Mapping, '{"atomic":true,"onError":"SkipRow"}'), 'InvalidParameter', 'onError', 'SkipRow', 'onError: an atomic preview cannot use SkipRow.');
+            LowerPermissions.SetOutsideO365Scope();
+            foreach Data in OnErrorData551() do begin
+                Response := CopyLib.MsgDispatch(PreviewType551(), With551(Mapping, Data));
+                Response.WriteTo(Written);
+                CopyLib.MsgAssertSuccess(Response);
+                Assert.IsFalse(Response.Contains('warnings'), 'No unknown parameter: ' + Written);
+                Assert.AreEqual(2, CopyLib.MsgGetCount(Response, 'wouldInsert'), 'onError does not change the preview: ' + Written);
+            end;
+            GlobalLanguage(SavedLanguage);
+        end;
+        CopyLib.MsgCleanup();
+    end;
+
+    /// <summary>#551 AC4 and ruling points 3 and 4: every key that the code reads is declared, code and id stay optional and say that one of them is required, and Enqueue still leaves onError out.</summary>
+    [Test]
+    procedure AC551_ParametersAreDeclared()
+    var
+        PreviewMsg: Codeunit "Copy Preview Msg ori";
+        RunMsg: Codeunit "Copy Run Msg ori";
+        EnqueueMsg: Codeunit "Copy Enqueue Msg ori";
+        Parameters: JsonArray;
+    begin
+        PreviewMsg.GetParameters(Parameters);
+        AssertDeclared551(Parameters, 'code,id,sourceFilter,atomic,onError,parameters,level,sampleSize');
+        AssertOptionalKeys551(Parameters);
+        Assert.IsFalse(Parameter551(Parameters, 'onError').GetBoolean('required'), 'onError is optional');
+        Assert.IsTrue(CopyLib.MsgText(Parameter551(Parameters, 'onError'), 'description').StartsWith('Checked only: SkipRow is refused when the preview is atomic.'), 'onError text');
+        Clear(Parameters);
+        RunMsg.GetParameters(Parameters);
+        AssertDeclared551(Parameters, 'code,id,sourceFilter,atomic,onError,parameters,expectedCount,version,batchSize,resume');
+        AssertOptionalKeys551(Parameters);
+        Clear(Parameters);
+        EnqueueMsg.GetParameters(Parameters);
+        AssertDeclared551(Parameters, 'code,id,sourceFilter,atomic,expectedCount,version');
+        Assert.AreEqual(6, Parameters.Count(), 'Enqueue parameters are unchanged');
+    end;
+
+    /// <summary>Refusals of the shared start checks: a filter for a table source, a failed protection check and a restricted mapping outside setup mode.</summary>
+    local procedure StartRefusals551(MessageType: Enum "Message Type ori"; Errors: JsonArray; Mapping: Record "Copy Table Mapping ori"; Data: Text)
+    var
+        Bound: Codeunit "Data Copy Tests ori";
+        Filtered: JsonObject;
+        Failure: JsonObject;
+        Restricted: JsonObject;
+    begin
+        Filtered := With551(Mapping, Data);
+        Filtered.Add('sourceFilter', Request551('{"dataExchEntryNo":1}'));
+        Refused551(MessageType, Errors, Filtered, 'InvalidParameter', 'sourceFilter', '', 'sourceFilter: missing, not allowed or not in the right form.');
+        BindSubscription(Bound);
+        Bound.NativeSetPolicyCase(4);
+        Failure := CopyLib.MsgDispatch(MessageType, With551(Mapping, Data));
+        Bound.NativeSetPolicyCase(1);
+        Restricted := CopyLib.MsgDispatch(MessageType, With551(Mapping, Data));
+        UnbindSubscription(Bound);
+        AssertListed551(Failure, Errors, 'PreconditionFailed', 'code', 'ClassificationFailed', 'ClassificationFailed: the protection check failed.');
+        AssertListed551(Restricted, Errors, 'PreconditionFailed', 'code', 'SetupModeRequired', 'SetupModeRequired: the mapping is restricted and setup mode is off.');
+    end;
+
+    local procedure ConfirmationRefusals551(MessageType: Enum "Message Type ori"; Errors: JsonArray; Mapping: Record "Copy Table Mapping ori"; FormatEntry: Text)
+    var
+        Version: Text;
+    begin
+        Version := Format(Mapping.Version, 0, 9);
+        Refused551(MessageType, Errors, With551(Mapping, '{"version":' + Version + '}'), 'MissingParameter', 'expectedCount', '', 'expectedCount or version is missing.');
+        Refused551(MessageType, Errors, With551(Mapping, '{"expectedCount":2}'), 'MissingParameter', 'version', '', 'expectedCount or version is missing.');
+        Refused551(MessageType, Errors, With551(Mapping, '{"expectedCount":"2","version":' + Version + '}'), 'InvalidParameterFormat', 'expectedCount', '', FormatEntry);
+        Refused551(MessageType, Errors, With551(Mapping, '{"expectedCount":2,"version":1.5}'), 'InvalidParameterFormat', 'version', '', FormatEntry);
+        Refused551(MessageType, Errors, With551(Mapping, Confirm551(Mapping, 3) + '}'), 'PreconditionFailed', 'expectedCount', '3', 'PreconditionFailed: expectedCount does not match.');
+    end;
+
+    local procedure Refused551(MessageType: Enum "Message Type ori"; Errors: JsonArray; Request: JsonObject; ErrorCode: Text; ParameterName: Text; Received: Text; EntryText: Text)
+    begin
+        AssertListed551(CopyLib.MsgDispatch(MessageType, Request), Errors, ErrorCode, ParameterName, Received, EntryText);
+    end;
+
+    /// <summary>The answer has this code, parameter and refusal name, and the chapter has one entry for it.</summary>
+    local procedure AssertListed551(Response: JsonObject; Errors: JsonArray; ErrorCode: Text; ParameterName: Text; Received: Text; EntryText: Text)
+    var
+        Written: Text;
+    begin
+        Response.WriteTo(Written);
+        Assert.AreEqual(ErrorCode, CopyLib.MsgText(Response, 'code'), Written);
+        Assert.AreEqual(ParameterName, CopyLib.MsgText(Response, 'parameter'), Written);
+        if Received <> '' then
+            Assert.AreEqual(Received, CopyLib.MsgText(Response, 'received'), Written);
+        AssertEntry551(Errors, ErrorCode, EntryText);
+    end;
+
+    local procedure AssertEntry551(Errors: JsonArray; ErrorCode: Text; EntryText: Text)
+    var
+        Entry: JsonToken;
+        Matches: Integer;
+    begin
+        foreach Entry in Errors do
+            if (CopyLib.MsgText(Entry.AsObject(), 'code') = ErrorCode) and (CopyLib.MsgText(Entry.AsObject(), 'error') = EntryText) then begin
+                Matches += 1;
+                Assert.AreNotEqual('', CopyLib.MsgText(Entry.AsObject(), 'when'), 'Cause of ' + EntryText);
+                Assert.AreNotEqual('', CopyLib.MsgText(Entry.AsObject(), 'fix'), 'Fix of ' + EntryText);
+            end;
+        Assert.AreEqual(1, Matches, 'Entries for ' + ErrorCode + ' ' + EntryText);
+    end;
+
+    local procedure Errors551(MessageType: Enum "Message Type ori") Errors: JsonArray
+    var
+        PreviewMsg: Codeunit "Copy Preview Msg ori";
+        RunMsg: Codeunit "Copy Run Msg ori";
+        EnqueueMsg: Codeunit "Copy Enqueue Msg ori";
+    begin
+        case MessageType of
+            PreviewType551():
+                PreviewMsg.GetErrors(Errors);
+            RunType551():
+                RunMsg.GetErrors(Errors);
+            EnqueueType551():
+                EnqueueMsg.GetErrors(Errors);
+        end;
+    end;
+
+    local procedure AssertDeclared551(Parameters: JsonArray; Names: Text)
+    var
+        Name: Text;
+    begin
+        foreach Name in Names.Split(',') do
+            Assert.AreNotEqual('', CopyLib.MsgText(Parameter551(Parameters, Name), 'description'), 'Declared: ' + Name);
+    end;
+
+    local procedure AssertOptionalKeys551(Parameters: JsonArray)
+    var
+        Name: Text;
+    begin
+        foreach Name in 'code,id'.Split(',') do begin
+            Assert.IsFalse(Parameter551(Parameters, Name).GetBoolean('required'), Name + ' alone is not required');
+            Assert.IsTrue(CopyLib.MsgText(Parameter551(Parameters, Name), 'description').Contains('One of code and id is required'), Name + ' names the rule');
+        end;
+    end;
+
+    local procedure Parameter551(Parameters: JsonArray; Name: Text): JsonObject
+    var
+        Token: JsonToken;
+    begin
+        foreach Token in Parameters do
+            if CopyLib.MsgText(Token.AsObject(), 'name') = Name then
+                exit(Token.AsObject());
+        Assert.Fail('Parameter is not declared: ' + Name);
+    end;
+
+    local procedure OnErrorData551() Data: List of [Text]
+    begin
+        Data.Add('{"onError":"Stop"}');
+        Data.Add('{"onError":"Ignore"}');
+        Data.Add('{"onError":""}');
+        Data.Add('{"onError":null}');
+        Data.Add('{"atomic":true,"onError":"Stop"}');
+        Data.Add('{"atomic":false,"onError":"SkipRow"}');
+    end;
+
+    local procedure Request551(Data: Text) Request: JsonObject
+    begin
+        Request.ReadFrom(Data);
+    end;
+
+    /// <summary>The data with the code of the mapping.</summary>
+    local procedure With551(Mapping: Record "Copy Table Mapping ori"; Data: Text) Request: JsonObject
+    begin
+        Request := Request551(Data);
+        Request.Add('code', Mapping.Code);
+    end;
+
+    /// <summary>The start of a data object with the confirmation; the caller closes it.</summary>
+    local procedure Confirm551(Mapping: Record "Copy Table Mapping ori"; ExpectedCount: Integer): Text
+    begin
+        exit('{"expectedCount":' + Format(ExpectedCount, 0, 9) + ',"version":' + Format(Mapping.Version, 0, 9));
+    end;
+
+    local procedure Types551() Types: List of [Enum "Message Type ori"]
+    begin
+        Types.Add(PreviewType551());
+        Types.Add(RunType551());
+        Types.Add(EnqueueType551());
+    end;
+
+    local procedure PreviewType551(): Enum "Message Type ori"
+    begin
+        exit("Message Type ori"::"Orchestrator.CopyMapping.Preview");
+    end;
+
+    local procedure RunType551(): Enum "Message Type ori"
+    begin
+        exit("Message Type ori"::"Orchestrator.CopyMapping.Run");
+    end;
+
+    local procedure EnqueueType551(): Enum "Message Type ori"
+    begin
+        exit("Message Type ori"::"Orchestrator.CopyMapping.Enqueue");
+    end;
 }

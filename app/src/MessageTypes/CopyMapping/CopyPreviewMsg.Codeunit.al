@@ -57,15 +57,17 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
     var
         ContractMgt: Codeunit "Msg Contract Mgt ori";
         CountParts: Codeunit "Orch B1 Contract Parts ori";
+        OnErrorLbl: Label 'Checked only: SkipRow is refused when the preview is atomic. Any other value is ignored, and onError never changes the preview. Leave it out.', Locked = true;
         SourceFilterLbl: Label 'Required for a mapping with the source kind Data Exchange Line, refused for a table source: exactly {"dataExchEntryNo": n}, n a JSON integer 1 to 2147483647, the entry number of your own imported Data Exch. entry of the mapping''s definition. Only that entry''s lines are read; no other key is supported.', Comment = 'is-IS=Nauðsynlegt þegar upprunategund vörpunar er Data Exchange Line; óheimilt fyrir töfluuppruna: nákvæmlega {"dataExchEntryNo": n}, þar sem n er JSON-heiltala frá 1 til 2147483647 og númer eigin innflutningsfærslu í Data Exch. með skilgreiningu vörpunarinnar. Aðeins línur þeirrar færslu eru lesnar; aðrir lyklar eru ekki studdir.';
     begin
         Parameters.Add(ContractMgt.Parameter('parameters', 'object', false, PostingText1Lbl));
-        Parameters.Add(ContractMgt.Parameter('code', 'string', false, 'Code of your own copy mapping (Code[20]). Send code or id.'));
+        Parameters.Add(ContractMgt.Parameter('code', 'string', false, 'Code of your own copy mapping (Code[20]). One of code and id is required; code is used when both are sent.'));
         Parameters.Add(ContractMgt.Parameter('atomic', 'boolean', false, 'Override the mapping atomicity for this operation; Data Exchange always remains atomic.'));
         Parameters.Add(ContractMgt.Parameter('sourceFilter', 'object', false, SourceFilterLbl));
-        Parameters.Add(ContractMgt.Parameter('id', 'string', false, 'Mapping ID as a GUID, instead of code.'));
+        Parameters.Add(ContractMgt.Parameter('id', 'string', false, 'Mapping ID as a GUID, instead of code. One of code and id is required.'));
         Parameters.Add(ContractMgt.Parameter('level', 'string', false, 'schema (permission, protection and rule checks only), simulate (default: plus rows in scope and destination existence; it does not compare values, so it counts every existing row that the Conflict Mode lets the run modify as wouldModify, also an unchanged row) or trial (simulate plus a field plan; it compares values and counts an unchanged row as wouldSkip, but it runs no field validation and no table trigger, so a value that changes only there is not seen; needs its own transaction).'));
         Parameters.Add(ContractMgt.Parameter('sampleSize', 'integer', false, 'Rows evaluated per mapping by simulate and trial, 1 to 1000, default 200. sourceMatched and expectedCount always cover every row in scope.'));
+        Parameters.Add(ContractMgt.Parameter('onError', 'string', false, OnErrorLbl));
         Parameters.Add(CountParts.IgnoredExpectedCountParameter());
         exit(true);
     end;
@@ -132,6 +134,18 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
         AtomicLimitErrorLbl: Label 'AtomicLimit: the filtered source exceeds Atomic Max Rows; no counts are returned.', Locked = true;
         AtomicLimitCauseLbl: Label 'The mapping has Delete Source After Copy and the filtered source has more rows than Atomic Max Rows in Scheduler Setup. Other mappings are not refused by Preview.', Locked = true;
         AtomicLimitFixLbl: Label 'Narrow the source filter and Preview again. atomic:false is refused with DeleteSourceNotAllowed for a mapping that deletes its source.', Locked = true;
+        LevelErrorLbl: Label 'level: the value is not supported.', Locked = true;
+        LevelCauseLbl: Label 'level was sent with a value other than schema, simulate or trial.', Locked = true;
+        LevelFixLbl: Label 'Send level schema, simulate or trial, or leave it out for simulate.', Locked = true;
+        SampleErrorLbl: Label 'sampleSize: outside 1 to 1000.', Locked = true;
+        SampleCauseLbl: Label 'sampleSize is a whole number below 1 or above 1000.', Locked = true;
+        SampleFixLbl: Label 'Send a sampleSize from 1 to 1000, or leave it out for 200.', Locked = true;
+        FormatErrorLbl: Label 'sampleSize: not a whole number.', Locked = true;
+        FormatCauseLbl: Label 'sampleSize was sent as a text, a decimal number, an object or an array.', Locked = true;
+        FormatFixLbl: Label 'Send sampleSize as a JSON whole number, or leave it out for 200.', Locked = true;
+        ChangedErrorLbl: Label 'VersionChanged: the mapping was changed while the preview started.', Locked = true;
+        ChangedCauseLbl: Label 'Another session saved the mapping or its rules between the first read and the checks of this call.', Locked = true;
+        ChangedFixLbl: Label 'Send the same call again. Use the version of the new answer.', Locked = true;
     begin
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, PostingText3Lbl, PostingText4Lbl, PostingText5Lbl);
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, PostingText6Lbl, PostingText7Lbl, PostingText8Lbl);
@@ -142,6 +156,12 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, AtomicLimitErrorLbl, AtomicLimitCauseLbl, AtomicLimitFixLbl);
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::Retryable, 'RecordLocked: another session holds a lock on the same records. Nothing was written.', 'A deadlock or a lock timeout stopped the preview, for example while another session saves a mapping or runs a copy.', 'Send the same call again after a moment.');
         CopyCommon.AddLookupErrors(Errors);
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, LevelErrorLbl, LevelCauseLbl, LevelFixLbl);
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameterFormat, FormatErrorLbl, FormatCauseLbl, FormatFixLbl);
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, SampleErrorLbl, SampleCauseLbl, SampleFixLbl);
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, ChangedErrorLbl, ChangedCauseLbl, ChangedFixLbl);
+        CopyCommon.AddStartErrors(Errors);
+        CopyCommon.AddForegroundErrors(Errors);
         exit(true);
     end;
 

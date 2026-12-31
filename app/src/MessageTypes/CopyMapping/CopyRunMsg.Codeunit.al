@@ -60,10 +60,10 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
         ScopedVersionLbl: Label 'Mapping version, as returned by Orchestrator.CopyMapping.Preview. For a Data Exchange Line mapping the value also covers the entry: send it unchanged from the Preview with the same sourceFilter.', Comment = 'is-IS=Útgáfa vörpunar sem Orchestrator.CopyMapping.Preview skilar. Fyrir Data Exchange Line nær gildið einnig yfir færsluna: sendu það óbreytt úr Preview með sama sourceFilter.';
     begin
         Parameters.Add(ContractMgt.Parameter('parameters', 'object', false, PostingText1Lbl));
-        Parameters.Add(ContractMgt.Parameter('code', 'string', false, 'Code of your own copy mapping (Code[20]). Send code or id.'));
+        Parameters.Add(ContractMgt.Parameter('code', 'string', false, 'Code of your own copy mapping (Code[20]). One of code and id is required; code is used when both are sent.'));
         Parameters.Add(ContractMgt.Parameter('atomic', 'boolean', false, 'Override the mapping atomicity for this operation; Data Exchange always remains atomic.'));
         Parameters.Add(ContractMgt.Parameter('sourceFilter', 'object', false, SourceFilterLbl));
-        Parameters.Add(ContractMgt.Parameter('id', 'string', false, 'Mapping ID as a GUID, instead of code.'));
+        Parameters.Add(ContractMgt.Parameter('id', 'string', false, 'Mapping ID as a GUID, instead of code. One of code and id is required.'));
         Parameters.Add(ContractMgt.Parameter('expectedCount', 'integer', true, 'Source rows in scope, as returned by Orchestrator.CopyMapping.Preview. Required unless the call is a Commit After Step group member, where the atomic trial pass is the check.'));
         Parameters.Add(ContractMgt.Parameter('version', 'integer', true, ScopedVersionLbl + ' Required unless the call is a Commit After Step group member, where the atomic trial pass is the check.'));
         Parameters.Add(ContractMgt.Parameter('onError', 'string', false, 'Stop or SkipRow for this run only; the mapping is not changed.'));
@@ -117,6 +117,21 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
         AtomicLimitErrorLbl: Label 'AtomicLimit: the filtered source exceeds Atomic Max Rows; nothing was written.', Locked = true;
         AtomicLimitCauseLbl: Label 'The run is atomic and the filtered source has more rows than Atomic Max Rows in Scheduler Setup.', Locked = true;
         AtomicLimitFixLbl: Label 'Narrow the source filter, Preview again and send the new version and expectedCount. Or send atomic:false to commit per batch, only for a table mapping that does not delete its source and is not in a Commit After Step group. A Data Exchange run cannot opt out: split the import or contact the administrator.', Locked = true;
+        OnErrorValueErrorLbl: Label 'onError value: not supported.', Locked = true;
+        OnErrorValueCauseLbl: Label 'onError was sent with a value other than Stop or SkipRow.', Locked = true;
+        OnErrorValueFixLbl: Label 'Send onError Stop or SkipRow, or leave it out to use the mapping.', Locked = true;
+        FormatErrorLbl: Label 'expectedCount, version or batchSize: not a whole number.', Locked = true;
+        FormatCauseLbl: Label 'The parameter was sent as a text, a decimal number, an object or an array.', Locked = true;
+        FormatFixLbl: Label 'Send the parameter as a JSON whole number. expectedCount and version come from Orchestrator.CopyMapping.Preview.', Locked = true;
+        BatchErrorLbl: Label 'batchSize: outside 1 to 5000.', Locked = true;
+        BatchCauseLbl: Label 'batchSize is a whole number below 1 or above 5000.', Locked = true;
+        BatchFixLbl: Label 'Send a batchSize from 1 to 5000, or leave it out to use the mapping.', Locked = true;
+        ResumeErrorLbl: Label 'resume: the run was not found.', Locked = true;
+        ResumeCauseLbl: Label 'resume is not a GUID, or it names no run of your own for this mapping with a checkpoint. A newer run of the mapping replaces the checkpoint.', Locked = true;
+        ResumeFixLbl: Label 'Read your runs with Orchestrator.CopyRun.Get and send the runId of the last stopped or failed run. Or leave resume out to start a new run.', Locked = true;
+        BlockedRunErrorLbl: Label 'Blocked: the run cannot start or resume, and the mapping itself is not Blocked.', Locked = true;
+        BlockedRunCauseLbl: Label 'Another run of the mapping is still active. Or resume was sent for an atomic run, for a run that is not stopped or failed, or in a Commit After Step group.', Locked = true;
+        BlockedRunFixLbl: Label 'Wait until the active run has ended. Send resume with atomic:false, for a run that was not atomic and outside a group. Otherwise leave resume out.', Locked = true;
     begin
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, PostingText3Lbl, PostingText4Lbl, PostingText5Lbl);
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, PostingText6Lbl, PostingText7Lbl, PostingText8Lbl);
@@ -129,7 +144,14 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, AtomicLimitErrorLbl, AtomicLimitCauseLbl, AtomicLimitFixLbl);
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::Retryable, 'RecordLocked: another session holds a lock on the same records. Nothing was written.', 'A deadlock or a lock timeout stopped the start checks or an atomic run, for example while another session saves a mapping or runs a copy.', 'Send the same call again after a moment.');
         CopyCommon.AddLookupErrors(Errors);
-        Parts.AddContractError(Errors, "Bifrost Error Code ori"::MissingParameter, 'expectedCount or version is missing.', 'The confirmation from Preview is incomplete.', 'Preview the mapping and send its expectedCount and version.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::MissingParameter, 'expectedCount or version is missing.', 'The confirmation from Preview is incomplete. In a Commit After Step group both can be left out, but not only one of them.', 'Preview the mapping and send its expectedCount and version.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameterFormat, FormatErrorLbl, FormatCauseLbl, FormatFixLbl);
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, OnErrorValueErrorLbl, OnErrorValueCauseLbl, OnErrorValueFixLbl);
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, BatchErrorLbl, BatchCauseLbl, BatchFixLbl);
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, ResumeErrorLbl, ResumeCauseLbl, ResumeFixLbl);
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, BlockedRunErrorLbl, BlockedRunCauseLbl, BlockedRunFixLbl);
+        CopyCommon.AddStartErrors(Errors);
+        CopyCommon.AddForegroundErrors(Errors);
         exit(true);
     end;
 
