@@ -120,6 +120,7 @@ codeunit 10035626 "Sales Order Conf Pdf Msg ori" implements "Msg Interface ori",
         Fields: JsonArray;
     begin
         Parts.AddResponseField(Fields, 'binary', 'binary', 'The PDF file of the order confirmation itself, not JSON. A client such as MCP hands it on as base64.');
+        Parts.AddResponseField(Fields, 'status', 'string', 'Only with output staged: Success.');
         Parts.AddResponseField(Fields, 'staged', 'boolean', 'Only with output staged: true. The answer is JSON and carries no PDF content.');
         Parts.AddResponseField(Fields, 'stagingId', 'string', 'Only with output staged: the Blob Staging ID, a lowercase GUID without braces. Use @N.stagingId in a later playbook step.');
         Parts.AddResponseField(Fields, 'contentType', 'string', 'Only with output staged: application/pdf.');
@@ -213,7 +214,7 @@ codeunit 10035626 "Sales Order Conf Pdf Msg ori" implements "Msg Interface ori",
     begin
         Parts.Example(Examples, 'Print an order confirmation', '{"type":"Sales.OrderConfirmation.Pdf","data":{"orderNo":"101005"}}', '{"contentType":"application/pdf","size":48211,"base64":"<base64>"}');
         Parts.Example(Examples, 'Unknown order', '{"type":"Sales.OrderConfirmation.Pdf","data":{"orderNo":"NOSUCHORDER"}}', '{"status":"Error","code":"RecordNotFound","parameter":"orderNo","received":"NOSUCHORDER"}');
-        Parts.Example(Examples, 'Stage an order confirmation', '{"type":"Sales.OrderConfirmation.Pdf","data":{"orderNo":"101005","output":"staged"}}', '{"staged":true,"stagingId":"<guid>","contentType":"application/pdf","byteSize":48211,"fileName":"SalesOrderConfirmation-<systemId>.pdf"}');
+        Parts.Example(Examples, 'Stage an order confirmation', '{"type":"Sales.OrderConfirmation.Pdf","data":{"orderNo":"101005","output":"staged"}}', '{"status":"Success","staged":true,"stagingId":"<guid>","contentType":"application/pdf","byteSize":48211,"fileName":"SalesOrderConfirmation-<systemId>.pdf"}');
         exit(true);
     end;
 

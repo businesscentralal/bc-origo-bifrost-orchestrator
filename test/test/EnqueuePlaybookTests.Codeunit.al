@@ -56,6 +56,8 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         LibraryInventory: Codeunit "Library - Inventory";
         TaskStub: Codeunit "Can Create Task Stub ori";
         PostAndSendProfile: Code[20];
+        ShownMessage: Text;
+        NoSendDialog: Boolean;
         MockBound: Boolean;
         NotificationText: Text;
         RaiseInPlaybook: Code[20];
@@ -108,6 +110,9 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         BlockedViewTok: Label 'WHERE(Blocked=CONST(true))', Locked = true;
         PaidViewTok: Label 'WHERE("Customer No."=CONST(%1),"Document Type"=CONST(Invoice),Open=CONST(false))', Locked = true;
         CrashErr: Label 'The session ends here', Locked = true;
+        PreviewLine608Tok: Label '{"code":"%1"}', Comment = '%1 = line code', Locked = true;
+        SentLine608Tok: Label '{"code":"%1","event":"Document Sent","playbookCode":"EVTP1","tableView":"WHERE(No.=CONST(%2))","settings":{"document":"%3","sendingProfileCode":"EVTSP1"}}', Comment = '%1 = line code, %2 = document number, %3 = document', Locked = true;
+        NoteEnglish608Tok: Label 'customerNo depends on how the shipment is sent. Post and Send on the sales order gives the sell-to customer, %1. Send on the posted shipment gives the bill-to customer, %2. This preview shows %2.', Comment = '%1 = sell-to customer number, %2 = bill-to customer number', Locked = true;
 
     [Test]
     procedure JQParameterStoresAndRetrievesRequestData()
@@ -10688,5 +10693,320 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Assert.IsTrue(Line.IsEmpty(), 'No line is left');
         Assert.IsTrue(Settings.IsEmpty(), 'No settings are left');
         Assert.IsFalse(Profile.Get(ProfileCode), 'No profile is left');
+    end;
+
+    [Test]
+    [HandlerFunctions('ChooseShip608')]
+    procedure Sent608_AC1_PostAndSendCarriesTheSellToCustomer()
+    var
+        Shipment: Record "Sales Shipment Header";
+        SalesHeader: Record "Sales Header";
+        Profile: Record "Document Sending Profile";
+        Data: JsonObject;
+        SellToNo: Code[20];
+        BillToNo: Code[20];
+    begin
+        // [SCENARIO #608 AC1, AC2] Post and Send on the order gives the event the sell-to customer
+        ResetDocuments();
+        NewProfile(Profile, 'EVTSP1', true);
+        NewDocumentLine('EVTDS1', 'EVTP1', 'SalesShipment', Profile.Code, false);
+        NewOrder608(SalesHeader, SellToNo, BillToNo, true);
+        Commit();
+        Watcher.SetPostAndSendProfile(Profile.Code);
+
+        // [WHEN] Post and Send with Ship only
+        Codeunit.Run(Codeunit::"Sales-Post and Send", SalesHeader);
+        Watcher.SetPostAndSendProfile('');
+
+        // [THEN] The stored request of the line
+        Shipment.SetRange("Sell-to Customer No.", SellToNo);
+        Shipment.FindFirst();
+        Assert.AreEqual(BillToNo, Shipment."Bill-to Customer No.", 'The shipment has two customers');
+        Data := DataOfJob608('EVTDS1');
+        Assert.AreEqual(Shipment."No.", Data.GetText('documentNo'), 'shipment');
+        Assert.AreEqual(SellToNo, Data.GetText('customerNo'), 'Post and Send carries the sell-to customer');
+        ResetDocuments();
+    end;
+
+    [Test]
+    procedure Sent608_AC1_SendCarriesTheBillToCustomer()
+    var
+        Shipment: Record "Sales Shipment Header";
+        BillToCustomer: Record Customer;
+        Profile: Record "Document Sending Profile";
+        Data: JsonObject;
+    begin
+        // [SCENARIO #608 AC1, AC2] Send on the posted shipment gives the event the bill-to customer
+        ResetDocuments();
+        NewProfile(Profile, 'EVTSP1', true);
+        NewDocumentLine('EVTDS1', 'EVTP1', 'SalesShipment', Profile.Code, false);
+        NewShipment608(Shipment, true);
+        BillToCustomer.Get(Shipment."Bill-to Customer No.");
+        BillToCustomer."Document Sending Profile" := Profile.Code;
+        BillToCustomer.Modify(false);
+        Commit();
+        Watcher.SetNoSendDialog(true);
+
+        // [WHEN] The action Send of both shipment pages
+        Shipment.SetRecFilter();
+        Shipment.SendRecords();
+        Watcher.SetNoSendDialog(false);
+
+        // [THEN] The stored request of the line
+        Data := DataOfJob608('EVTDS1');
+        Assert.AreEqual(Shipment."No.", Data.GetText('documentNo'), 'shipment');
+        Assert.AreNotEqual(Shipment."Sell-to Customer No.", Data.GetText('customerNo'), 'not the sell-to customer');
+        Assert.AreEqual(Shipment."Bill-to Customer No.", Data.GetText('customerNo'), 'Send carries the bill-to customer');
+        ResetDocuments();
+    end;
+
+    [Test]
+    procedure Sent608_AC3_PreviewSaysThatTheCustomerDepends()
+    var
+        Shipment: Record "Sales Shipment Header";
+        Response: JsonObject;
+        English: Text;
+        Icelandic: Text;
+        SessionLanguage: Integer;
+    begin
+        // [SCENARIO #608 AC3] A shipment with two customers: the bill-to customer, always with the note
+        PrepareSent608();
+        NewShipment608(Shipment, true);
+        Send438("Message Type ori"::"Orchestrator.EventSetup.Set", StrSubstNo(SentLine608Tok, 'E608', Shipment."No.", 'SalesShipment'));
+        SessionLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        Response := Send438("Message Type ori"::"Orchestrator.Event.Preview", StrSubstNo(PreviewLine608Tok, 'E608'));
+        English := Response.GetText('note');
+        GlobalLanguage(1039);
+        Icelandic := Send438("Message Type ori"::"Orchestrator.Event.Preview", StrSubstNo(PreviewLine608Tok, 'E608')).GetText('note');
+        GlobalLanguage(SessionLanguage);
+
+        Assert.IsTrue(Response.GetBoolean('matches'), 'matches');
+        Assert.AreEqual(Shipment."Bill-to Customer No.", Response.GetObject('request').GetObject('data').GetText('customerNo'), 'bill-to customer');
+        Assert.IsFalse(Response.GetObject('request').Contains('note'), 'The request is the one a real run would get');
+        Assert.IsFalse(Response.GetObject('request').GetObject('data').Contains('note'), 'Nothing is added to the data');
+        Assert.AreEqual(StrSubstNo(NoteEnglish608Tok, Shipment."Sell-to Customer No.", Shipment."Bill-to Customer No."), English, 'English');
+        Assert.AreNotEqual(English, Icelandic, 'translated');
+        Assert.IsTrue(Icelandic.Contains('Senda ') and Icelandic.Contains(Shipment."Sell-to Customer No.") and Icelandic.Contains(Shipment."Bill-to Customer No."), 'Icelandic: ' + Icelandic);
+        ResetDocuments();
+    end;
+
+    [Test]
+    procedure Sent608_AC3_NoNoteWhenTheCustomerIsCertain()
+    var
+        Shipment: Record "Sales Shipment Header";
+        SalesHeader: Record "Sales Header";
+        Response: JsonObject;
+        SellToNo: Code[20];
+        BillToNo: Code[20];
+    begin
+        // [SCENARIO #608 AC3] The same customer in both fields: as before
+        PrepareSent608();
+        NewShipment608(Shipment, false);
+        Send438("Message Type ori"::"Orchestrator.EventSetup.Set", StrSubstNo(SentLine608Tok, 'E608', Shipment."No.", 'SalesShipment'));
+        Response := Send438("Message Type ori"::"Orchestrator.Event.Preview", StrSubstNo(PreviewLine608Tok, 'E608'));
+        Assert.IsTrue(Response.GetBoolean('matches'), 'matches');
+        Assert.AreEqual(Shipment."Sell-to Customer No.", Response.GetObject('request').GetObject('data').GetText('customerNo'), 'the one customer');
+        Assert.IsFalse(Response.Contains('note'), 'one customer');
+
+        // [THEN] No sample, no note
+        Send438("Message Type ori"::"Orchestrator.EventSetup.Set", StrSubstNo(SentLine608Tok, 'E608', 'NOSUCH608', 'SalesShipment'));
+        Response := Send438("Message Type ori"::"Orchestrator.Event.Preview", StrSubstNo(PreviewLine608Tok, 'E608'));
+        Assert.IsFalse(Response.GetBoolean('matches'), 'no shipment');
+        Assert.IsFalse(Response.Contains('note'), 'no sample');
+
+        // [THEN] Another document with two customers has no note
+        NewOrder608(SalesHeader, SellToNo, BillToNo, true);
+        Send438("Message Type ori"::"Orchestrator.EventSetup.Set", StrSubstNo(SentLine608Tok, 'E608O', SalesHeader."No.", 'SalesOrder'));
+        Response := Send438("Message Type ori"::"Orchestrator.Event.Preview", StrSubstNo(PreviewLine608Tok, 'E608O'));
+        Assert.AreEqual(BillToNo, Response.GetObject('request').GetObject('data').GetText('customerNo'), 'bill-to customer of the order');
+        Assert.IsFalse(Response.Contains('note'), 'a sales order');
+
+        // [THEN] The event Sales Shipment Posted always has the sell-to customer
+        NewPlaybook('EVT438', false);
+        NewShipment608(Shipment, true);
+        Send438("Message Type ori"::"Orchestrator.EventSetup.Set", ShipmentLine438('E608P', Shipment."Sell-to Customer No."));
+        Response := Send438("Message Type ori"::"Orchestrator.Event.Preview", StrSubstNo(PreviewLine608Tok, 'E608P'));
+        Assert.AreEqual(Shipment."Sell-to Customer No.", Response.GetObject('request').GetObject('data').GetText('customerNo'), 'sell-to customer');
+        Assert.IsFalse(Response.Contains('note'), 'a posted shipment that is not sent');
+        ResetDocuments();
+    end;
+
+    [Test]
+    [HandlerFunctions('KeepMessage608')]
+    procedure Sent608_AC3_PreviewActionShowsTheNoteUnderTheRequest()
+    var
+        Shipment: Record "Sales Shipment Header";
+        SameCustomer: Record "Sales Shipment Header";
+        EventsPage: TestPage "Playbook Events ori";
+        Note: Text;
+    begin
+        // [SCENARIO #608 AC3] The action shows the text of the message type under the request
+        PrepareSent608();
+        NewShipment608(Shipment, true);
+        NewShipment608(SameCustomer, false);
+        Send438("Message Type ori"::"Orchestrator.EventSetup.Set", StrSubstNo(SentLine608Tok, 'E608', Shipment."No.", 'SalesShipment'));
+        Send438("Message Type ori"::"Orchestrator.EventSetup.Set", StrSubstNo(SentLine608Tok, 'E608S', SameCustomer."No.", 'SalesShipment'));
+        Note := Send438("Message Type ori"::"Orchestrator.Event.Preview", StrSubstNo(PreviewLine608Tok, 'E608')).GetText('note');
+        Commit();
+
+        EventsPage.OpenView();
+        EventsPage.GoToKey('E608');
+        EventsPage.Preview.Invoke();
+        Assert.IsTrue(StrPos(ShownMessage, '"customerNo"') > 0, 'the request');
+        Assert.IsTrue(StrPos(ShownMessage, Note) > StrPos(ShownMessage, '"customerNo"'), 'the note is under the request: ' + ShownMessage);
+
+        EventsPage.GoToKey('E608S');
+        EventsPage.Preview.Invoke();
+        Assert.IsTrue(ShownMessage.Contains(SameCustomer."No."), 'the other line');
+        Assert.IsTrue(ShownMessage.EndsWith('}'), 'only the request: ' + ShownMessage);
+        EventsPage.Close();
+        ResetDocuments();
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Sent608_AC3_NoteNeedsNoMoreRightsThanThePreview()
+    var
+        Shipment: Record "Sales Shipment Header";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Response: JsonObject;
+        PreviewBody: Text;
+    begin
+        // [SCENARIO #608 AC3] An event administrator who can read shipments gets the note; without that right the preview is refused
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        PrepareSent608();
+        NewShipment608(Shipment, true);
+        SetDirect438(StrSubstNo(SentLine608Tok, 'E608', Shipment."No.", 'SalesShipment'));
+        PreviewBody := StrSubstNo(PreviewLine608Tok, 'E608');
+
+        LowerPermissions.SetExactPermissionSet('D365 READ');
+        LowerPermissions.AddPermissionSet('BIFROST EventAdm ori');
+        Response := PreviewDirect438(PreviewBody);
+        Assert.AreEqual('Success', Response.GetText('status'), 'Allowed with the shipments');
+        Assert.IsTrue(Response.GetText('note').Contains(Shipment."Sell-to Customer No."), 'note');
+
+        LowerPermissions.SetExactPermissionSet('BIFROST EventAdm ori');
+        Response := PreviewDirect438(PreviewBody);
+        LowerPermissions.SetOutsideO365Scope();
+        Assert.AreEqual('Error', Response.GetText('status'), 'Refused without the shipments');
+        Assert.AreEqual('PermissionDenied', Response.GetText('code'), 'code');
+        Assert.IsFalse(Response.Contains('note'), 'A refusal names no customer');
+        ResetDocuments();
+    end;
+
+    [Test]
+    procedure Sent608_AC4_HelpHasTheTable()
+    var
+        PreviewMsg: Codeunit "Event Preview Msg ori";
+        DocSent: Codeunit "Playbook Doc Sent ori";
+        Help: Codeunit "Help ori";
+        Contract: JsonObject;
+        Definitions: JsonArray;
+        Definition: JsonToken;
+        Notes: Text;
+        ContractText: Text;
+        Description: Text;
+    begin
+        // [SCENARIO #608 AC4] The three help texts agree with the two sends above
+        PreviewMsg.GetNotes(Notes);
+        AssertTable608(Notes, 'notes of the preview');
+        AssertTable608(Help.GetOverview(), 'Help.Orchestrator.Get');
+        PreviewMsg.GetResponse(Contract);
+        Contract.WriteTo(ContractText);
+        Assert.IsTrue(ContractText.Contains('"note"'), 'The response field is described');
+        DocSent.GetValueDefinitions('', Definitions);
+        foreach Definition in Definitions do
+            if Definition.AsObject().GetText('name') = 'customerNo' then
+                Description := Definition.AsObject().GetText('description');
+        Assert.IsTrue(Description.Contains('Post and Send on the sales order gives the sell-to customer') and Description.Contains('Send on the posted shipment gives the bill-to customer'), Description);
+    end;
+
+    local procedure AssertTable608(HelpText: Text; Place: Text)
+    begin
+        Assert.IsTrue(HelpText.Contains('| Post and Send on the sales order | Sell-to |'), Place + ': Post and Send');
+        Assert.IsTrue(HelpText.Contains('| Send on the posted shipment | Bill-to |'), Place + ': Send');
+    end;
+
+    local procedure PrepareSent608()
+    var
+        Profile: Record "Document Sending Profile";
+    begin
+        ResetDocuments();
+        NewProfile(Profile, 'EVTSP1', true);
+        ShownMessage := '';
+    end;
+
+    /// <summary>A sales order of a new customer; with TwoCustomers another new customer pays.</summary>
+    local procedure NewOrder608(var SalesHeader: Record "Sales Header"; var SellToNo: Code[20]; var BillToNo: Code[20]; TwoCustomers: Boolean)
+    var
+        SellToCustomer: Record Customer;
+        BillToCustomer: Record Customer;
+        SalesLine: Record "Sales Line";
+    begin
+        Clear(SalesHeader);
+        LibrarySales.CreateCustomer(SellToCustomer);
+        SellToNo := SellToCustomer."No.";
+        BillToNo := SellToNo;
+        if TwoCustomers then begin
+            LibrarySales.CreateCustomer(BillToCustomer);
+            BillToNo := BillToCustomer."No.";
+            SellToCustomer."Bill-to Customer No." := BillToNo;
+            SellToCustomer.Modify(false);
+        end;
+        LibrarySales.CreateSalesDocumentWithItem(SalesHeader, SalesLine, SalesHeader."Document Type"::Order, SellToNo, '', 1, '', WorkDate());
+        Assert.AreEqual(BillToNo, SalesHeader."Bill-to Customer No.", 'bill-to customer of the order');
+    end;
+
+    local procedure NewShipment608(var Shipment: Record "Sales Shipment Header"; TwoCustomers: Boolean)
+    var
+        SalesHeader: Record "Sales Header";
+        SellToNo: Code[20];
+        BillToNo: Code[20];
+    begin
+        NewOrder608(SalesHeader, SellToNo, BillToNo, TwoCustomers);
+        Shipment.Reset();
+        Shipment.Get(LibrarySales.PostSalesDocument(SalesHeader, true, false));
+    end;
+
+    /// <summary>The data of the request stored for the one background run of the line.</summary>
+    local procedure DataOfJob608(LineCode: Code[20]): JsonObject
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+        JQParameter: Record "JQ Parameter ori";
+        Request: JsonObject;
+    begin
+        Assert.AreEqual(1, CountJobsOfLine(LineCode), 'one event');
+        JobQueueEntry.SetRange("Object ID to Run", Codeunit::"Playbook Event Job ori");
+        JobQueueEntry.SetRange("Parameter String", LineCode);
+        JobQueueEntry.FindFirst();
+        JQParameter.Get(JobQueueEntry.ID);
+        Request.ReadFrom(JQParameter.GetRequestData());
+        exit(Request.GetObject('data'));
+    end;
+
+    procedure SetNoSendDialog(NewNoSendDialog: Boolean)
+    begin
+        NoSendDialog := NewNoSendDialog;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Document Sending Profile", OnSendCustomerRecordsOnBeforeLookupProfile, '', false, false)]
+    local procedure SendWithoutDialog(var ShowDialog: Boolean)
+    begin
+        if NoSendDialog then
+            ShowDialog := false;
+    end;
+
+    [StrMenuHandler]
+    procedure ChooseShip608(Options: Text[1024]; var Choice: Integer; Instruction: Text[1024])
+    begin
+        Choice := 1;
+    end;
+
+    [MessageHandler]
+    procedure KeepMessage608(MessageText: Text[1024])
+    begin
+        ShownMessage := MessageText;
     end;
 }

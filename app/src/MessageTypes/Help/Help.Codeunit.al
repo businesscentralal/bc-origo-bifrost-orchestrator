@@ -557,6 +557,15 @@ codeunit 10035576 "Help ori"
         O.AppendLine('');
         O.AppendLine('**Preview** takes one matching record and builds the request with the code of a real run; only eventId and occurredAt differ. It starts nothing. history counts the records created in the last days (default 7) that match now; where a change leaves no such record it answers not available with the reason. actualRuns comes from the run log. A webhook preview needs data.webhook.');
         O.AppendLine('');
+        O.AppendLine('**Document Sent: the customer of a posted shipment** (data.customerNo) depends on how the shipment is sent:');
+        O.AppendLine('');
+        O.AppendLine('| How it is sent | Customer in the event |');
+        O.AppendLine('|---|---|');
+        O.AppendLine('| Post and Send on the sales order | Sell-to |');
+        O.AppendLine('| Send on the posted shipment | Bill-to |');
+        O.AppendLine('');
+        O.AppendLine('When the two customers differ, the preview shows the bill-to customer and the answer has note, which names both. A playbook that needs one of them for certain reads the shipment by data.documentNo.');
+        O.AppendLine('');
         O.AppendLine('### One example for each group');
         O.AppendLine('Replace the playbook codes with playbooks that exist.');
         O.AppendLine('');

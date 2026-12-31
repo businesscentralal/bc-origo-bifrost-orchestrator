@@ -242,6 +242,16 @@ codeunit 10035506 "Playbook Event Mgt ori"
         exit(RequestFromEnvelope(Line, BuildEnvelope(Line, MainRecord, Values)));
     end;
 
+    /// <summary>A translated text about the sample of a preview. Empty when the request says it all.</summary>
+    internal procedure SampleNote(Line: Record "Playbook Event ori"; MainRecord: RecordRef): Text
+    var
+        DocSent: Codeunit "Playbook Doc Sent ori";
+    begin
+        if Line."Event Type" <> Line."Event Type"::"Document Sent ori" then
+            exit('');
+        exit(DocSent.SampleNote(MainRecord));
+    end;
+
     /// <summary>The complete request, also for a line that sends only its parameters.</summary>
     internal procedure BuildEnvelope(Line: Record "Playbook Event ori"; MainRecord: RecordRef; Values: JsonObject) Request: JsonObject
     var
