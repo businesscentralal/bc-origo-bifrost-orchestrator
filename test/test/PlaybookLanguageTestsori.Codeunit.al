@@ -479,8 +479,9 @@ codeunit 96407 "Playbook Language Tests ori"
         Sources.Add('X543 unknown');
         SavedLanguage := GlobalLanguage();
         Build('', '', false, Id);
-        LanguageId := SavedLanguage;
-        foreach Source in Sources do begin
+        foreach LanguageId in Languages548() do begin
+            GlobalLanguage(LanguageId);
+            foreach Source in Sources do begin
                 Instance.Get(Id);
                 Instance."Answer Source" := CopyStr(Source, 1, MaxStrLen(Instance."Answer Source"));
                 Instance."Answered At" := CurrentDateTime();
@@ -496,6 +497,7 @@ codeunit 96407 "Playbook Language Tests ori"
                 Card.Close();
                 Instance.Get(Id);
                 Assert.AreEqual(Source, Instance."Answer Source", 'Reading the card never changes stored audit text.');
+            end;
         end;
         GlobalLanguage(SavedLanguage);
         Lib.Cleanup(CodeTok);
