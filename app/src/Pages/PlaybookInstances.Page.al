@@ -22,46 +22,6 @@ page 10035550 "Playbook Instances ori"
     {
         area(Content)
         {
-            group(PreparedRun)
-            {
-                Caption = 'Confirmation', Comment = 'is-IS=Staðfesting';
-                field(WaitingCount; WaitingCount)
-                {
-                    ApplicationArea = All;
-                    Caption = 'Waiting Runs', Comment = 'is-IS=Keyrslur sem bíða';
-                    ToolTip = 'Shows the number of runs waiting for confirmation in this playbook view.', Comment = 'is-IS=Sýnir fjölda keyrslna sem bíða staðfestingar í þessari keðjusýn.';
-                }
-                field(ConfirmationTitle; ConfirmationTitle)
-                {
-                    ApplicationArea = All;
-                    Caption = 'Title', Comment = 'is-IS=Titill';
-                    ToolTip = 'Shows the prepared confirmation title.', Comment = 'is-IS=Sýnir titil staðfestingar.';
-                }
-                field(ConfirmationText; ConfirmationText)
-                {
-                    ApplicationArea = All;
-                    Caption = 'Text', Comment = 'is-IS=Texti';
-                    ToolTip = 'Shows the explanation prepared by the playbook.', Comment = 'is-IS=Sýnir skýringu sem keðjan undirbjó.';
-                    MultiLine = true;
-                }
-                field(ConfirmationExpiry; ConfirmationExpiry)
-                {
-                    ApplicationArea = All;
-                    Caption = 'Expires At', Comment = 'is-IS=Rennur út';
-                    ToolTip = 'Shows when the answer expires.', Comment = 'is-IS=Sýnir hvenær svarfrestur rennur út.';
-                }
-                field(ConfirmationWorkspace; ConfirmationWorkspace)
-                {
-                    ApplicationArea = All;
-                    Caption = 'Workspace', Comment = 'is-IS=Vinnusvæði';
-                    ToolTip = 'Shows the masked workspace to the user who started the run and to users who may confirm it.', Comment = 'is-IS=Sýnir hulið vinnusvæði þeim sem ræsti keyrsluna og notendum sem mega staðfesta hana.';
-                    MultiLine = true;
-                }
-                part(ConfirmationFiles; "Playbook Confirm Files ori")
-                {
-                    ApplicationArea = All;
-                }
-            }
             repeater(Instances)
             {
                 field("Playbook Code"; Rec."Playbook Code")
@@ -110,6 +70,19 @@ page 10035550 "Playbook Instances ori"
                     ApplicationArea = All;
                     ToolTip = 'Specifies the error message if the playbook failed.', Comment = 'is-IS=Tilgreinir villuboð ef keðjan mistókst.';
                 }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(ConfirmationDetails; "Playbook Confirm Details ori")
+            {
+                ApplicationArea = All;
+                Visible = ConfirmationShown;
+            }
+            part(ConfirmationFiles; "Playbook Confirm Files ori")
+            {
+                ApplicationArea = All;
+                Visible = ConfirmationShown;
             }
         }
     }
@@ -218,28 +191,27 @@ page 10035550 "Playbook Instances ori"
 
 
     var
-        WaitingCount: Integer;
-        ConfirmationTitle: Text;
-        ConfirmationText: Text;
-        ConfirmationWorkspace: Text;
-        ConfirmationExpiry: DateTime;
         PreparedAt: DateTime;
+        ConfirmationShown: Boolean;
         StatusStyle: Text;
         CanStopRun: Boolean;
         StopQst: Label 'Stop this waiting run? No more steps are run, and the run cannot be continued.', Comment = 'is-IS=Stöðva þessa keyrslu sem bíður? Engin fleiri skref eru keyrð og ekki er hægt að halda henni áfram.';
         CloseAbandonedQst: Label 'Mark every run in this list that has been Running for more than 24 hours as Failed? Nothing is deleted.', Comment = 'is-IS=Merkja allar keyrslur á þessum lista sem hafa verið í gangi í meira en 24 klukkustundir sem mistókst? Engu er eytt.';
         ClosedMsg: Label '%1 abandoned run(s) closed as Failed.', Comment = '%1 = number of runs, is-IS=%1 yfirgefnum keyrslum var lokað sem mistókst.';
 
-    trigger OnAfterGetCurrRecord()
-    var
-        WaitingInstance: Record "Playbook Instance ori";
-        Confirmation: Codeunit "Playbook Confirmation ori";
+    trigger OnFindRecord(Which: Text): Boolean
     begin
-        WaitingInstance.CopyFilters(Rec);
-        WaitingInstance.SetRange(Status, WaitingInstance.Status::"Waiting for Confirmation");
-        WaitingCount := WaitingInstance.Count();
-        Confirmation.GetPageDetails(Rec.ID, ConfirmationTitle, ConfirmationText, ConfirmationExpiry, ConfirmationWorkspace, PreparedAt);
-        CurrPage.ConfirmationFiles.Page.SetRun(Rec.ID);
+        if Rec.Find(Which) then
+            exit(true);
+        // An empty list has no current record, so OnAfterGetCurrRecord does not hide the parts of the run selected before.
+        if Rec.IsEmpty() then
+            ConfirmationShown := false;
+        exit(false);
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        ShowConfirmation();
         CanStopRun := (Rec."Attempt No." > 0) and (Rec.Status in [Rec.Status::Waiting, Rec.Status::Running]);
     end;
 
@@ -255,5 +227,20 @@ page 10035550 "Playbook Instances ori"
             else
                 StatusStyle := 'Standard';
         end;
+    end;
+
+    /// <summary>Reads the confirmation once for the parts and for the answer, so that Confirm and Reject answer the version shown.</summary>
+    local procedure ShowConfirmation()
+    var
+        Confirmation: Codeunit "Playbook Confirmation ori";
+        Title: Text;
+        Body: Text;
+        WorkspaceText: Text;
+        Expiry: DateTime;
+    begin
+        ConfirmationShown := Rec.Status = Rec.Status::"Waiting for Confirmation";
+        Confirmation.GetPageDetails(Rec.ID, Title, Body, Expiry, WorkspaceText, PreparedAt);
+        CurrPage.ConfirmationDetails.Page.SetDetails(Title, Body, Expiry);
+        CurrPage.ConfirmationFiles.Page.SetRun(Rec.ID);
     end;
 }

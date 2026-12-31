@@ -21,5 +21,6 @@ permissionset 10035105 "BIFROST ConfInt ori"
                   codeunit "Playbook Resume Msg ori" = X,
                   page "Playbook Answer ori" = X,
                   page "Playbook Answer Choices ori" = X,
+                  page "Playbook Confirm Details ori" = X,
                   page "Playbook Confirm Files ori" = X;
 }

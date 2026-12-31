@@ -1,3 +1,9 @@
+## Unreleased — #600 (Playbook Execution Log: the list first, the confirmation in FactBoxes)
+- The page **Playbook Execution Log** now shows only the list. The title, the text and the expiry of the confirmation, and the prepared files, are in two FactBoxes. They are shown only when the selected run waits for confirmation, and they follow the selected line.
+- **Workspace** and **Waiting Runs** are no longer on this page. The run card shows the workspace, and the view **Waiting for Confirmation** lists the waiting runs.
+- Confirm, Reject and the other actions, the columns, the views and the permissions are unchanged. The help of the playbook message types says where the details and the workspace are shown.
+- New page 10035111 `Playbook Confirm Details ori`. Tests `AC600_*` in 96407.
+
 ## Unreleased — #594 (refusal of a data.code with the wrong JSON type)
 - `Orchestrator.EventSetup.Get`, `Orchestrator.EventSetup.Set` and `Orchestrator.Event.Preview` now answer `InvalidParameterFormat` when `data.code` is an object or a list. Before, they answered `MissingParameter` although a code was sent. A code that is null or empty, or left out in Set and Preview, still answers `MissingParameter`.
 - The help of the three types lists every refusal of `data.code`. No new objects, labels or translations. Tests `Scenario594_*` in 96414.

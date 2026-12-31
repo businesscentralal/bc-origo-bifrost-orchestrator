@@ -333,7 +333,8 @@ Finance wants the nightly *Aged Accounts Receivable* report generated every work
 | 10035546 | `Credentials List ori` | List page for Client Credentials records, with a Secrets status column. |
 | 10035548 | `Playbook Card ori` | Card page for a playbook: header fields, steps and schedule. |
 | 10035549 | `Playbook Instance Card ori` | Card page for a single playbook execution instance, with step log detail. |
-| 10035550 | `Playbook Instances ori` | List page for playbook execution instances (the execution log). |
+| 10035550 | `Playbook Instances ori` | List page for playbook execution instances (the execution log). FactBoxes show the confirmation and the prepared files of a selected run that waits for confirmation. |
+| 10035111 | `Playbook Confirm Details ori` | FactBox with the title, the text and the expiry of the confirmation the selected run waits for. |
 | 10035551 | `Playbooks ori` | List page for playbook definitions. |
 | 10035552 | `Playbook Step Logs Sub. ori` | Subpage showing step-level execution log within an instance. |
 | 10035553 | `Playbook Steps Subpage ori` | Subpage for inline editing of playbook step definitions. |
@@ -658,7 +659,7 @@ the module directory, and every message type answers its contract chapters throu
 | `credentials-card` | `Credentials Card ori` |
 | `playbooks` | `Playbooks ori` |
 | `playbook-card` | `Playbook Card ori` |
-| `playbook-instances` | `Playbook Instances ori` |
+| `playbook-instances` | `Playbook Instances ori`, `Playbook Confirm Details ori` |
 | `playbook-instance-card` | `Playbook Instance Card ori` |
 | `schedule-playbook` | `Schedule Playbook ori` |
 | `report-preset-card` | `Report Preset Card ori` |
