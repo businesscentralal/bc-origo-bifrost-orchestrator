@@ -118,6 +118,7 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
 
     procedure GetErrors(var Errors: JsonArray): Boolean
     var
+        CopyCommon: Codeunit "Copy Msg Common ori";
         Parts: Codeunit "Orch B1 Contract Parts ori";
         PreconditionFailedLbl: Label 'NoFieldRules / Policy / ClassificationDowngrade / OpenTransaction: the request was refused and nothing was written.', Comment = 'is-IS=NoFieldRules / Policy / ClassificationDowngrade / OpenTransaction: beiðninni var hafnað og ekkert var skrifað.';
         PreconditionFailedCauseLbl: Label 'The mapping has no field rules, a protected or permission-denied table, a rule that copies a sensitive field into an open field (ClassificationDowngrade), or the call is inside an open transaction (Omit Commit), at any level.', Comment = 'is-IS=Vörpunin hefur engar reitareglur, varða töflu eða töflu sem heimildir hafna, reglu sem afritar viðkvæman reit í opinn reit (ClassificationDowngrade), eða kallið er innan opinnar færslu (Omit Commit), á hvaða stigi sem er.';
@@ -140,6 +141,7 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, OnErrorErrorLbl, OnErrorCauseLbl, OnErrorFixLbl);
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, AtomicLimitErrorLbl, AtomicLimitCauseLbl, AtomicLimitFixLbl);
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::Retryable, 'RecordLocked: another session holds a lock on the same records. Nothing was written.', 'A deadlock or a lock timeout stopped the preview, for example while another session saves a mapping or runs a copy.', 'Send the same call again after a moment.');
+        CopyCommon.AddLookupErrors(Errors);
         exit(true);
     end;
 

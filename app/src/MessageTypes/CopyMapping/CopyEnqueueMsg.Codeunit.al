@@ -86,6 +86,7 @@ codeunit 10035486 "Copy Enqueue Msg ori" implements "Msg Interface ori", "Msg Di
 
     procedure GetErrors(var Errors: JsonArray): Boolean
     var
+        CopyCommon: Codeunit "Copy Msg Common ori";
         Parts: Codeunit "Orch B1 Contract Parts ori";
         PreconditionFailedLbl: Label 'Blocked / VersionChanged / OpenTransaction / NoFieldRules / Policy / ClassificationDowngrade: nothing was enqueued.', Comment = 'is-IS=Blocked / VersionChanged / OpenTransaction / NoFieldRules / Policy / ClassificationDowngrade: ekkert var sett í verkröð.';
         PreconditionFailedCauseLbl: Label 'The mapping is Blocked, changed after Preview, has no rules, is refused by permissions or protection, copies a sensitive field into an open field, or the call is inside an open transaction (Omit Commit).', Comment = 'is-IS=Vörpunin er lokuð, breyttist eftir Preview, hefur engar reglur, heimildir eða vernd hafna henni, hún afritar viðkvæman reit í opinn reit, eða kallið er innan opinnar færslu (Omit Commit).';
@@ -102,6 +103,8 @@ codeunit 10035486 "Copy Enqueue Msg ori" implements "Msg Interface ori", "Msg Di
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, AtomicErrorLbl, AtomicCauseLbl, AtomicFixLbl);
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, AtomicLimitErrorLbl, AtomicLimitCauseLbl, AtomicLimitFixLbl);
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::Retryable, 'RecordLocked: another session holds a lock on the same records. Nothing was written.', 'A deadlock or a lock timeout stopped the start checks, for example while another session saves a mapping or runs a copy. No job was created.', 'Send the same call again after a moment.');
+        CopyCommon.AddLookupErrors(Errors);
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::MissingParameter, 'expectedCount or version is missing.', 'The confirmation from Preview is incomplete.', 'Preview the mapping and send its expectedCount and version.');
         exit(true);
     end;
 

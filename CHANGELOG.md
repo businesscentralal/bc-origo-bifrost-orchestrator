@@ -1,3 +1,11 @@
+## Unreleased — #594 (refusal of a data.code with the wrong JSON type)
+- `Orchestrator.EventSetup.Get`, `Orchestrator.EventSetup.Set` and `Orchestrator.Event.Preview` now answer `InvalidParameterFormat` when `data.code` is an object or a list. Before, they answered `MissingParameter` although a code was sent. A code that is null or empty, or left out in Set and Preview, still answers `MissingParameter`.
+- The help of the three types lists every refusal of `data.code`. No new objects, labels or translations. Tests `Scenario594_*` in 96414.
+
+## Unreleased — #506 (copy mapping lookup by `code` or `id`)
+- `Orchestrator.CopyMapping.Preview`, `.Run`, `.Enqueue` and `Orchestrator.CopyRun.Get`: an `id` that is not a GUID is now refused with `InvalidParameter` and parameter `id`, not as a missing `code`. The `MissingParameter` text says that `code` or `id` can be sent. A GUID that matches no mapping of yours is `RecordNotFound` with parameter `id`.
+- The help of the four types lists `MissingParameter` and the `id` refusal. No new objects or parameters. Tests `AC506_*` in 96424.
+
 ## Unreleased — #603 (document sending profile guidance)
 - The last Document Sent guide step now says to choose the sending profile on the customer or vendor and leave the send dialog options as they are, in English and Icelandic.
 - The refusal for a profile without an enabled event line says to send with the profile unchanged. Updated the event guide documentation and Icelandic translations. No behaviour changes or new object IDs.

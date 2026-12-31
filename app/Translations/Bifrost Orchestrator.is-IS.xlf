@@ -4263,6 +4263,24 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Keyrðu Orchestrator.CopyMapping.Preview með level schema til að sjá samantektarvillur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType GenericNextTok</note>
         </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 1175270037" size-unit="char" translate="yes" xml:space="preserve">
+          <source>a GUID</source>
+          <target>GUID</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=GUID</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType IdExpectedTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 105438614" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send the ID of your copy mapping as a GUID in data.id, or its code in data.code.</source>
+          <target>Sendu auðkenni afritunarvörpunarinnar sem GUID í data.id eða kóða hennar í data.code.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu auðkenni afritunarvörpunarinnar sem GUID í data.id eða kóða hennar í data.code.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType IdNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 3966484566" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Parameter "id" is not a GUID.</source>
+          <target>Færibreytan "id" er ekki GUID.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færibreytan "id" er ekki GUID.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType IdNotGuidErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 790225063 - NamedType 624336955" size-unit="char" translate="yes" xml:space="preserve">
           <source>Data Exchange issues report the exact count of failing lines and sampleLines: the first 20 distinct stored Line No. values in ascending order. sourceColumn contains columnNo and the definition name when the column is known. Only the first failing rule of a line is reported. For flat files, Line No. = file line minus the definition's header lines; for query results it is the stored 1-based row position. No cell values are returned. Table-source issues remain aggregate only.</source>
           <target>Villur í gagnaskiptum sýna nákvæman fjölda lína sem brugðust og sampleLines: fyrstu 20 ólíku vistuðu línunúmerin í hækkandi röð. sourceColumn inniheldur columnNo og heiti dálks úr skilgreiningu þegar dálkurinn er þekktur. Aðeins fyrsta regla sem bregst í hverri línu er sýnd. Í flötum skrám er línunúmer jafnt skráarlínu að frádregnum hauslínum skilgreiningar; í fyrirspurnaniðurstöðum er það vistuð raðstaða frá einum. Engin reitagildi eru birt. Villur úr töfluuppruna eru áfram aðeins samantekt.</target>
@@ -4288,16 +4306,22 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType LockedResumeNextTok</note>
         </trans-unit>
         <trans-unit id="Codeunit 790225063 - NamedType 3897527576" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Parameter "code" is required.</source>
-          <target>Færibreytan "code" er nauðsynleg.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Færibreytan "code" er nauðsynleg.</note>
+          <source>Parameter "code" or "id" is required.</source>
+          <target>Færibreytan "code" eða "id" er nauðsynleg.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færibreytan "code" eða "id" er nauðsynleg.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType MissingCodeErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 790225063 - NamedType 2012489466" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Send the code of the copy mapping in data.code.</source>
-          <target>Sendu kóða afritunarvörpunarinnar í data.code.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sendu kóða afritunarvörpunarinnar í data.code.</note>
+          <source>Send the code of the copy mapping in data.code, or its ID in data.id.</source>
+          <target>Sendu kóða afritunarvörpunarinnar í data.code eða auðkenni hennar í data.id.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu kóða afritunarvörpunarinnar í data.code eða auðkenni hennar í data.id.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType MissingCodeNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 3553336759" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send data.code or data.id of the copy mapping, or data.runId or data.jobQueueEntryId of a run.</source>
+          <target>Sendu data.code eða data.id afritunarvörpunarinnar, eða data.runId eða data.jobQueueEntryId keyrslu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu data.code eða data.id afritunarvörpunarinnar, eða data.runId eða data.jobQueueEntryId keyrslu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType MissingRunKeyNextTok</note>
         </trans-unit>
         <trans-unit id="Codeunit 790225063 - NamedType 344062660" size-unit="char" translate="yes" xml:space="preserve">
           <source>Narrow the source filter.</source>
@@ -4346,6 +4370,12 @@
           <target>Þessi beiðni þarf eigin færslu. Kallaðu á hana utan afturkallanlegrar keðju (Omit Commit slökkt).</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Þessi beiðni þarf eigin færslu. Kallaðu á hana utan afturkallanlegrar keðju (Omit Commit slökkt).</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType OpenTxNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 2021731983" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the ID of one of your own copy mappings</source>
+          <target>auðkenni einnar af þínum eigin afritunarvörpunum</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=auðkenni einnar af þínum eigin afritunarvörpunum</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType OwnIdExpectedTok</note>
         </trans-unit>
         <trans-unit id="Codeunit 790225063 - NamedType 285620702" size-unit="char" translate="yes" xml:space="preserve">
           <source>RecordLocked: another session holds a lock on the same records. Nothing was written.</source>
