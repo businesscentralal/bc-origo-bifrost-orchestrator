@@ -82,6 +82,7 @@ codeunit 10035119 "Playbook GetRun Msg ori" implements "Msg Interface ori", "Msg
     begin
         Parts.Example(Examples, 'Inspect a prepared run', '{"type":"Orchestrator.Playbook.GetRun","data":{"instanceId":"<guid>","include":["files"]}}', '{"status":"Success","playbookStatus":"Waiting for Confirmation","files":[]}');
         Parts.Example(Examples, 'Read the stored log of one step of your own run', '{"type":"Orchestrator.Playbook.GetRun","data":{"instanceId":"<guid>","include":["stepLog"],"stepNo":10,"take":10}}', '{"status":"Success","playbookStatus":"Failed","stepLog":{"stepNo":10,"total":1,"returned":1,"entries":[]}}');
+        Parts.Example(Examples, 'Read the first lines that may be changed', '{"type":"Orchestrator.Playbook.GetRun","data":{"instanceId":"<guid>","include":["editable"],"take":1}}', '{"status":"Success","playbookStatus":"Waiting for Confirmation","editable":{"version":2,"lineKey":"lineNo","properties":["accountNo","description"],"total":3,"skip":0,"take":1,"returned":1,"lines":[{"lineNo":10000,"accountNo":"8110","description":"Paper","amount":120}],"changes":[{"line":10000,"property":"accountNo","original":"8100","current":"8110","changedBy":"ANNA","changedAt":"2026-12-31T10:00:00Z"}]}}');
         exit(true);
     end;
 
@@ -114,11 +115,11 @@ codeunit 10035119 "Playbook GetRun Msg ori" implements "Msg Interface ori", "Msg
         Contract: Codeunit "Msg Contract Mgt ori";
     begin
         Parameters.Add(Contract.Parameter('instanceId', 'string', true, 'Run GUID.'));
-        Parameters.Add(Contract.Parameter('include', 'array', false, 'workspace, files and/or stepLog. Default workspace and files. Files are metadata only unless stagingId is supplied. stepLog needs stepNo.'));
+        Parameters.Add(Contract.Parameter('include', 'array', false, 'workspace, files, editable and/or stepLog. Default workspace, files and editable. Files are metadata only unless stagingId is supplied. stepLog needs stepNo.'));
         Parameters.Add(Contract.Parameter('stagingId', 'string', false, 'Read rows of this file without consuming it. Not with include stepLog.'));
         Parameters.Add(Contract.Parameter('stepNo', 'integer', false, 'Step whose stored log to read. Required with include stepLog, refused without it.'));
-        Parameters.Add(Contract.Parameter('skip', 'integer', false, 'Rows (or step log entries) to skip, from zero. Default 0.'));
-        Parameters.Add(Contract.Parameter('take', 'integer', false, 'Rows (or step log entries) to return, from 0 to 1000. Default 100.'));
+        Parameters.Add(Contract.Parameter('skip', 'integer', false, 'Editable lines (or rows of the file with stagingId, or step log entries) to skip, from zero. Default 0.'));
+        Parameters.Add(Contract.Parameter('take', 'integer', false, 'Editable lines (or rows of the file with stagingId, or step log entries) to return, from 0 to 1000. Default 100.'));
         exit(true);
     end;
 
@@ -134,6 +135,7 @@ codeunit 10035119 "Playbook GetRun Msg ori" implements "Msg Interface ori", "Msg
         Parts.AddResponseField(Fields, 'stepsFailed', 'integer', 'Failed steps.');
         Parts.AddResponseField(Fields, 'itemsProcessed', 'integer', 'Total iterations.');
         Parts.AddResponseField(Fields, 'question', 'object', 'What the user must choose or type before the run is confirmed: name, label, choices (list of texts), allowOther (a value outside choices is accepted), required and pattern (a value outside choices must match it in full; empty means no check). Only while the run waits, and left out when the step asks nothing. Send the answer with Orchestrator.Playbook.Resume.');
+        Parts.AddResponseField(Fields, 'editable', 'object', 'The lines that may be changed before the run is confirmed: version, lineKey (the property that identifies a line), properties (those that may change), total (all lines), skip, take, returned, lines (the whole current objects, masked like the workspace) and changes. Changes covers the returned lines only: one entry per property that now differs from the original, with line, property, original, current, changedBy, changedAt and, when it was changed more than once, changeCount; the step log has every change. Only while the run waits, and left out when the step has no editable list. With stagingId or include stepLog, skip and take page those, and editable has no lines or changes. Change the lines with Orchestrator.Playbook.UpdateRun.');
         Parts.AddResponseField(Fields, 'workspace', 'object', 'Secret-masked workspace during confirmation; omitted above 1 MB with workspaceSize and nextStep.');
         Parts.AddResponseField(Fields, 'files', 'array', 'Original stagingId, name, contentType, size and row count, in preparation order. Row count includes a JSON array or an object with a root rows array.');
         Parts.AddResponseField(Fields, 'rows', 'array', 'Unmasked rows as stored, only for the starter and requested stagingId. total, skip, take and returned accompany the page. A JSON array or a JSON object with a root rows array is a list of rows. Other files return metadata only.');
@@ -173,6 +175,7 @@ codeunit 10035119 "Playbook GetRun Msg ori" implements "Msg Interface ori", "Msg
     begin
         Parts.Related(Related, 'Orchestrator.Playbook.Run', 'Start a playbook.');
         Parts.Related(Related, 'Orchestrator.Playbook.Resume', 'Inspect and answer a waiting run.');
+        Parts.Related(Related, 'Orchestrator.Playbook.UpdateRun', 'Change the lines in editable before the run is confirmed.');
         exit(true);
     end;
 

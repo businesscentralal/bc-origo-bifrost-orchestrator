@@ -207,4 +207,9 @@ enumextension 10035536 "MsgType.EnumExt ori" extends "Message Type ori"
         Caption = 'Orchestrator.Playbook.Resume', Locked = true;
         Implementation = "Msg Interface ori" = "Playbook Resume Msg ori", "Msg Discovery ori" = "Playbook Resume Msg ori", "Msg Contract ori" = "Playbook Resume Msg ori";
     }
+    value(10035133; "Orchestrator.Playbook.UpdateRun")
+    {
+        Caption = 'Orchestrator.Playbook.UpdateRun', Locked = true;
+        Implementation = "Msg Interface ori" = "Playbook UpdateRun Msg ori", "Msg Discovery ori" = "Playbook UpdateRun Msg ori", "Msg Contract ori" = "Playbook UpdateRun Msg ori";
+    }
 }
