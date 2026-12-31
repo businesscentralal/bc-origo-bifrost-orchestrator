@@ -4687,6 +4687,205 @@ codeunit 96407 "Playbook Language Tests ori"
         exit(SessionInformation.SqlRowsRead() - StartRows);
     end;
 
+    // ---- #628: prepared-line help and permission terminology ----
+
+    var
+        C628CodeTok: Label 'X628', Locked = true;
+        C628LinesTok: Label '[{"lineNo":10000,"accountNo":"8110","dimensionCode":"SALES","description":"Paper","amount":120},{"lineNo":20000,"accountNo":"8120","dimensionCode":"SALES","description":"Ink","amount":80},{"lineNo":30000,"accountNo":"8130","dimensionCode":"PROD","description":"Folders","amount":50}]', Locked = true;
+
+    /// <summary>AC1: a protected amount is absent from Prepared Lines and retained in Workspace.</summary>
+    [Test]
+    [HandlerFunctions('PreparedLinesDialog')]
+    procedure C628_AC1_AmountExcluded()
+    begin
+        // Story #628, AC1 | Time: no date dependency | Risk: None
+        ReviewC628Columns(false);
+    end;
+
+    /// <summary>AC1: an explicitly editable amount is a visible column.</summary>
+    [Test]
+    [HandlerFunctions('PreparedLinesDialog')]
+    procedure C628_AC1_AmountIncluded()
+    begin
+        // Story #628, AC1 | Time: no date dependency | Risk: None
+        ReviewC628Columns(true);
+    end;
+
+    /// <summary>AC2: both locales return the same accurate English confirmation help through the public type.</summary>
+    [Test]
+    procedure C628_AC2_OverviewInBothLanguages()
+    var
+        Request: JsonObject;
+        Response: JsonObject;
+        Overview: Text;
+        EnglishOverview: Text;
+        LanguageId: Integer;
+    begin
+        // Story #628, AC2 | Time: no date dependency | Risk: None
+        foreach LanguageId in GetLanguages() do begin
+            Response := CallInLanguage("Message Type ori"::"Help.Orchestrator.Get", Request, LanguageId);
+            Assert.AreEqual('Success', Response.GetText('status'), 'The overview is available.');
+            Overview := Response.GetObject('result').GetText('markdown');
+            Assert.IsTrue(Overview.Contains('shows the line key and the editable properties only'), 'Only the displayed columns are promised.');
+            Assert.IsTrue(Overview.Contains('Other properties of the line, such as the amount, are kept unchanged and can be read in **Workspace** on the run.'), 'The retained values are explained.');
+            Assert.IsTrue(Overview.Contains('Include a property that tells the reader what the line is about, such as the description, or put it in the confirmation text.'), 'The author is advised to explain each line.');
+            Assert.IsTrue(Overview.Contains('Never make a property editable only to show it.'), 'Visibility alone does not justify editing.');
+            Assert.IsFalse(Overview.Contains('The amount is shown but cannot change'), 'The false amount promise is gone.');
+            Assert.IsFalse(Overview.Contains('opens the same lines'), 'The page is not described as showing every property.');
+            Overview := CopyStr(Overview, StrPos(Overview, '## Wait for Confirmation'));
+            if LanguageId = 1033 then
+                EnglishOverview := Overview
+            else
+                Assert.AreEqual(EnglishOverview, Overview, 'Help remains English in both locales.');
+        end;
+    end;
+
+    /// <summary>AC3: restricted page callers get the exact localized refusals, and the foreign run stays unchanged.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure C628_AC3_ConfirmationRefusals()
+    var
+        Confirmation: Codeunit "Playbook Confirmation ori";
+        Lower: Codeunit "Library - Lower Permissions";
+        Changes: JsonToken;
+        Version: JsonToken;
+        Refusal: Text;
+        Before: Text;
+        Id: Guid;
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+        NewVersion: Integer;
+        ChangedLines: Integer;
+    begin
+        // Story #628, AC3 | Time: no date dependency | Risk: None
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in GetLanguages() do begin
+            GlobalLanguage(LanguageId);
+            Lower.SetOutsideO365Scope();
+            Id := BuildC628('accountNo,dimensionCode,description');
+            MakeForeign(Id);
+            Before := Snapshot(Id);
+            SetRunRole(Lower, 'BIFROST PlaybVw ori');
+            Assert.IsFalse(Confirmation.Answer(Id, 'confirm', '', false, true, Refusal), 'A viewer cannot answer another user''s run on the page.');
+            Assert.AreEqual(Pick(LanguageId,
+                'You may not answer a run that another user started. The permission set Bifrost Confirm Prepared Runs is needed to confirm it.',
+                'Þú mátt ekki svara keyrslu sem annar notandi ræsti. Heimildasamstæðuna Bifröst staðfesta tilbúnar keyrslur þarf til að staðfesta hana.'), Refusal, 'The answer refusal uses the supported term and grammar.');
+            Version.ReadFrom('1');
+            Changes.ReadFrom('[{"lineNo":10000,"accountNo":"9001"}]');
+            Confirmation.SetVersion(Version);
+            Assert.IsFalse(Confirmation.UpdateLines(Id, Changes, true, NewVersion, ChangedLines, Refusal), 'A viewer cannot change another user''s lines on the page.');
+            Assert.AreEqual(Pick(LanguageId,
+                'You may not change the lines of a run that another user started. The permission set Bifrost Confirm Prepared Runs is needed.',
+                'Þú mátt ekki breyta línum keyrslu sem annar notandi ræsti. Heimildasamstæðuna Bifröst staðfesta tilbúnar keyrslur þarf til þess.'), Refusal, 'The update refusal uses the supported term and grammar.');
+            Lower.SetOutsideO365Scope();
+            Assert.AreEqual(Before, Snapshot(Id), 'Both refusals leave the run, list and log unchanged.');
+            CleanC628();
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure ReviewC628Columns(IncludeAmount: Boolean)
+    var
+        Confirmation: Codeunit "Playbook Confirmation ori";
+        Id: Guid;
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+        PropertyNames: Text[2048];
+        Title: Text;
+        Body: Text;
+        WorkspaceText: Text;
+        Before: Text;
+        Expiry: DateTime;
+        PreparedAt: DateTime;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in GetLanguages() do begin
+            GlobalLanguage(LanguageId);
+            PropertyNames := 'accountNo,dimensionCode,description';
+            LinesMode := '628hidden';
+            if IncludeAmount then begin
+                PropertyNames += ',amount';
+                LinesMode := '628shown';
+            end;
+            Id := BuildC628(PropertyNames);
+            Before := Snapshot(Id);
+            Confirmation.GetPageDetails(Id, Title, Body, Expiry, WorkspaceText, PreparedAt);
+            Assert.IsTrue(WorkspaceText.Contains('"amount":120'), 'Workspace retains the first amount.');
+            Assert.IsTrue(WorkspaceText.Contains('"amount":80'), 'Workspace retains the second amount.');
+            Assert.IsTrue(WorkspaceText.Contains('"amount":50'), 'Workspace retains the third amount.');
+            LinesOpened := 0;
+            Confirmation.OpenLines(Id, PreparedAt);
+            Assert.AreEqual(1, LinesOpened, 'The real Prepared Lines page opened.');
+            Assert.AreEqual(Before, Snapshot(Id), 'Review without edits preserves all properties.');
+            CleanC628();
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure BuildC628(PropertyNames: Text[2048]): Guid
+    var
+        Request: JsonObject;
+    begin
+        CleanC628();
+        Lib.CreatePlaybook(C628CodeTok);
+        AddEditStep(C628CodeTok, 10, '@_initial.lines', 'lineNo', PropertyNames);
+        Commit();
+        Request.ReadFrom('{"lines":' + C628LinesTok + '}');
+        exit(StartPlaybook(C628CodeTok, Request));
+    end;
+
+    local procedure CleanC628()
+    begin
+        DeleteRuns(C628CodeTok);
+        Lib.Cleanup(C628CodeTok);
+        Commit();
+    end;
+
+    local procedure InspectC628Columns(var LinesPage: TestPage "Playbook Prepared Lines ori")
+    var
+        LineNo: Integer;
+        ExpectedAmount: Integer;
+        ExpectedDescription: Text;
+    begin
+        Assert.AreEqual('lineNo', LinesPage.LineKey.Caption(), 'The line key identifies the line.');
+        Assert.AreEqual('accountNo', LinesPage.Column1.Caption(), 'The account is shown.');
+        Assert.AreEqual('dimensionCode', LinesPage.Column2.Caption(), 'The dimension is shown.');
+        Assert.AreEqual('description', LinesPage.Column3.Caption(), 'The description explains the line.');
+        Assert.IsFalse(LinesPage.LineKey.Editable(), 'The line key stays protected.');
+        Assert.AreEqual(LinesMode = '628shown', LinesPage.Column4.Visible(), 'Amount is shown only when named in Editable Properties.');
+        Assert.IsFalse(LinesPage.Column5.Visible(), 'No other property column is shown.');
+        LinesPage.First();
+        for LineNo := 1 to 3 do begin
+            case LineNo of
+                1:
+                    begin
+                        ExpectedDescription := 'Paper';
+                        ExpectedAmount := 120;
+                    end;
+                2:
+                    begin
+                        ExpectedDescription := 'Ink';
+                        ExpectedAmount := 80;
+                    end;
+                3:
+                    begin
+                        ExpectedDescription := 'Folders';
+                        ExpectedAmount := 50;
+                    end;
+            end;
+            Assert.AreEqual(Format(LineNo * 10000, 0, 9), LinesPage.LineKey.Value(), 'All three line keys are shown.');
+            Assert.AreEqual(ExpectedDescription, LinesPage.Column3.Value(), 'Each description identifies its line.');
+            if LinesMode = '628shown' then begin
+                Assert.AreEqual('amount', LinesPage.Column4.Caption(), 'Amount is the fourth editable property.');
+                Assert.IsTrue(LinesPage.Column4.Editable(), 'An included amount is editable.');
+                LinesPage.Column4.AssertEquals(ExpectedAmount);
+            end;
+            if LineNo < 3 then
+                Assert.IsTrue(LinesPage.Next(), 'The next fixture line is present.');
+        end;
+        Assert.IsFalse(LinesPage.Next(), 'There are exactly three lines.');
+    end;
+
     // ---- #560: editable lines ----
 
     var
@@ -5489,6 +5688,8 @@ codeunit 96407 "Playbook Language Tests ori"
     begin
         LinesOpened += 1;
         case LinesMode of
+            '628hidden', '628shown':
+                InspectC628Columns(LinesPage);
             'edit', 'cancel':
                 EditThreeLines(LinesPage);
             'review':
