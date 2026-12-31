@@ -5573,7 +5573,8 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     begin
         // [SCENARIO #594] An object or a list in data.code is a format error, null and blank are missing, and no line changes.
         Initialize438();
-        Assert.AreEqual('Success', Send438("Message Type ori"::"Orchestrator.EventSetup.Set", ShipmentLine438('E594', 'C594')).GetText('status'), 'own line');
+        Assert.AreEqual('Success', Send438("Message Type ori"::"Orchestrator.EventSetup.Set",
+            '{"code":"E594","event":"Webhook Received","playbookCode":"EVT438","settings":{"source":"shop594","type":"order594"},"parameters":[{"name":"orderId","type":"FromEvent","value":"@data.body.id"}]}').GetText('status'), 'own line');
         Before := Stored594();
         Lines := Line.Count();
         Params := Param.Count();
@@ -5655,10 +5656,21 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     local procedure Stored594(): Text
     var
         Response: JsonObject;
+        StoredLine: JsonObject;
+        Parameter: JsonToken;
         Result: Text;
     begin
         Response := Send438("Message Type ori"::"Orchestrator.EventSetup.Get", '');
         Assert.AreEqual('Success', Response.GetText('status'), 'list');
+        StoredLine := FirstLine438(Response);
+        Assert.AreEqual('E594', StoredLine.GetText('code'), 'The list has the own line');
+        Assert.AreEqual('shop594', StoredLine.GetObject('settings').GetText('source'), 'The stored source filter is populated and unchanged');
+        Assert.AreEqual('order594', StoredLine.GetObject('settings').GetText('type'), 'The stored type filter is populated and unchanged');
+        Assert.AreEqual(1, StoredLine.GetArray('parameters').Count(), 'The line has its own parameter');
+        StoredLine.GetArray('parameters').Get(0, Parameter);
+        Assert.AreEqual('orderId', Parameter.AsObject().GetText('name'), 'The parameter name is unchanged');
+        Assert.AreEqual('FromEvent', Parameter.AsObject().GetText('type'), 'The parameter type is unchanged');
+        Assert.AreEqual('@data.body.id', Parameter.AsObject().GetText('value'), 'The parameter value is unchanged');
         Response.WriteTo(Result);
         Assert.IsTrue(Result.Contains('"E594"'), 'The list has the line');
         exit(Result);
