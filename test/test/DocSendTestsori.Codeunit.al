@@ -24,6 +24,8 @@ codeunit 96472 "Doc Send Tests ori"
         DispatchHelper: Codeunit "Orch Dispatch Helper ori";
         Mock: Codeunit "Doc Send Mock ori";
         NoChannelProfileTok: Label 'BIF580NONE', Locked = true;
+        CheckBeforeResendTok: Label 'If a call gives no answer, check before sending again. Read No. Printed on the document and compare it with the value from before the call. On a sales quote, also read Quote Sent to Customer. With an e-mail profile, also look in Sent Emails, the Email Outbox and Job Queue Entries. No. Printed is a sign, not proof: it also rises when the document is made as a PDF or printed by hand, and a replacement report may not count the print.', Locked = true;
+        HelpContextTok: Label '%1, language %2', Locked = true;
 
     /// <summary>Each send type names its own PDF type. It does not name another document's PDF type.</summary>
     [Test]
@@ -216,6 +218,46 @@ codeunit 96472 "Doc Send Tests ori"
             Assert.IsTrue(Notes.Contains('A profile with no channel turned on'), 'notes name the refusal: ' + Format(MessageType));
             Assert.AreEqual(MessageType = "Message Type ori"::"Sales.Quote.Send", Notes.Contains('sets Quote Sent to Customer'), 'Quote Sent to Customer note: ' + Format(MessageType));
         end;
+    end;
+
+    /// <summary>The notes tell a caller without an answer what to check before sending again, in both languages.</summary>
+    [Test]
+    procedure SendHelp_TellsToCheckBeforeSendingAgain()
+    var
+        MessageTypes: List of [Enum "Message Type ori"];
+        MessageType: Enum "Message Type ori";
+        PreviousLanguage: Integer;
+    begin
+        // [SCENARIO #614 AC1-AC3] Sending again stays intended: idempotent is false and the help says how to check first.
+        MessageTypes.Add("Message Type ori"::"Purchase.Order.Send");
+        MessageTypes.Add("Message Type ori"::"Sales.Quote.Send");
+        MessageTypes.Add("Message Type ori"::"Sales.OrderConfirmation.Send");
+        PreviousLanguage := GlobalLanguage();
+        foreach MessageType in MessageTypes do begin
+            GlobalLanguage(1033);
+            AssertCheckBeforeResendHelp(MessageType);
+            GlobalLanguage(1039);
+            AssertCheckBeforeResendHelp(MessageType);
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure AssertCheckBeforeResendHelp(MessageType: Enum "Message Type ori")
+    var
+        ContractInterface: Interface "Msg Contract ori";
+        Effect: JsonObject;
+        Context: Text;
+        Notes: Text;
+    begin
+        Context := StrSubstNo(HelpContextTok, MessageType, GlobalLanguage());
+        ContractInterface := MessageType;
+        ContractInterface.GetNotes(Notes);
+        Assert.IsTrue(Notes.Contains(CheckBeforeResendTok), 'notes say what to check before sending again: ' + Context);
+        // The sentence is translated in 1039, so its English text is checked in 1033 only.
+        if GlobalLanguage() = 1033 then
+            Assert.IsTrue(Notes.Contains('A retry sends again.'), 'notes say that a retry sends again: ' + Context);
+        ContractInterface.GetEffect(Effect);
+        Assert.IsFalse(Effect.GetBoolean('idempotent'), 'idempotent stays false: ' + Context);
     end;
 
     local procedure CreateNoChannelProfile()
