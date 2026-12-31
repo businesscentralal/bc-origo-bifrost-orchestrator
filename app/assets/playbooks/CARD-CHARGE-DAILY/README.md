@@ -92,7 +92,7 @@ Conditions compare numbers and text, not dates. That is why step 110 turns the t
 
 A release does not collect any money. The invoice stays open with the new payment method, and it leaves the batch. Release is done line by line: CARD-CHARGE-RELEASE reads the line again right before, and one failed release does not undo the others.
 
-**A customer with several invoices in a batch** is charged once for all of them, and releasing one line releases all of them. The next line of that customer then finds nothing to release: CARD-CHARGE-RELEASE skips its release step and ends Completed.
+**A customer with several invoices in a batch** is charged once for all of them, and releasing one line releases all of them. The next line of that customer then finds nothing to release: CARD-CHARGE-RELEASE skips step 20, never reaches the release at step 30, and ends Completed.
 
 ## When something is wrong
 
@@ -145,7 +145,7 @@ Keðjan heldur áfram með kortabunka sem hafa verið ræstir. Hún skuldfærir 
 - **Óþekkt niðurstaða (Unknown):** **aldrei skuldfært aftur** og aldrei losað. Tilkynnt í skrefi 140. Fáðu staðfest hjá kortaþjónustunni hvort greiðslan var tekin.
 - **Bunki sem enginn hefur ræst:** tilkynntur í skrefi 150, aldrei ræstur.
 
-Losun innheimtir ekkert. Reikningurinn er áfram opinn með nýja greiðsluhættinum og fer úr bunkanum. Viðskiptamaður með nokkra reikninga í bunka er skuldfærður einu sinni fyrir þá alla og losun einnar línu losar þá alla. Næsta lína hans finnur þá ekkert til að losa: CARD-CHARGE-RELEASE sleppir losunarskrefinu og endar sem Completed.
+Losun innheimtir ekkert. Reikningurinn er áfram opinn með nýja greiðsluhættinum og fer úr bunkanum. Viðskiptamaður með nokkra reikninga í bunka er skuldfærður einu sinni fyrir þá alla og losun einnar línu losar þá alla. Næsta lína hans finnur þá ekkert til að losa: CARD-CHARGE-RELEASE sleppir skrefi 20, keyrir ekki losun í skrefi 30 og endar sem Completed.
 
 **Þegar eitthvað er að**
 

@@ -370,29 +370,47 @@ codeunit 96438 "Playbook Example Library ori"
         CardFolder := 'CARD-CHARGE-RELEASE';
         Lib.CreatePlaybook(PlaybookCode);
         CardStep(PlaybookCode, 10, "Message Type ori"::"Test.CardCharge.List", 0, '', 'total,lines');
-        CardStep(PlaybookCode, 20, "Message Type ori"::"Test.CardCharge.Cancel", 0, '', '');
+        CardStep(PlaybookCode, 20, "Message Type ori"::"Test.CardCharge.List", 0, '', 'total,lines');
+        CardStep(PlaybookCode, 30, "Message Type ori"::"Test.CardCharge.Cancel", 0, '', '');
         // Story #401, AC4: reread and release share one per-invoice transaction, in step-number order.
-        CardEdges(PlaybookCode, 10, 0, 0);
+        CardEdges(PlaybookCode, 10, 20, 0);
         CardEdges(PlaybookCode, 20, 0, 0);
-        PlaybookStep.Get(PlaybookCode, 10);
+        CardEdges(PlaybookCode, 30, 0, 0);
+        PlaybookStep.Get(PlaybookCode, 20);
         PlaybookStep.Validate("Commit After Step", false);
         PlaybookStep.Modify(true);
         // Group 1: a Failed line. Group 2: a line with no tries left. A line that is no longer listed is skipped.
-        GroupCondition(PlaybookCode, 1, 1, '10.total', "Playbook Cond. Operator ori"::Equals, '1');
-        GroupCondition(PlaybookCode, 1, 2, '_initial.lineStatus', "Playbook Cond. Operator ori"::Equals, 'Failed');
-        GroupCondition(PlaybookCode, 2, 3, '10.total', "Playbook Cond. Operator ori"::Equals, '1');
-        GroupCondition(PlaybookCode, 2, 4, '10.lines[0].statusReason', "Playbook Cond. Operator ori"::Equals, 'CARD_RETRY_DENIED');
-        GroupCondition(PlaybookCode, 2, 5, '10.lines[0].attemptCount', "Playbook Cond. Operator ori"::GreaterOrEqual, '4');
+        ReleaseCondition(PlaybookCode, "Playbook Cond. Type ori"::Start, 1, 1, '10.total', "Playbook Cond. Operator ori"::Equals, '1');
+        ReleaseCondition(PlaybookCode, "Playbook Cond. Type ori"::Start, 1, 2, '_initial.lineStatus', "Playbook Cond. Operator ori"::Equals, 'Failed');
+        ReleaseCondition(PlaybookCode, "Playbook Cond. Type ori"::Start, 2, 3, '10.total', "Playbook Cond. Operator ori"::Equals, '1');
+        ReleaseCondition(PlaybookCode, "Playbook Cond. Type ori"::Start, 2, 4, '10.lines[0].statusReason', "Playbook Cond. Operator ori"::Equals, 'CARD_RETRY_DENIED');
+        ReleaseCondition(PlaybookCode, "Playbook Cond. Type ori"::Start, 2, 5, '10.lines[0].attemptCount', "Playbook Cond. Operator ori"::GreaterOrEqual, '4');
+        ClearReleaseSuccess(PlaybookCode);
+        ReleaseCondition(PlaybookCode, "Playbook Cond. Type ori"::Success, 1, 1, 'status', "Playbook Cond. Operator ori"::Equals, 'Success');
+        ReleaseCondition(PlaybookCode, "Playbook Cond. Type ori"::Success, 1, 2, 'total', "Playbook Cond. Operator ori"::Equals, '1');
+        ReleaseCondition(PlaybookCode, "Playbook Cond. Type ori"::Success, 1, 3, 'lines[0].status', "Playbook Cond. Operator ori"::Equals, 'Failed');
+        ReleaseCondition(PlaybookCode, "Playbook Cond. Type ori"::Success, 2, 1, 'status', "Playbook Cond. Operator ori"::Equals, 'Success');
+        ReleaseCondition(PlaybookCode, "Playbook Cond. Type ori"::Success, 2, 2, 'total', "Playbook Cond. Operator ori"::Equals, '1');
+        ReleaseCondition(PlaybookCode, "Playbook Cond. Type ori"::Success, 2, 3, 'lines[0].statusReason', "Playbook Cond. Operator ori"::Equals, 'CARD_RETRY_DENIED');
+        ReleaseCondition(PlaybookCode, "Playbook Cond. Type ori"::Success, 2, 4, 'lines[0].attemptCount', "Playbook Cond. Operator ori"::GreaterOrEqual, '4');
     end;
 
-    local procedure GroupCondition(PlaybookCode: Code[20]; GroupNo: Integer; Position: Integer; Path: Text[250]; Operator: Enum "Playbook Cond. Operator ori"; ConditionValue: Text[250])
+    local procedure ClearReleaseSuccess(PlaybookCode: Code[20])
+    var
+        PlaybookCondition: Record "Playbook Condition ori";
+    begin
+        PlaybookCondition.FilterForStep(PlaybookCode, 20, "Playbook Cond. Type ori"::Success);
+        PlaybookCondition.DeleteAll(true);
+    end;
+
+    local procedure ReleaseCondition(PlaybookCode: Code[20]; ConditionType: Enum "Playbook Cond. Type ori"; GroupNo: Integer; Position: Integer; Path: Text[250]; Operator: Enum "Playbook Cond. Operator ori"; ConditionValue: Text[250])
     var
         PlaybookCondition: Record "Playbook Condition ori";
     begin
         PlaybookCondition.Init();
         PlaybookCondition."Playbook Code" := PlaybookCode;
         PlaybookCondition."Step No." := 20;
-        PlaybookCondition."Condition Type" := PlaybookCondition."Condition Type"::Start;
+        PlaybookCondition."Condition Type" := ConditionType;
         PlaybookCondition."Group No." := GroupNo;
         PlaybookCondition."Line No." := Position * 10000;
         PlaybookCondition.Path := Path;

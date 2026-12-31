@@ -249,7 +249,7 @@ codeunit 96444 "Playbook Ref 118 Tests ori"
         RunCards(DailyTok, '', "Playbook Inst. Status ori"::Completed);
         AssertLine(BatchId, 1, 'Unknown', 1);
         Assert.AreEqual(1, AnswerOf(140).GetInteger('total'), 'The Unknown line is in the report');
-        Assert.AreEqual(0, CountReleaseLogs(20, "Playbook Inst. Status ori"::Completed), 'Nothing is released');
+        Assert.AreEqual(0, CountReleaseLogs(30, "Playbook Inst. Status ori"::Completed), 'Nothing is released');
         CleanupCards();
     end;
 
@@ -265,21 +265,54 @@ codeunit 96444 "Playbook Ref 118 Tests ori"
         InitializeCards();
         Fixture.ScriptResponse(CardContractTok);
         Examples.BuildCardChargeRelease();
-        Step.Get('CARD-CHARGE-RELEASE', 10);
+        Step.Get('CARD-CHARGE-RELEASE', 20);
         Assert.IsFalse(Step."Commit After Step", 'The reread must share its transaction with Cancel');
         Assert.AreEqual(0, Step."Next Step No. (Success)", 'The group follows step-number order');
         Assert.AreEqual(0, Step."Next Step No. (Failure)", 'No explicit branch inside the group');
         Assert.IsTrue(CommitGroup.CommitsWithNext(Step), 'The runner must enter the commit-group path');
         CommitGroup.GetMembers(Step, Members);
         Assert.AreEqual(2, Members.Count(), 'The group contains exactly the reread and Cancel');
-        Assert.AreEqual(10, Members.Get(1), 'Reread first');
-        Assert.AreEqual(20, Members.Get(2), 'Cancel last');
+        Assert.AreEqual(20, Members.Get(1), 'Reread first');
+        Assert.AreEqual(30, Members.Get(2), 'Cancel last');
         Assert.AreEqual('', CommitGroup.GetRunRefusal(Step), 'The group must be runnable');
-        Step.Get('CARD-CHARGE-RELEASE', 20);
+        Assert.IsTrue(Step.HasConditions("Playbook Cond. Type ori"::Start), 'Start conditions belong on the first group member');
+        Step.Get('CARD-CHARGE-RELEASE', 30);
+        Assert.IsFalse(Step.HasConditions("Playbook Cond. Type ori"::Start), 'Cancel has no ignored Start conditions');
         Assert.IsTrue(Step."Commit After Step", 'Cancel ends the transaction group');
         AssertVerified('CARD-CHARGE-RELEASE');
         Fixture.ResetScript();
         CleanupCards();
+    end;
+
+    /// <summary>The scripted types cannot change a line between reads; assert both rules on the grouped reread instead.</summary>
+    [Test]
+    procedure AC401_RereadMustStillMatchReleaseRule()
+    var
+        ReleaseCondition: Record "Playbook Condition ori";
+    begin
+        InitializeCards();
+        Examples.BuildCardChargeRelease();
+        ReleaseCondition.FilterForStep('CARD-CHARGE-RELEASE', 20, "Playbook Cond. Type ori"::Success);
+        Assert.AreEqual(7, ReleaseCondition.Count(), 'Exactly two complete alternatives, with no status-only group');
+        AssertReleaseSuccess(1, 1, 'status', "Playbook Cond. Operator ori"::Equals, 'Success');
+        AssertReleaseSuccess(1, 2, 'total', "Playbook Cond. Operator ori"::Equals, '1');
+        AssertReleaseSuccess(1, 3, 'lines[0].status', "Playbook Cond. Operator ori"::Equals, 'Failed');
+        AssertReleaseSuccess(2, 1, 'status', "Playbook Cond. Operator ori"::Equals, 'Success');
+        AssertReleaseSuccess(2, 2, 'total', "Playbook Cond. Operator ori"::Equals, '1');
+        AssertReleaseSuccess(2, 3, 'lines[0].statusReason', "Playbook Cond. Operator ori"::Equals, 'CARD_RETRY_DENIED');
+        AssertReleaseSuccess(2, 4, 'lines[0].attemptCount', "Playbook Cond. Operator ori"::GreaterOrEqual, '4');
+        CleanupCards();
+    end;
+
+    local procedure AssertReleaseSuccess(GroupNo: Integer; Position: Integer; ExpectedPath: Text; ExpectedOperator: Enum "Playbook Cond. Operator ori"; ExpectedValue: Text)
+    var
+        ReleaseCondition: Record "Playbook Condition ori";
+    begin
+        ReleaseCondition.SetLoadFields(Path, Operator, "Value");
+        ReleaseCondition.Get('CARD-CHARGE-RELEASE', 20, "Playbook Cond. Type ori"::Success, GroupNo, Position * 10000);
+        Assert.AreEqual(ExpectedPath, ReleaseCondition.Path, 'The predicate reads the current response');
+        Assert.AreEqual(ExpectedOperator, ReleaseCondition.Operator, ExpectedPath);
+        Assert.AreEqual(ExpectedValue, ReleaseCondition."Value", ExpectedPath);
     end;
 
     /// <summary>AC4: a Failed line is released with the payment method and due date of the parameters.</summary>
@@ -391,7 +424,7 @@ codeunit 96444 "Playbook Ref 118 Tests ori"
             Card.Get(BatchId, LineNo);
             Assert.AreEqual('Cancelled', Card."Line Status", StrSubstNo(LineTok, LineNo));
         end;
-        Assert.AreEqual(2, CountReleaseLogs(20, "Playbook Inst. Status ori"::Completed), 'One release for each customer');
+        Assert.AreEqual(2, CountReleaseLogs(30, "Playbook Inst. Status ori"::Completed), 'One release for each customer');
         Assert.AreEqual(2, CountReleaseLogs(20, "Playbook Inst. Status ori"::Cancelled), 'The second line of each customer is skipped');
         CleanupCards();
     end;
@@ -409,7 +442,7 @@ codeunit 96444 "Playbook Ref 118 Tests ori"
         RunCards(DailyTok, '', "Playbook Inst. Status ori"::Failed);
         AssertLine(BatchId, 1, 'Failed', 0);
         AssertRunError(80, 'playbookStatus');
-        Assert.AreEqual(1, CountReleaseLogs(20, "Playbook Inst. Status ori"::Failed), 'The refused release is in the log of the release run');
+        Assert.AreEqual(1, CountReleaseLogs(30, "Playbook Inst. Status ori"::Failed), 'The refused release is in the log of the release run');
         CleanupCards();
     end;
 
@@ -702,6 +735,7 @@ codeunit 96444 "Playbook Ref 118 Tests ori"
         AssertVerified(MonthTok);
         Examples.BuildCardChargeDaily(DailyTok);
         AssertVerified(DailyTok);
+        AssertVerified('CARD-CHARGE-RELEASE');
         Fixture.ResetScript();
         CleanupCards();
     end;

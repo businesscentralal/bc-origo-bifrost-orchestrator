@@ -1,6 +1,7 @@
 {
+  "view": "lines",
   "batchId": "@_initial.batchId",
-  "lineNo": "@_initial.lineNo",
-  "paymentMethodCode": "@_initial.paymentMethodCode",
-  "dueDate": "@_initial.dueDate"
+  "customerLedgerEntryNo": "@_initial.customerLedgerEntryNo",
+  "lineStatus": "@_initial.lineStatus",
+  "take": 1
 }
