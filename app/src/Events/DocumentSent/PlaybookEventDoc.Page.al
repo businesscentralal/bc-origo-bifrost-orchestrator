@@ -9,6 +9,7 @@ page 10035486 "Playbook Event Doc ori"
     InsertAllowed = false;
     PageType = Card;
     SourceTable = "Playbook Event Doc ori";
+    UsageCategory = None;
 
     layout
     {

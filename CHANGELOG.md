@@ -1,3 +1,6 @@
+## Unreleased — #636 (maintenance: CodeCop and UICop in the build)
+- The build runs CodeCop and UICop for the app and the test app, and their warnings are fixed. Copy Plan Card, Webhook Event Setup, Playbook Event Params and Playbook Event Doc are no longer found by search; they open from their own pages as before. No new objects, texts or behaviour changes.
+
 ## Unreleased — #594 (refusal of a data.code with the wrong JSON type)
 - `Orchestrator.EventSetup.Get`, `Orchestrator.EventSetup.Set` and `Orchestrator.Event.Preview` now answer `InvalidParameterFormat` when `data.code` is an object or a list. Before, they answered `MissingParameter` although a code was sent. A code that is null or empty, or left out in Set and Preview, still answers `MissingParameter`.
 - The help of the three types lists every refusal of `data.code`. No new objects, labels or translations. Tests `Scenario594_*` in 96414.

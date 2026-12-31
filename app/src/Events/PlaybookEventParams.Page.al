@@ -6,6 +6,7 @@ page 10035499 "Playbook Event Params ori"
     ApplicationArea = All;
     ContextSensitiveHelpPage = 'playbooks';
     SourceTable = "Playbook Event Param ori";
+    UsageCategory = None;
     Caption = 'Playbook Event Parameters', Comment = 'is-IS=Færibreytur keðjuatburðar';
     AutoSplitKey = true;
     DelayedInsert = true;
