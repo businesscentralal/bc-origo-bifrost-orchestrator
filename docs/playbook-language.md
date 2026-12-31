@@ -26,7 +26,8 @@ added to the summary. A problem already in the headline is not repeated.
 
 The same summary applies when a Success answer fails an Action's Success
 condition. A Check that answers no and a successful step keep an empty Error
-Text. Missing, empty, malformed or unreadable lists leave the existing text
+Text, unless the step called a playbook that failed: Error Text then holds the
+error of that playbook. Missing, empty, malformed or unreadable lists leave the existing text
 unchanged. Runner-authored failures, such as retry limits, keep their own text.
 
 When a step runs another playbook that fails and the step's Success condition
