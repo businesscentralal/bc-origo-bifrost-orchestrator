@@ -1222,4 +1222,423 @@ codeunit 96424 "Data Copy Run Tests ori"
         asserterror Rule.Insert(true);
         Assert.ExpectedError('R1-field');
     end;
+
+    // ---- #496, #499 and #494: resume, ended session and trial counts. ----
+
+    /// <summary>#496 AC1: Blocked stops a run with its own code; block, a new Description, unblock and resume copies every row once (InsertOnly refuses a second copy).</summary>
+    [Test]
+    procedure AC496_BlockUnblockResume()
+    begin
+        BlockUnblockResume496('');
+    end;
+
+    /// <summary>#496 AC1: the same for a mapping with a stored source view.</summary>
+    [Test]
+    procedure AC496_FilteredBlockUnblockResume()
+    begin
+        BlockUnblockResume496('WHERE(No.=FILTER(1..5))');
+    end;
+
+    /// <summary>#496 AC2/AC3: a changed option, filter or rule still refuses resume, and the next step says how to copy the rest, in 1033 and 1039.</summary>
+    [Test]
+    procedure AC496_RealChangeRefusesResume()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        Source: Record "Copy Marker Source ori";
+        Target: Record "Copy Marker Target ori";
+        Request: JsonObject;
+        RunId: Guid;
+        SavedLanguage: Integer;
+        LanguageId: Integer;
+        Change: Integer;
+        OldVersion: Integer;
+    begin
+        SavedLanguage := GlobalLanguage();
+        for Change := 1 to 3 do begin
+            RunId := StoppedRun496(Mapping, '');
+            SetBlocked496(Mapping, false);
+            OldVersion := Mapping.Version;
+            // [GIVEN] A run that can be resumed. [WHEN] Only the version in the request is wrong. [THEN] The present advice stays
+            Request := Resume496(Mapping, RunId);
+            Request.Replace('version', OldVersion + 5);
+            AssertVersionStep496(Request, false);
+            // [WHEN] The mapping really changed
+            case Change of
+                1:
+                    Mapping."Conflict Mode" := Mapping."Conflict Mode"::SkipExisting;
+                2:
+                    begin
+                        Source.SetFilter("No.", '1..5');
+                        Mapping.SetViewAsFilter(Source.GetView(false));
+                    end;
+                3:
+                    begin
+                        Rule.Get(Mapping.ID, 2);
+                        Rule."Validate Field" := Rule."Validate Field"::No;
+                        Rule.Modify(true);
+                        Mapping.Get(Mapping.ID);
+                    end;
+            end;
+            SetBlocked496(Mapping, false);
+            Assert.AreNotEqual(OldVersion, Mapping.Version, 'A real change raises the version');
+            // [THEN] The new version does not resume the run, and the advice names what works
+            AssertVersionStep496(Resume496(Mapping, RunId), true);
+            Assert.AreEqual(2, Target.Count(), 'Refusals write nothing');
+        end;
+        // [THEN] The same for the old version and in both languages; without resume the present advice stays
+        foreach LanguageId in Languages496() do begin
+            GlobalLanguage(LanguageId);
+            Request := Resume496(Mapping, RunId);
+            AssertVersionStep496(Request, true);
+            Request.Replace('version', OldVersion);
+            AssertVersionStep496(Request, true);
+            Request.Remove('resume');
+            AssertVersionStep496(Request, false);
+        end;
+        GlobalLanguage(SavedLanguage);
+        // [WHEN] The advice is followed: SkipExisting and a new run. [THEN] The remaining rows are copied
+        Mapping."Conflict Mode" := Mapping."Conflict Mode"::SkipExisting;
+        SetBlocked496(Mapping, false);
+        CopyLib.MsgAssertSuccess(CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLib.MsgConfirm(Mapping, 5)));
+        Assert.AreEqual(5, Target.Count(), 'The advice copies the rest');
+        CopyLib.MsgCleanup();
+    end;
+
+    /// <summary>#496 ruling: a new Description does not stop a running copy, and a queued job runs when its mapping was blocked and unblocked before it started.</summary>
+    [Test]
+    procedure AC496_DescriptionAndQueuedJob()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        Job: Record "Job Queue Entry";
+        Bound: Codeunit "Data Copy Tests ori";
+        Response: JsonObject;
+    begin
+        Setup496(Mapping, 5);
+        Bound.NativeSetBoundary(Mapping.ID, 10);
+        BindSubscription(Bound);
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLib.MsgConfirm(Mapping, 5));
+        UnbindSubscription(Bound);
+        Mapping.Get(Mapping.ID);
+        Assert.AreEqual('X496-CHANGED', Mapping.Description, 'Description changed during the run');
+        Assert.AreEqual('Completed', CopyLib.MsgGetText(Response, 'runStatus'), 'The run goes on');
+        Target.DeleteAll();
+        Commit();
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", CopyLib.MsgConfirm(Mapping, 5));
+        CopyLib.MsgAssertSuccess(Response);
+        Job.Get(CopyLib.MsgGetText(Response, 'jobQueueEntryId'));
+        Job.SetStatus(Job.Status::"On Hold");
+        SetBlocked496(Mapping, true);
+        SetBlocked496(Mapping, false);
+        Assert.IsTrue(Codeunit.Run(Codeunit::"Copy Table Job Queue ori", Job), 'The job runs');
+        Assert.AreEqual(5, Target.Count(), 'The job copied the rows');
+        Job.Delete(true);
+        Commit();
+        CopyLib.MsgCleanup();
+    end;
+
+    /// <summary>#499 AC1/AC3: a Running run whose session has ended is answered as Stopped by run, by job and in the list; the stored row is unchanged and resume works. The caller has the copy execution permission set only.</summary>
+    [Test]
+    procedure AC499_EndedSessionStopped()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Marker Target ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        RunItem: JsonObject;
+        Request: JsonObject;
+        SavedLanguage: Integer;
+        LanguageId: Integer;
+        NextStep: Text;
+    begin
+        SavedLanguage := GlobalLanguage();
+        // [GIVEN] A run in batches that is stored as Running, but its session is gone
+        CopyRun.Get(StoppedRun496(Mapping, ''));
+        SetBlocked496(Mapping, false);
+        StoreRunning499(CopyRun, false);
+        foreach Request in Reads499(CopyRun) do begin
+            // [WHEN] It is read. [THEN] Stopped, with resume and the run ID, the issue code as stored
+            LowerPermissions.SetExactPermissionSet('BIFROST Full ori');
+            LowerPermissions.AddPermissionSet('BIFROST API ori');
+            LowerPermissions.AddPermissionSet('BIFROST Orchestr ori');
+            LowerPermissions.AddPermissionSet('BIFROST CopyExec ori');
+            RunItem := Read499(Request, 'Stopped');
+            LowerPermissions.SetOutsideO365Scope();
+            Assert.AreEqual('None', CopyLib.MsgGetText(RunItem, 'issueCode'), 'issueCode as stored');
+            foreach LanguageId in Languages496() do begin
+                GlobalLanguage(LanguageId);
+                NextStep := CopyLib.MsgGetText(Read499(Request, 'Stopped'), 'nextStep');
+                Assert.IsTrue(NextStep.Contains('resume ' + Format(CopyRun.ID, 0, 4)), 'nextStep names resume: ' + NextStep);
+                Assert.AreEqual(LanguageId = 1039, NextStep.StartsWith('Lotu þessarar keyrslu er lokið'), 'Language of nextStep: ' + NextStep);
+            end;
+            GlobalLanguage(SavedLanguage);
+        end;
+        CopyRun.Get(CopyRun.ID);
+        Assert.AreEqual(CopyRun.Status::Running, CopyRun.Status, 'The read changes nothing');
+        // [WHEN] The advice is followed. [THEN] The run completes
+        CopyLib.MsgAssertSuccess(CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Resume496(Mapping, CopyRun.ID)));
+        CopyRun.Get(CopyRun.ID);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Resumed after the answer');
+        Assert.AreEqual(5, Target.Count(), 'Every row once');
+        // [WHEN] The mapping changed, or the run was atomic. [THEN] resume is not advised
+        StoreRunning499(CopyRun, false);
+        Mapping.Get(Mapping.ID);
+        Mapping."On Error" := Mapping."On Error"::SkipRow;
+        SetBlocked496(Mapping, false);
+        foreach Request in Reads499(CopyRun) do
+            Assert.IsTrue(CopyLib.MsgGetText(Read499(Request, 'Stopped'), 'nextStep').Contains('SkipExisting'), 'A changed mapping cannot be resumed');
+        CopyRun.Atomic := true;
+        CopyRun.Modify();
+        Commit();
+        foreach Request in Reads499(CopyRun) do
+            Assert.IsFalse(CopyLib.MsgGetText(Read499(Request, 'Stopped'), 'nextStep').Contains('resume'), 'An atomic run starts again');
+        CopyLib.MsgCleanup();
+    end;
+
+    /// <summary>#499 AC2: a run whose session is active, or cannot be seen because it belongs to another server instance, stays Running without a next step.</summary>
+    [Test]
+    procedure AC499_LiveSessionRunning()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Request: JsonObject;
+        Token: JsonToken;
+        OtherServer: Boolean;
+    begin
+        CopyRun.Get(StoppedRun496(Mapping, ''));
+        foreach OtherServer in BothValues499() do begin
+            StoreRunning499(CopyRun, true);
+            if OtherServer then begin
+                CopyRun."Server Instance ID" := ServiceInstanceId() + 1000;
+                Clear(CopyRun."Session Unique ID");
+                CopyRun.Modify();
+                Commit();
+            end;
+            foreach Request in Reads499(CopyRun) do
+                Assert.IsFalse(Read499(Request, 'Running').Get('nextStep', Token), 'No next step while it runs');
+        end;
+        CopyLib.MsgCleanup();
+    end;
+
+    /// <summary>#494 AC1: 30 existing rows, 10 with a changed amount: trial counts 10 and 20, the same as the run. AC2: simulate still counts 30 and its help says so.</summary>
+    [Test]
+    procedure AC494_TrialCountsUnchangedAsSkipped()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Source: Record "Copy Marker Source ori";
+        PreviewMsg: Codeunit "Copy Preview Msg ori";
+        Response: JsonObject;
+        Parameters: JsonArray;
+        Token: JsonToken;
+        Help: Text;
+    begin
+        CopyLib.MsgSetup(Mapping, 30);
+        Mapping.Get(Mapping.ID);
+        CopyLib.MsgAssertSuccess(CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLib.MsgConfirm(Mapping, 30)));
+        Source.SetRange("No.", 1, 10);
+        Source.ModifyAll(Amount, 500);
+        Commit();
+        AssertCounts494(Mapping, 'trial', 10, 20);
+        AssertCounts494(Mapping, 'simulate', 30, 0);
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLib.MsgConfirm(Mapping, 30));
+        Assert.AreEqual(10, CopyLib.MsgGetCount(Response, 'modified'), 'Run modified');
+        Assert.AreEqual(20, CopyLib.MsgGetCount(Response, 'skipped'), 'Run skipped');
+        CopyLib.MsgCleanup();
+        PreviewMsg.GetParameters(Parameters);
+        foreach Token in Parameters do
+            if CopyLib.MsgText(Token.AsObject(), 'name') = 'level' then
+                Token.WriteTo(Help);
+        Assert.IsTrue(Help.Contains('counts every existing row') and Help.Contains('runs no field validation'), 'Help of level: ' + Help);
+    end;
+
+    /// <summary>#494 ruling: an unchanged row counts as modified in trial when Delete Source After Copy is on.</summary>
+    [Test]
+    procedure AC494_TrialDeleteSourceCountsModified()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Unused: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        Request: JsonObject;
+        Response: JsonObject;
+    begin
+        CopyLib.PostingSetup384(Mapping, Unused, false);
+        Mapping."Conflict Mode" := Mapping."Conflict Mode"::InsertOrModify;
+        Mapping.Modify(true);
+        Target."No." := 1;
+        Target.Value := 'POST494';
+        Target.Insert();
+        Commit();
+        Request := CopyLib.PostingRequest384(Mapping, 'postingNo', 'POST494');
+        Request.Add('level', 'trial');
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", Request);
+        CopyLib.MsgAssertSuccess(Response);
+        Assert.AreEqual(1, CopyLib.MsgGetCount(Response, 'wouldModify'), 'Counted as modified');
+        Assert.AreEqual(0, CopyLib.MsgGetCount(Response, 'wouldSkip'), 'Not skipped');
+        CopyLib.PostingCleanup384();
+    end;
+
+    /// <summary>An InsertOnly mapping in batches of two.</summary>
+    local procedure Setup496(var Mapping: Record "Copy Table Mapping ori"; Rows: Integer)
+    begin
+        CopyLib.MsgSetup(Mapping, Rows);
+        Mapping.Get(Mapping.ID);
+        Mapping."Conflict Mode" := Mapping."Conflict Mode"::InsertOnly;
+        Mapping."Batch Size" := 2;
+        SetBlocked496(Mapping, false);
+    end;
+
+    local procedure BlockUnblockResume496(TableView: Text[2048])
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Response: JsonObject;
+        RunId: Guid;
+        Version: Integer;
+    begin
+        // [GIVEN] A run of five rows in batches of two that Blocked stopped after the first batch
+        RunId := StoppedRun496(Mapping, TableView);
+        Version := Mapping.Version;
+        CopyRun.Get(RunId);
+        Assert.AreEqual(CopyRun."Issue Code"::Blocked, CopyRun."Issue Code", 'The run names Blocked');
+        Assert.AreEqual(2, Target.Count(), 'One batch is kept');
+        // [WHEN] It is resumed while the mapping is blocked. [THEN] Blocked refuses it
+        CopyLib.MsgAssertRefused(CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Resume496(Mapping, RunId)), 'Blocked');
+        // [WHEN] The mapping is described, unblocked and resumed
+        Mapping.Description := 'X496-NEW';
+        SetBlocked496(Mapping, false);
+        Assert.AreEqual(Version, Mapping.Version, 'Blocked and Description keep the version');
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Resume496(Mapping, RunId));
+        // [THEN] The same run completes
+        CopyLib.MsgAssertSuccess(Response);
+        Assert.AreEqual('Completed', CopyLib.MsgGetText(Response, 'runStatus'), 'Resumed run');
+        CopyRun.Get(RunId);
+        Assert.AreEqual(5, CopyRun.Inserted, 'Every row once');
+        Assert.AreEqual(5, Target.Count(), 'All rows copied');
+        CopyLib.MsgCleanup();
+    end;
+
+    /// <summary>A run of five rows that the user stopped with Blocked after the first batch; the mapping is still blocked.</summary>
+    local procedure StoppedRun496(var Mapping: Record "Copy Table Mapping ori"; TableView: Text[2048]) RunId: Guid
+    var
+        Bound: Codeunit "Data Copy Tests ori";
+        Response: JsonObject;
+    begin
+        Setup496(Mapping, 5);
+        if TableView <> '' then begin
+            Mapping."Source Table View" := TableView;
+            SetBlocked496(Mapping, false);
+        end;
+        Bound.NativeSetBoundary(Mapping.ID, 1);
+        BindSubscription(Bound);
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLib.MsgConfirm(Mapping, 5));
+        UnbindSubscription(Bound);
+        Assert.AreEqual('Stopped', CopyLib.MsgGetText(Response, 'runStatus'), 'Blocked stops the run');
+        Evaluate(RunId, CopyLib.MsgGetText(Response, 'runId'));
+        Mapping.Get(Mapping.ID);
+    end;
+
+    local procedure SetBlocked496(var Mapping: Record "Copy Table Mapping ori"; Blocked: Boolean)
+    begin
+        Mapping.Blocked := Blocked;
+        Mapping.Modify(true);
+        Commit();
+        Mapping.Get(Mapping.ID);
+    end;
+
+    local procedure Resume496(Mapping: Record "Copy Table Mapping ori"; RunId: Guid) Request: JsonObject
+    begin
+        Request := CopyLib.MsgConfirm(Mapping, 5);
+        Request.Add('atomic', false);
+        Request.Add('resume', Format(RunId, 0, 4));
+    end;
+
+    local procedure AssertVersionStep496(Request: JsonObject; NoResume: Boolean)
+    var
+        Response: JsonObject;
+        Expected: Text;
+        NextStep: Text;
+    begin
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Request);
+        CopyLib.MsgAssertRefused(Response, 'VersionChanged');
+        Assert.AreEqual('PreconditionFailed', CopyLib.MsgText(Response, 'code'), 'Code');
+        NextStep := CopyLib.MsgText(Response, 'nextStep');
+        case true of
+            NoResume and (GlobalLanguage() = 1039):
+                Expected := 'Ekki er hægt að halda þessari keyrslu áfram';
+            NoResume:
+                Expected := 'This run cannot be resumed';
+            GlobalLanguage() = 1039:
+                Expected := 'Vörpunin breyttist eftir forskoðun.';
+            else
+                Expected := 'The mapping changed after Preview.';
+        end;
+        Assert.IsTrue(NextStep.StartsWith(Expected), 'Next step: ' + NextStep);
+        Assert.AreEqual(NoResume, NextStep.Contains('SkipExisting'), 'Names the way to copy the rest: ' + NextStep);
+    end;
+
+    local procedure Languages496() Languages: List of [Integer]
+    begin
+        Languages.AddRange(1033, 1039);
+    end;
+
+    /// <summary>Stores the run as Running with a job ID, in this session or in one that has ended.</summary>
+    local procedure StoreRunning499(var CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori"; Live: Boolean)
+    begin
+        CopyRun.Get(CopyRun.ID);
+        CopyRun.Status := CopyRun.Status::Running;
+        CopyRun."Issue Code" := CopyRun."Issue Code"::None;
+        CopyRun."Job Queue Entry ID" := CreateGuid();
+        CopyLib.NativeStampActiveSession(CopyRun);
+        if not Live then
+            CopyRun."Session Unique ID" := CreateGuid();
+        CopyRun.Modify();
+        Commit();
+    end;
+
+    /// <summary>The four ways to read one run: run ID, run ID with a wait, job, and the list of the mapping.</summary>
+    local procedure Reads499(CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori") Requests: List of [JsonObject]
+    var
+        Request: JsonObject;
+    begin
+        Requests.Add(CopyLib.MsgRunIdRequest(Format(CopyRun.ID, 0, 4)));
+        Request := CopyLib.MsgRunIdRequest(Format(CopyRun.ID, 0, 4));
+        Request.Add('waitSeconds', 0);
+        Requests.Add(Request);
+        Requests.Add(CopyLib.JobRequest356(CopyRun."Job Queue Entry ID", 0));
+        Requests.Add(CopyLib.MsgLastRequest('BIFT-285'));
+    end;
+
+    local procedure Read499(Request: JsonObject; ExpectedStatus: Text) RunItem: JsonObject
+    var
+        Response: JsonObject;
+        Token: JsonToken;
+    begin
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyRun.Get", Request);
+        CopyLib.MsgAssertSuccess(Response);
+        RunItem := CopyLib.FirstRun356(Response);
+        Assert.AreEqual(ExpectedStatus, CopyLib.MsgGetText(RunItem, 'runStatus'), 'Status of the run');
+        if not Response.Get('stopPolling', Token) then
+            exit;
+        Assert.AreEqual(ExpectedStatus, CopyLib.MsgGetText(Response, 'runStatus'), 'Status of the poll');
+        Assert.AreEqual(ExpectedStatus = 'Stopped', Token.AsValue().AsBoolean(), 'stopPolling');
+        Assert.AreEqual(ExpectedStatus = 'Stopped', CopyLib.MsgGetBool(Response, 'terminal'), 'terminal');
+    end;
+
+    local procedure BothValues499() Values: List of [Boolean]
+    begin
+        Values.AddRange(false, true);
+    end;
+
+    local procedure AssertCounts494(Mapping: Record "Copy Table Mapping ori"; Level: Text; WouldModify: Integer; WouldSkip: Integer)
+    var
+        Response: JsonObject;
+    begin
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", CopyLib.MsgRequest(Mapping.Code, Level));
+        CopyLib.MsgAssertSuccess(Response);
+        Assert.AreEqual(0, CopyLib.MsgGetCount(Response, 'wouldInsert'), Level + ' wouldInsert');
+        Assert.AreEqual(WouldModify, CopyLib.MsgGetCount(Response, 'wouldModify'), Level + ' wouldModify');
+        Assert.AreEqual(WouldSkip, CopyLib.MsgGetCount(Response, 'wouldSkip'), Level + ' wouldSkip');
+    end;
 }

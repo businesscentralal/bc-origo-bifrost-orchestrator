@@ -57,6 +57,7 @@ permissionset 10035539 "BIFROST PlaybVw ori"
 #pragma warning disable AL0432
         tabledata "Copy Plan Field ori" = R,
 #pragma warning restore AL0432
+        page "Playbook Stylesheet ori" = X,
 
         // Table Data pages edit/import arbitrary allowed tables; administration only (#155 AC2.7).
 

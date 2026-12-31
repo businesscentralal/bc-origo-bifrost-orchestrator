@@ -97,7 +97,7 @@ codeunit 10035628 "Playbook Transform Verify ori"
         Producers.Add(Mapping.Operation);
         if (Mapping.Operation = Mapping.Operation::"Replace Text") and (Mapping."Argument 1" = '') then
             AddError(Step, Findings, 'TransformSearchEmpty', SearchErr);
-        if not (Mapping.Operation in [Mapping.Operation::Copy, Mapping.Operation::Constant, Mapping.Operation::Negate, Mapping.Operation::"Replace Text", Mapping.Operation::"Parse JSON"]) and not (Executor.IsCalculation(Mapping.Operation) or Executor.IsXmlOperation(Mapping.Operation) or TransformText.IsTextOperation(Mapping.Operation)) then
+        if not (Mapping.Operation in [Mapping.Operation::Copy, Mapping.Operation::Constant, Mapping.Operation::Negate, Mapping.Operation::"Replace Text", Mapping.Operation::"Parse JSON", Mapping.Operation::"Transform XML"]) and not (Executor.IsCalculation(Mapping.Operation) or Executor.IsXmlOperation(Mapping.Operation) or TransformText.IsTextOperation(Mapping.Operation)) then
             AddError(Step, Findings, 'TransformOperationUnknown', OperationErr);
     end;
 
@@ -146,7 +146,7 @@ codeunit 10035628 "Playbook Transform Verify ori"
         TransformText: Codeunit "Transform Text ori";
         Number: Decimal;
     begin
-        if (Executor.IsCalculation(Mapping.Operation) or Executor.IsXmlOperation(Mapping.Operation) or TransformText.IsTextOperation(Mapping.Operation)) and (Mapping."Source Path" <> '') then
+        if (Executor.IsCalculation(Mapping.Operation) or Executor.IsXmlOperation(Mapping.Operation) or TransformText.IsTextOperation(Mapping.Operation) or (Mapping.Operation = Mapping.Operation::"Transform XML")) and (Mapping."Source Path" <> '') then
             if not Executor.IsReferenceSyntaxValid(Mapping."Source Path") then begin
                 AddError(Step, Findings, 'TransformSourceUnknown', StrSubstNo(SourcePathErr, Mapping."Source Path"));
                 exit;
@@ -242,6 +242,12 @@ codeunit 10035628 "Playbook Transform Verify ori"
                     if Mapping."Argument 2" <> '' then
                         AddError(Step, Findings, 'TransformArgumentInvalid', StrSubstNo(XmlReservedErr, Mapping."Target Path"));
                 end;
+            Mapping.Operation::"Transform XML":
+                begin
+                    CheckPath(Step, Mapping."Source Path", Targets, Producers, Findings);
+                    CheckStepReference(Step, Mapping."Source Path", Findings);
+                    CheckStylesheet(Step, Mapping, Targets, Producers, Findings);
+                end;
             Mapping.Operation::Lookup:
                 begin
                     // A Default that reads this target makes an absent value legitimate: then only references are judged.
@@ -283,6 +289,49 @@ codeunit 10035628 "Playbook Transform Verify ori"
             AddError(Step, Findings, 'TransformPrecisionInvalid', StrSubstNo(FormatLineErr, Mapping."Target Path", Reason));
         if not Executor.IsNumberArgumentValid(Mapping.Operation, 3, Mapping."Argument 3", Reason) then
             AddError(Step, Findings, 'TransformDirectionInvalid', StrSubstNo(FormatLineErr, Mapping."Target Path", Reason));
+    end;
+
+    // A stylesheet behind a path is known only in the run: Verify checks the path. One on the row gets every check that the run makes.
+    local procedure CheckStylesheet(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Targets: List of [Text]; Producers: List of [Enum "Transform Operation ori"]; var Findings: JsonArray)
+    var
+        PlaybookXslt: Codeunit "Playbook XSLT ori";
+        Verify: Codeunit "Playbook Verify ori";
+        StylesheetText: Text;
+        Reason: Text;
+    begin
+        if not PlaybookXslt.IsArgumentValid(2, Mapping."Argument 2", Reason) then
+            AddError(Step, Findings, 'TransformArgumentInvalid', StrSubstNo(FormatLineErr, Mapping."Target Path", Reason));
+        if not PlaybookXslt.IsArgumentValid(3, Mapping."Argument 3", Reason) then
+            AddError(Step, Findings, 'TransformArgumentInvalid', StrSubstNo(FormatLineErr, Mapping."Target Path", Reason));
+        Mapping.CalcFields(Stylesheet);
+        if Mapping."Argument 1" <> '' then begin
+            if Mapping.Stylesheet.HasValue() then
+                AddError(Step, Findings, 'TransformStylesheetInvalid', StrSubstNo(FormatLineErr, Mapping."Target Path", PlaybookXslt.TwoStylesheetsReason()));
+            if PlaybookXslt.IsArgumentValid(1, Mapping."Argument 1", Reason) then begin
+                CheckCalculationPath(Step, Mapping."Argument 1", Targets, Producers, Findings);
+                CheckStepReference(Step, Mapping."Argument 1", Findings);
+                Verify.AddFinding(Findings, Verify.InfoSeverity(), Step."Step No.", 'TransformStylesheetNotChecked', StrSubstNo(FormatLineErr, Mapping."Target Path", PathOnlyTxt), PathOnlyNextTxt, Step.Disabled);
+            end else
+                AddError(Step, Findings, 'TransformArgumentInvalid', StrSubstNo(FormatLineErr, Mapping."Target Path", Reason));
+            exit;
+        end;
+        if not Mapping.Stylesheet.HasValue() then begin
+            AddError(Step, Findings, 'TransformStylesheetMissing', StrSubstNo(FormatLineErr, Mapping."Target Path", PlaybookXslt.NoStylesheetReason()));
+            exit;
+        end;
+        if PlaybookXslt.TryReadRow(Mapping, StylesheetText) then
+            if PlaybookXslt.TryCheckStylesheet(StylesheetText) then
+                exit;
+        AddError(Step, Findings, 'TransformStylesheetInvalid', StrSubstNo(FormatLineErr, Mapping."Target Path", GetLastErrorText()));
+    end;
+
+    // An earlier step must exist and store the value: a step stores only what its Result Log Paths name.
+    local procedure CheckStepReference(Step: Record "Playbook Step ori"; Path: Text; var Findings: JsonArray)
+    var
+        TemplateChecks: Codeunit "Playbook Verify Template ori";
+    begin
+        if Path.StartsWith('@') and not Path.StartsWith('@_') then
+            TemplateChecks.CheckReference(Step, Path, Findings);
     end;
 
     // Every argument is a constant, so Verify finds what the run would refuse.
@@ -550,6 +599,8 @@ codeunit 10035628 "Playbook Transform Verify ori"
         ReturnPropertyErr: Label 'Transform target %1: Lookup needs the property to return in Argument 3.', Comment = '%1 = target path, is-IS=Markslóð umbreytingar %1: uppfletting þarf eigindið sem skila á í viðfangi 3.';
         FilterPropertyErr: Label 'Transform target %1: Filter Text needs the property that holds the values in Argument 1.', Comment = '%1 = target path, is-IS=Markslóð umbreytingar %1: afmörkunartexti þarf eigindið sem geymir gildin í viðfangi 1.';
         PropertyPathErr: Label 'Transform target %1: %2 is not a property path. Use property names with a dot between them, without @ or brackets.', Comment = '%1 = target path, %2 = property path, is-IS=Markslóð umbreytingar %1: %2 er ekki eigindaslóð. Notaðu heiti eiginda með punkti á milli, án @ og hornklofa.';
+        PathOnlyTxt: Label 'only the path to the stylesheet was checked. The stylesheet itself is checked in each run.', Comment = 'is-IS=aðeins slóðin á XSLT-skjalið var athuguð. Skjalið sjálft er athugað í hverri keyrslu.';
+        PathOnlyNextTxt: Label 'Nothing needs to be changed. To have the stylesheet checked here, put it on the row with Import Stylesheet and leave Argument 1 empty.', Comment = 'is-IS=Engu þarf að breyta. Til að fá XSLT-skjalið athugað hér skaltu setja það á línuna með Flytja inn XSLT-skjal og hafa viðfang 1 autt.';
         FormatLineErr: Label 'Transform target %1: %2', Comment = '%1 = target path, %2 = reason, is-IS=Markslóð umbreytingar %1: %2';
         ListPathErr: Label 'A list operation needs a path to a list.', Comment = 'is-IS=Listaaðgerð þarf slóð á lista.';
         NotListErr: Label 'Transform source %1 cannot be a list.', Comment = '%1 = source path, is-IS=Uppruni umbreytingar %1 getur ekki verið listi.';
