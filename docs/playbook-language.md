@@ -29,6 +29,12 @@ condition. A Check that answers no and a successful step keep an empty Error
 Text. Missing, empty, malformed or unreadable lists leave the existing text
 unchanged. Runner-authored failures, such as retry limits, keep their own text.
 
+When a step runs another playbook that fails and the step's Success condition
+does not hold, its Error Text names the condition first and then the error of
+the called playbook. The end of the called error is cut first when the text is
+too long. This also applies to each item of a repeating step. A stop by the
+author of the called playbook keeps exactly the author's text.
+
 The first problem is shortened to keep the headline and remaining-entry count
 within the 2048-character step and run fields, reserving room for the run's step
 prefix. A headline that fills the field is cut at the end. The workspace error

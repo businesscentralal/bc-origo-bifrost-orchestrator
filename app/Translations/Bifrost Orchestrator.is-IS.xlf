@@ -2517,6 +2517,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Tímalengd</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step Log ori - Field Duration - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 2002508345 - Field 1476062623 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies why the step failed or was skipped. If the step ran another playbook that failed, the error of that playbook is shown here, also when the step itself is completed.</source>
+          <target>Tilgreinir hvers vegna skrefið mistókst eða hvers vegna því var sleppt. Ef skrefið keyrði aðra keðju sem mistókst birtast villuboð þeirrar keðju hér, einnig þegar skrefinu sjálfu er lokið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvers vegna skrefið mistókst eða hvers vegna því var sleppt. Ef skrefið keyrði aðra keðju sem mistókst birtast villuboð þeirrar keðju hér, einnig þegar skrefinu sjálfu er lokið.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step Log ori - Field Error Text - Property ToolTip</note>
+        </trans-unit>
         <trans-unit id="Table 2002508345 - Field 1476062623 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Error Text</source>
           <target>Villuboð</target>
@@ -2548,9 +2554,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step Log ori - Field Message Type - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 2002508345 - Field 3547860982 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the outcome of a step that is not an error, such as a Check that answered no. Error Text is only for errors.</source>
-          <target>Tilgreinir niðurstöðu skrefs sem er ekki villa, til dæmis athugun sem svaraði nei. Villuboð eru aðeins fyrir villur.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir niðurstöðu skrefs sem er ekki villa, til dæmis athugun sem svaraði nei. Villuboð eru aðeins fyrir villur.</note>
+          <source>Specifies a result that is not an error, such as a Check that answered no, a search with nothing to try, or an attempt that is not done yet.</source>
+          <target>Tilgreinir niðurstöðu sem er ekki villa, til dæmis athugun sem svaraði nei, leit þar sem ekkert var að reyna eða tilraun sem er ekki lokið enn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir niðurstöðu sem er ekki villa, til dæmis athugun sem svaraði nei, leit þar sem ekkert var að reyna eða tilraun sem er ekki lokið enn.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step Log ori - Field Outcome Note - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 2002508345 - Field 3547860982 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -7994,6 +8000,18 @@
           <target>Skref %1 hefur %2 vistuð skilyrði og %3 reitaumbreytingar frá því áður.</target>
           <note from="Developer" annotates="general" priority="2">%1 = step number, %2 = condition count, %3 = transform count, is-IS=Skref %1 hefur %2 vistuð skilyrði og %3 reitaumbreytingar frá því áður.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Integrity ori - NamedType SavedRowsMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2939314393 - NamedType 2981482816" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The called playbook failed: %1</source>
+          <target>Keðjan sem kallað var á mistókst: %1</target>
+          <note from="Developer" annotates="general" priority="2">%1 = the error of the called playbook, is-IS=Keðjan sem kallað var á mistókst: %1</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook JSON Helper ori - NamedType CalledRunFailedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2939314393 - NamedType 3601879597" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The called playbook failed without an error text.</source>
+          <target>Keðjan sem kallað var á mistókst án villuboða.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keðjan sem kallað var á mistókst án villuboða.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook JSON Helper ori - NamedType CalledRunNoTextErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 2939314393 - NamedType 2023570327" size-unit="char" translate="yes" xml:space="preserve">
           <source>%1 condition not met: path "%2" %3 "%4", actual %5.</source>
@@ -15598,9 +15616,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Step Logs Sub. ori - Control Duration - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 611875482 - Control 1476062623 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the error message if the step failed.</source>
-          <target>Tilgreinir villuboð ef skrefið mistókst.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir villuboð ef skrefið mistókst.</note>
+          <source>Specifies why the step failed or was skipped. If the step ran another playbook that failed, the error of that playbook is shown here, also when the step itself is completed.</source>
+          <target>Tilgreinir hvers vegna skrefið mistókst eða hvers vegna því var sleppt. Ef skrefið keyrði aðra keðju sem mistókst birtast villuboð þeirrar keðju hér, einnig þegar skrefinu sjálfu er lokið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvers vegna skrefið mistókst eða hvers vegna því var sleppt. Ef skrefið keyrði aðra keðju sem mistókst birtast villuboð þeirrar keðju hér, einnig þegar skrefinu sjálfu er lokið.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Step Logs Sub. ori - Control Error Text - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 611875482 - Control 4177732180 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
@@ -15622,9 +15640,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Step Logs Sub. ori - Control MessageTypeText - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 611875482 - Control 3547860982 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the outcome of a step that is not an error, such as a Check that answered no. Error Text is only for errors.</source>
-          <target>Tilgreinir niðurstöðu skrefs sem er ekki villa, til dæmis athugun sem svaraði nei. Villuboð eru aðeins fyrir villur.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir niðurstöðu skrefs sem er ekki villa, til dæmis athugun sem svaraði nei. Villuboð eru aðeins fyrir villur.</note>
+          <source>Specifies a result that is not an error, such as a Check that answered no, a search with nothing to try, or an attempt that is not done yet.</source>
+          <target>Tilgreinir niðurstöðu sem er ekki villa, til dæmis athugun sem svaraði nei, leit þar sem ekkert var að reyna eða tilraun sem er ekki lokið enn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir niðurstöðu sem er ekki villa, til dæmis athugun sem svaraði nei, leit þar sem ekkert var að reyna eða tilraun sem er ekki lokið enn.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Step Logs Sub. ori - Control Outcome Note - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 611875482 - Control 513339096 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
