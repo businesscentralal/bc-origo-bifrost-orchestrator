@@ -1649,6 +1649,38 @@ codeunit 96455 "Data Copy Playbook Tests ori"
         Assert.IsTrue(Guard.IsImportRequestInside(Request, true), 'process false');
     end;
 
+    /// <summary>AC6: the help notes name every type of the closed list, and name Help.Apps.Get as outside it.</summary>
+    [Test]
+    procedure Lock612_HelpNamesInsideList()
+    var
+        Guard: Codeunit "Playbook Effect Guard ori";
+        RunMsg: Codeunit "Playbook Run Msg ori";
+        MessageType: Enum "Message Type ori";
+        Request: JsonObject;
+        InsideCount: Integer;
+        Ordinal: Integer;
+        InsideText: Text;
+        Notes: Text;
+        TypeName: Text;
+    begin
+        Assert.IsTrue(RunMsg.GetNotes(Notes), 'Notes');
+        InsideText := Notes.Substring(Notes.IndexOf('Inside are:'));
+        InsideText := InsideText.Substring(1, InsideText.IndexOf('every other type') - 1);
+        // An import without a request is judged by its request, so it is not in this loop.
+        foreach Ordinal in Enum::"Message Type ori".Ordinals() do begin
+            MessageType := Enum::"Message Type ori".FromInteger(Ordinal);
+            TypeName := MessageType.Names().Get(MessageType.Ordinals().IndexOf(Ordinal));
+            if Guard.IsInsideBusinessCentral(MessageType, Request, false) then begin
+                InsideCount += 1;
+                Assert.IsTrue(InsideText.Contains(' ' + TypeName + ','), TypeName + ' is on the list but not in the help');
+            end;
+        end;
+        Assert.AreEqual(18, InsideCount, 'Types on the closed list');
+        Assert.IsFalse(InsideText.Contains('Help.Apps.Get'), 'Help.Apps.Get is not inside');
+        Assert.IsFalse(InsideText.Contains('Help types'), 'The list gives exact names, not a group');
+        Assert.IsTrue(Notes.Contains('other Help types such as Help.Apps.Get'), 'Help.Apps.Get is named as outside');
+    end;
+
     local procedure Init612()
     var
         Target: Record "Copy Marker Target ori";
