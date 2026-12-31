@@ -76,7 +76,7 @@ codeunit 10035487 "Copy Run Get Msg ori" implements "Msg Interface ori", "Msg Di
     begin
         Parts.AddResponseField(Fields, 'status', 'string', 'Success.');
         Parts.AddResponseField(Children, 'runId', 'string', 'Run ID.');
-        Parts.AddResponseField(Children, 'runStatus', 'string', 'Running, Completed, Stopped or Failed.');
+        Parts.AddResponseField(Children, 'runStatus', 'string', 'Running, Completed, Stopped or Failed. A run whose session has ended is answered as Stopped.');
         Parts.AddResponseField(Children, 'options', 'object', 'Effective atomic, validation, insertTrigger and modifyTrigger switches.');
         Parts.AddResponseField(Children, 'sourceTableId', 'integer', 'Source table captured when the run began; 0 for older runs without a captured table.');
         Parts.AddResponseField(Children, 'destinationTableId', 'integer', 'Destination table captured when the run began; 0 for older runs without a captured table.');
@@ -97,7 +97,7 @@ codeunit 10035487 "Copy Run Get Msg ori" implements "Msg Interface ori", "Msg Di
         Parts.AddResponseField(Children, 'checkpoint', 'boolean', 'Whether a checkpoint exists to resume from.');
         Parts.AddResponseField(Children, 'issues', 'array', IssuesDescriptionLbl);
         Parts.AddResponseField(Children, 'jobQueueEntryId', 'string', 'Job Queue Entry that ran the copy; absent for a foreground run.');
-        Parts.AddResponseField(Children, 'nextStep', 'string', 'Only for RecordLocked, when a lock ended the run or the job: resume with the run ID, or send the copy again.');
+        Parts.AddResponseField(Children, 'nextStep', 'string', 'When the session of the run has ended, or a lock ended the run or the job (RecordLocked): resume with the run ID for a run in batches, or a new run when nothing was saved or the mapping changed.');
         Parts.AddResponseField(Fields, 'runs', 'array', 'The runs.', Children);
         Parts.AddResponseField(Fields, 'runStatus', 'string', 'With jobQueueEntryId or waitSeconds: Queued, Running, Completed, Stopped or Failed of the one run.');
         Parts.AddResponseField(Fields, 'terminal', 'boolean', 'With jobQueueEntryId or waitSeconds: true when runStatus is Completed, Failed or Stopped.');
@@ -110,10 +110,12 @@ codeunit 10035487 "Copy Run Get Msg ori" implements "Msg Interface ori", "Msg Di
 
     procedure GetErrors(var Errors: JsonArray): Boolean
     var
+        CopyCommon: Codeunit "Copy Msg Common ori";
         Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, 'jobQueueEntryId combined with runId, code, id or last; waitSeconds or maxWaitMinutes without jobQueueEntryId or runId; or a value out of range.', 'The request mixes lookups or a wait value is out of range.', 'Send jobQueueEntryId alone (with waitSeconds 0 to 60 and maxWaitMinutes 1 to 1440), or runId, or code with last.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'The copy mapping or run was not found.', 'The run or mapping does not exist or belongs to another user; the answer is the same.', 'Send a runId or code of your own.');
+        CopyCommon.AddLookupErrors(Errors);
         exit(true);
     end;
 
@@ -166,7 +168,7 @@ codeunit 10035487 "Copy Run Get Msg ori" implements "Msg Interface ori", "Msg Di
 
     procedure GetOverview(var Overview: Text): Boolean
     begin
-        Overview := 'Reads copy runs you own: by runId, by the jobQueueEntryId that Enqueue returned, or the last N runs of a mapping by code. A queued job without a run row answers Queued; a job refused before the copy began answers Failed with the issue code from its ORI-COPY code, never the error text. waitSeconds makes one call wait for the end (0 to 60 seconds), and terminal, timedOut and stopPolling let a playbook poll. Returns status, counts, aggregate issues, batches as progress, duration, whether the run was atomic, the trial and write times in milliseconds, and whether a checkpoint exists. A run that is not yours is answered as not found.';
+        Overview := 'Reads copy runs you own: by runId, by the jobQueueEntryId that Enqueue returned, or the last N runs of a mapping by code. A queued job without a run row answers Queued; a job refused before the copy began answers Failed with the issue code from its ORI-COPY code, never the error text. waitSeconds makes one call wait for the end (0 to 60 seconds), and terminal, timedOut and stopPolling let a playbook poll. Returns status, counts, aggregate issues, batches as progress, duration, whether the run was atomic, the trial and write times in milliseconds, and whether a checkpoint exists. A run whose session has ended, for example after a service restart, answers Stopped with stopPolling true and a nextStep. A run that is not yours is answered as not found.';
         exit(true);
     end;
 

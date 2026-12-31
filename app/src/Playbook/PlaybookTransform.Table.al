@@ -41,12 +41,12 @@ table 10035625 "Playbook Transform ori"
         field(30; "Operation"; Enum "Transform Operation ori")
         {
             Caption = 'Operation', Comment = 'is-IS=Aðgerð';
-            ToolTip = 'Specifies the operation applied to the source value. Format Number and Format Date write text with a .NET format string in Argument 1 and a .NET culture name in Argument 2.', Comment = 'is-IS=Tilgreinir aðgerðina sem beitt er á upprunagildið. Sníða tölu og Sníða dagsetningu skrifa texta með .NET-sniðstreng í viðfangi 1 og .NET-menningarheiti í viðfangi 2.';
+            ToolTip = 'Specifies the operation applied to the source value. Format Number and Format Date write text with a .NET format string in Argument 1 and a .NET culture name in Argument 2. Transform XML uses an XSLT 1.0 stylesheet.', Comment = 'is-IS=Tilgreinir aðgerðina sem beitt er á upprunagildið. Sníða tölu og Sníða dagsetningu skrifa texta með .NET-sniðstreng í viðfangi 1 og .NET-menningarheiti í viðfangi 2. Umbreyta XML notar XSLT 1.0 skjal.';
         }
         field(40; "Argument 1"; Text[250])
         {
             Caption = 'Argument 1', Comment = 'is-IS=Viðfang 1';
-            ToolTip = 'Specifies the constant, the text to replace, the second value, the precision, the property to add up or filter on, the fallback, the second list, the list to look in, the format, the paths that are always lists (Parse XML, separated by commas), the outer element (Write XML), the date formula (Calculate Date, such as -7D or CM+10D), the second date (Days Between), the start position (Substring) or the regular expression (Regex operations, Regex Extract All included, never an @ reference), depending on the operation. The format is a .NET format string, such as 0.00 or dd.MM.yyyy. It is not a Business Central format such as <Day,2>.<Month,2>.<Year4>.', Comment = 'is-IS=Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman eða afmarka á, varagildið, seinni listann, listann sem fletta á upp í, sniðið, slóðirnar sem eru alltaf listar (Þátta XML, aðskildar með kommum), ystu eininguna (Rita XML), dagsetningarregluna (Reikna dagsetningu, til dæmis -7D eða CM+10D), seinni dagsetninguna (Dagar á milli), upphafsstöðuna (Hlutstrengur) eða reglulegu segðina (aðgerðir með reglulegri segð, þar með talin Sækja allt með reglulegri segð, aldrei @-tilvísun), eftir aðgerð. Sniðið er .NET-sniðstrengur, til dæmis 0.00 eða dd.MM.yyyy. Það er ekki Business Central-snið á borð við <Day,2>.<Month,2>.<Year4>.';
+            ToolTip = 'Specifies the constant, the text to replace, the second value, the precision, the property to add up or filter on, the fallback, the second list, the list to look in, the format, the paths that are always lists (Parse XML, separated by commas), the outer element (Write XML), the date formula (Calculate Date, such as -7D or CM+10D), the second date (Days Between), the start position (Substring) or the regular expression (Regex operations, Regex Extract All included, never an @ reference) or the @ path to the stylesheet (Transform XML, empty means the stylesheet of this row), depending on the operation. The format is a .NET format string, such as 0.00 or dd.MM.yyyy. It is not a Business Central format such as <Day,2>.<Month,2>.<Year4>.', Comment = 'is-IS=Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman eða afmarka á, varagildið, seinni listann, listann sem fletta á upp í, sniðið, slóðirnar sem eru alltaf listar (Þátta XML, aðskildar með kommum), ystu eininguna (Rita XML), dagsetningarregluna (Reikna dagsetningu, til dæmis -7D eða CM+10D), seinni dagsetninguna (Dagar á milli), upphafsstöðuna (Hlutstrengur) eða reglulegu segðina (aðgerðir með reglulegri segð, þar með talin Sækja allt með reglulegri segð, aldrei @-tilvísun) eða @-slóðina á XSLT-skjalið (Umbreyta XML, autt merkir XSLT-skjal þessarar línu), eftir aðgerð. Sniðið er .NET-sniðstrengur, til dæmis 0.00 eða dd.MM.yyyy. Það er ekki Business Central-snið á borð við <Day,2>.<Month,2>.<Year4>.';
         }
         field(50; "Argument 2"; Text[250])
         {
@@ -56,7 +56,12 @@ table 10035625 "Playbook Transform ori"
         field(60; "Argument 3"; Text[250])
         {
             Caption = 'Argument 3', Comment = 'is-IS=Viðfang 3';
-            ToolTip = 'Specifies the property that Lookup returns from the matching list entry, the rounding direction of Divide (=, > or <), or KeepDuplicates for Regex Extract All, which keeps every match instead of each value once. Other operations ignore it.', Comment = 'is-IS=Tilgreinir eigindið sem uppfletting skilar úr samsvarandi staki listans, stefnu námundunar við deilingu (=, > eða <) eða KeepDuplicates við Sækja allt með reglulegri segð, sem heldur öllum samsvörunum í stað þess að halda hverju gildi einu sinni. Aðrar aðgerðir nota það ekki.';
+            ToolTip = 'Specifies the property that Lookup returns from the matching list entry, the rounding direction of Divide (=, > or <), or KeepDuplicates for Regex Extract All, which keeps every match instead of each value once. For Transform XML, this field must be empty. Other operations ignore it.', Comment = 'is-IS=Tilgreinir eigindið sem uppfletting skilar úr samsvarandi staki listans, stefnu námundunar við deilingu (=, > eða <) eða KeepDuplicates við Sækja allt með reglulegri segð, sem heldur öllum samsvörunum í stað þess að halda hverju gildi einu sinni. Við aðgerðina Umbreyta XML verður þessi reitur að vera auður. Aðrar aðgerðir nota hann ekki.';
+        }
+        field(70; Stylesheet; Blob)
+        {
+            Caption = 'Stylesheet', Comment = 'is-IS=XSLT-skjal';
+            ToolTip = 'Specifies the XSLT 1.0 stylesheet that belongs to this row only. Transform XML uses it when Argument 1 is empty.', Comment = 'is-IS=Tilgreinir XSLT 1.0 skjalið sem tilheyrir aðeins þessari línu. Umbreyta XML notar það þegar viðfang 1 er autt.';
         }
         field(321; "Step Exists"; Boolean)
         {
@@ -71,4 +76,30 @@ table 10035625 "Playbook Transform ori"
     {
         key(PK; "Playbook Code", "Step No.", "Line No.") { Clustered = true; }
     }
+
+    /// <summary>The stylesheet of this row as text, or an empty text.</summary>
+    /// <returns>The stylesheet.</returns>
+    internal procedure GetStylesheet() Result: Text
+    var
+        InStr: InStream;
+    begin
+        CalcFields(Stylesheet);
+        if not Stylesheet.HasValue() then
+            exit;
+        Stylesheet.CreateInStream(InStr, TextEncoding::UTF8);
+        InStr.Read(Result);
+    end;
+
+    /// <summary>Stores the stylesheet of this row; the caller saves the record.</summary>
+    /// <param name="StylesheetText">The stylesheet. An empty text removes it.</param>
+    internal procedure SetStylesheet(StylesheetText: Text)
+    var
+        OutStr: OutStream;
+    begin
+        Clear(Stylesheet);
+        if StylesheetText = '' then
+            exit;
+        Stylesheet.CreateOutStream(OutStr, TextEncoding::UTF8);
+        OutStr.WriteText(StylesheetText);
+    end;
 }

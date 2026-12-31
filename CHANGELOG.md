@@ -1,6 +1,10 @@
 ## Unreleased — #612 (a playbook run that a lock ended says whether it can be started again)
 - `Orchestrator.Playbook.Run`: when the step named by `failedStepNo` failed on a deadlock or a lock timeout, the answer adds `errorCode` `RecordLocked` and `nextStep`. The text says that the whole run can be started again only when nothing from the run was saved and no step that ran reaches outside Business Central; otherwise it says that part of the run may be done and names the first step that did not complete. The run is never repeated automatically. Other failures answer as before. The help names every message type that counts as inside Business Central; all others, such as `Help.Apps.Get`, do not. The same holds for a step that sends `"expectedCount": "@preview"`. No new object, parameter or message type.
 
+## Unreleased — #506 (copy mapping lookup by `code` or `id`)
+- `Orchestrator.CopyMapping.Preview`, `.Run`, `.Enqueue` and `Orchestrator.CopyRun.Get`: an `id` that is not a GUID is now refused with `InvalidParameter` and parameter `id`, not as a missing `code`. The `MissingParameter` text says that `code` or `id` can be sent. A GUID that matches no mapping of yours is `RecordNotFound` with parameter `id`.
+- The help of the four types lists `MissingParameter` and the `id` refusal. No new objects or parameters. Tests `AC506_*` in 96424.
+
 ## Unreleased — #603 (document sending profile guidance)
 - The last Document Sent guide step now says to choose the sending profile on the customer or vendor and leave the send dialog options as they are, in English and Icelandic.
 - The refusal for a profile without an enabled event line says to send with the profile unchanged. Updated the event guide documentation and Icelandic translations. No behaviour changes or new object IDs.
@@ -44,6 +48,12 @@
 ## Unreleased — #604 (a paged step also accepts `total`)
 - A paged playbook step reads the row count from `noOfRecords` as before. When the answer has no `noOfRecords`, `total` is used if the same answer also has `skip` and `take` as whole numbers. An invalid `noOfRecords` still fails the step.
 - The error of a refused page names both fields. No new object, field, parameter or message type. Tests `PagedStep_Total*`, `PagedStep_InvalidNoOfRecordsBesideTotal_Refused` and `PagedStep_ZeroInTotal_Completes` in `Playbook Run Msg Tests`.
+## Unreleased — #555 (Transform XML with an XSLT stylesheet)
+- Fixed: XML and referenced stylesheets with long leading whitespace are recognized within the existing size limits. Runtime argument refusals retain the first explanation. Argument 3 help now states that Transform XML requires it to be empty. Regression tests extend codeunit 96468; no new object IDs.
+- New Transform operation **Transform XML** (is-IS: **Umbreyta XML**, enum value 33 of `Transform Operation ori`): converts XML with an XSLT 1.0 stylesheet into XML, text or HTML. The stylesheet comes from the row, from a staging id, or from a value of an earlier step (XML text or base64). The result is text.
+- New field 70 `Stylesheet` on `Playbook Transform ori`, with **Edit Stylesheet**, **Import Stylesheet** and **Export Stylesheet** on **Transform Fields**. It goes with the playbook in export and import. A changed stylesheet ends a run that waits, as other changes of the playbook do.
+- A stylesheet that could stop the service is refused before it runs: templates that can start themselves without going down in the XML, and stylesheets over the limits listed in the help. `Orchestrator.Playbook.Verify` makes the same checks for a stylesheet on the row, with the new findings `TransformStylesheetMissing` and `TransformStylesheetInvalid`. For a stylesheet from an earlier step it can only check the path, and says so with `TransformStylesheetNotChecked`, a finding with the new severity `info` that never stops a run or a schedule.
+- New objects: codeunits 10035128 `Playbook XSLT ori` and 10035129 `XSLT Check ori`, page 10035110 `Playbook Stylesheet ori`. Tests `Scenario_555_*` in 96468, 96469 and 96498.
 
 ## Unreleased — #574 (playbook run figures on the Bifröst page)
 - The **Playbook Runs** part on the Bifröst page gets **Runs (24 h)**, **Failed Runs (24 h)**, **Running Now** and **Waiting**. Each opens **Playbook Execution Log** with the runs it counted, newest first. **Runs to Confirm** is unchanged.
@@ -139,6 +149,15 @@
 
 ## Unreleased — #546 (expiry time of a confirmation)
 - The text for an expired confirmation now shows the time as `YYYY-MM-DD HH:mm UTC`, for example `2026-04-03 08:32 UTC`, in English and Icelandic: in the answer of `Orchestrator.Playbook.Resume`, in the error stored on the run and in `error` of `Orchestrator.Playbook.GetRun`. It was written in the regional format of the service session, without a time zone. The field `expiresAt` is unchanged. No new objects.
+
+## Unreleased — #496, #499, #494 (copy mapping: resume, ended session, trial counts)
+- #496: `Blocked` and `Description` no longer raise the Version of a copy mapping. A copy that `Blocked` stops ends with issue code `Blocked` (it was `VersionChanged`) and can be resumed when the mapping is open again. When `resume` is refused because the mapping changed, the next step says that the run cannot be resumed and how to copy the remaining rows. Runs that were stopped by blocking before this version stay refused.
+- #499: `Orchestrator.CopyRun.Get` answers a run whose session has ended as `Stopped`, with `stopPolling` true and a `nextStep`: by run, by job and in the list. The stored run is not changed.
+- #494: level `trial` of `Orchestrator.CopyMapping.Preview` counts an existing row without a changed value as `wouldSkip`, as the run does. The help says that `simulate` does not compare values.
+- #496: the Version also stays the same for a mapping with a source view. Every save of such a mapping raised it before.
+- No new objects. Tests `AC496_*`, `AC499_*` and `AC494_*` in 96424, and `AC496_FilteredMappingKeepsVersion` in 96474.
+- is-IS: ný næstu skref þegar ekki er hægt að halda keyrslu áfram og þegar lotu keyrslu er lokið.
+
 ## Unreleased — #527 (coded refusals of Playbook.Schedule and Event.Preview)
 - `Orchestrator.Playbook.Schedule` refuses a playbook that is already scheduled with `PreconditionFailed`, the parameter `playbookCode` and a next step that says how to open and remove the orchestrator entry. It answered `BusinessCentralError` before. The error text is unchanged.
 - `Orchestrator.Event.Preview` refuses a bad `days`, `webhook`, `webhook.source` or `webhook.type` with `InvalidParameter` (outside the range or too long) or `InvalidParameterFormat` (wrong type), and names the parameter as `data.<name>`. It answered `BusinessCentralError` before. Values that were accepted are still accepted.

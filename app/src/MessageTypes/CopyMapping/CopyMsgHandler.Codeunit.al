@@ -53,7 +53,7 @@ codeunit 10035489 "Copy Msg Handler ori"
     begin
         Parameters.Reset();
         RequestJson := Argument.GetRequestJson();
-        if not Common.ResolveMapping(Argument, RequestJson, Mapping) then
+        if not Common.ResolveMapping(Argument, RequestJson, Mapping, false) then
             exit;
         if not Common.ReadSourceFilter(Argument, RequestJson, Mapping, EntryNo) then
             exit;
@@ -295,7 +295,7 @@ codeunit 10035489 "Copy Msg Handler ori"
     begin
         Parameters.Reset();
         RequestJson := Argument.GetRequestJson();
-        if not Common.ResolveMapping(Argument, RequestJson, Mapping) then
+        if not Common.ResolveMapping(Argument, RequestJson, Mapping, false) then
             exit;
         if not Common.ReadSourceFilter(Argument, RequestJson, Mapping, EntryNo) then
             exit;
@@ -364,7 +364,7 @@ codeunit 10035489 "Copy Msg Handler ori"
             Common.RespondCode(Argument, ResultCode);
             exit;
         end;
-        if not ConfirmedCheck(Argument, Common, Mapping, EntryNo, ExpectedCount, ConfirmedVersion, Matched) then
+        if not ConfirmedCheck(Argument, Common, Mapping, EntryNo, ExpectedCount, ConfirmedVersion, ResumeId, Matched) then
             exit;
         if not ReadAtomic(Argument, RequestJson, Mapping) then
             exit;
@@ -381,6 +381,11 @@ codeunit 10035489 "Copy Msg Handler ori"
         ResultCode := Common.Execute(Mapping.ID, ResumeId, false, CopyRun);
         Engine.SetRunOverrides(false, OnError, 0);
         Engine.SetAtomicOverride(false, false);
+        if ResultCode = 'VersionChanged' then begin
+            Mapping.Get(Mapping.ID);
+            Common.RespondVersionChanged(Argument, Mapping, ResumeId);
+            exit;
+        end;
         if ResultCode <> '' then begin
             Common.RespondRunCode(Argument, Mapping, ResultCode);
             exit;
@@ -419,13 +424,14 @@ codeunit 10035489 "Copy Msg Handler ori"
         ResponseJson: JsonObject;
         CountsJson: JsonObject;
         Matched: Integer;
+        NoResumeId: Guid;
     begin
         if Common.ReadText(RequestJson, 'resume') <> '' then begin
             Common.RespondCode(Argument, 'Blocked');
             exit;
         end;
         if Confirmed then begin
-            if not ConfirmedCheck(Argument, Common, Mapping, EntryNo, ExpectedCount, ConfirmedVersion, Matched) then
+            if not ConfirmedCheck(Argument, Common, Mapping, EntryNo, ExpectedCount, ConfirmedVersion, NoResumeId, Matched) then
                 exit;
         end else begin
             Mapping.Get(Mapping.ID);
@@ -466,12 +472,13 @@ codeunit 10035489 "Copy Msg Handler ori"
         Confirmed: Boolean;
         Matched: Integer;
         JobId: Guid;
+        NoResumeId: Guid;
         ResultCode: Text;
         EntryNo: Integer;
     begin
         Parameters.Reset();
         RequestJson := Argument.GetRequestJson();
-        if not Common.ResolveMapping(Argument, RequestJson, Mapping) then
+        if not Common.ResolveMapping(Argument, RequestJson, Mapping, false) then
             exit;
         if Mapping."Delete Source After Copy" then begin
             Common.RespondCode(Argument, 'DeleteSourceNotAllowed');
@@ -497,7 +504,7 @@ codeunit 10035489 "Copy Msg Handler ori"
             Common.RespondCode(Argument, ResultCode);
             exit;
         end;
-        if not ConfirmedCheck(Argument, Common, Mapping, EntryNo, ExpectedCount, ConfirmedVersion, Matched) then
+        if not ConfirmedCheck(Argument, Common, Mapping, EntryNo, ExpectedCount, ConfirmedVersion, NoResumeId, Matched) then
             exit;
         if not ReadAtomic(Argument, RequestJson, Mapping) then
             exit;
@@ -596,12 +603,12 @@ codeunit 10035489 "Copy Msg Handler ori"
                 PollJobRun(Argument, CopyRun."Job Queue Entry ID", RunId, WaitSeconds, MaxWaitMinutes);
                 exit;
             end;
-            Mapping.SetLoadFields("Source Table ID", "Destination Table ID");
+            Mapping.SetLoadFields("Source Table ID", "Destination Table ID", Version);
             if not Mapping.Get(CopyRun."Mapping ID") then
                 Clear(Mapping);
             RunsJson.Add(RunJson(CopyRun, Mapping));
         end else begin
-            if not Common.ResolveMapping(Argument, RequestJson, Mapping) then
+            if not Common.ResolveMapping(Argument, RequestJson, Mapping, true) then
                 exit;
             Last := 5;
             if not Common.ReadInteger(Argument, RequestJson, 'last', Last, LastPresent) then
@@ -724,7 +731,7 @@ codeunit 10035489 "Copy Msg Handler ori"
         if HasRun then begin
             if CopyRun.SystemModifiedBy <> MappingCheck.GetCallerUserSecurityId() then
                 exit(false);
-            Mapping.SetLoadFields("Source Table ID", "Destination Table ID");
+            Mapping.SetLoadFields("Source Table ID", "Destination Table ID", Version);
             if not Mapping.Get(CopyRun."Mapping ID") then
                 Clear(Mapping);
             RunItem := RunJson(CopyRun, Mapping);
@@ -907,15 +914,39 @@ codeunit 10035489 "Copy Msg Handler ori"
         Checks.Add('sourceFlowFilters', FilterText);
     end;
 
-    local procedure RunJson(CopyRun: Record "Copy Table Run ori"; Mapping: Record "Copy Table Mapping ori") Result: JsonObject
+    /// <summary>#499: answers a run that is stored as Running, but whose session has ended, as Stopped. Only the record in memory changes; the engine corrects the stored row when the mapping runs again.</summary>
+    local procedure ShowEndedSession(var CopyRun: Record "Copy Table Run ori"): Boolean
+    var
+        Engine: Codeunit "Internal Copy Table ori";
+    begin
+        if CopyRun.Status <> CopyRun.Status::Running then
+            exit(false);
+        if Engine.IsRunSessionActive(CopyRun) then
+            exit(false);
+        // The run may have finished, or been resumed, between the read of its row and the look at its session.
+        SelectLatestVersion();
+        if not CopyRun.Get(CopyRun.ID) then
+            exit(false);
+        if CopyRun.Status <> CopyRun.Status::Running then
+            exit(false);
+        if Engine.IsRunSessionActive(CopyRun) then
+            exit(false);
+        CopyRun.Status := CopyRun.Status::Stopped;
+        exit(true);
+    end;
+
+    /// <summary>One run as JSON. CopyRun is var: its Status is Stopped afterwards when the session of the run has ended.</summary>
+    local procedure RunJson(var CopyRun: Record "Copy Table Run ori"; Mapping: Record "Copy Table Mapping ori") Result: JsonObject
     var
         Issues: Record "Copy Table Run Issue ori";
         Checkpoint: Record "Copy Key Map ori";
         Common: Codeunit "Copy Msg Common ori";
         EmptyId: Guid;
         EndTime: DateTime;
+        SessionEnded: Boolean;
         NextStep: Text;
     begin
+        SessionEnded := ShowEndedSession(CopyRun);
         Result.Add('runId', Format(CopyRun.ID, 0, 4));
         Result.Add('runStatus', Common.StatusName(CopyRun.Status));
         if not IsNullGuid(CopyRun."Job Queue Entry ID") then
@@ -946,7 +977,11 @@ codeunit 10035489 "Copy Msg Handler ori"
         Result.Add('checkpoint', Checkpoint.Get(CopyRun."Mapping ID", EmptyId) and (Checkpoint."Run ID" = CopyRun.ID));
         Issues.SetRange("Run ID", CopyRun.ID);
         Result.Add('issues', Common.IssuesJson(Issues, Mapping));
-        NextStep := Common.LockNextStep(CopyRun);
+        // #499 and #498: a run has at most one of the two next steps. A run that a lock stopped is no longer Running.
+        if SessionEnded then
+            NextStep := Common.EndedRunNextStep(CopyRun, Mapping)
+        else
+            NextStep := Common.LockNextStep(CopyRun);
         if NextStep <> '' then
             Result.Add('nextStep', NextStep);
     end;
@@ -977,11 +1012,11 @@ codeunit 10035489 "Copy Msg Handler ori"
 
     /// <summary>Header version first (VersionChanged), then the recomputed count (PreconditionFailed).</summary>
     /// <summary>#354: for a Data Exchange Line mapping the version is scoped to the entry and the count is the entry's distinct lines.</summary>
-    local procedure ConfirmedCheck(var Argument: Record "Message Argument ori"; var Common: Codeunit "Copy Msg Common ori"; var Mapping: Record "Copy Table Mapping ori"; EntryNo: Integer; ExpectedCount: Integer; ConfirmedVersion: Integer; var Matched: Integer): Boolean
+    local procedure ConfirmedCheck(var Argument: Record "Message Argument ori"; var Common: Codeunit "Copy Msg Common ori"; var Mapping: Record "Copy Table Mapping ori"; EntryNo: Integer; ExpectedCount: Integer; ConfirmedVersion: Integer; ResumeId: Guid; var Matched: Integer): Boolean
     begin
         Mapping.Get(Mapping.ID);
         if Common.ScopedVersion(Mapping, EntryNo) <> ConfirmedVersion then begin
-            Common.RespondCode(Argument, 'VersionChanged');
+            Common.RespondVersionChanged(Argument, Mapping, ResumeId);
             exit(false);
         end;
         Matched := Common.SourceCount(Mapping);

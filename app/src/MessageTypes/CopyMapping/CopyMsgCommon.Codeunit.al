@@ -45,39 +45,74 @@ codeunit 10035488 "Copy Msg Common ori"
         end;
     end;
 
-    /// <summary>Finds the caller's own mapping by code or id; a missing and a foreign mapping answer identically.</summary>
-    internal procedure ResolveMapping(var Argument: Record "Message Argument ori"; RequestJson: JsonObject; var Mapping: Record "Copy Table Mapping ori"): Boolean
+    /// <summary>
+    /// Finds the caller's own mapping by code or id; a missing and a foreign mapping answer identically. A code wins over an id.
+    /// RunLookup is true for Orchestrator.CopyRun.Get, where a run can also be named.
+    /// </summary>
+    internal procedure ResolveMapping(var Argument: Record "Message Argument ori"; RequestJson: JsonObject; var Mapping: Record "Copy Table Mapping ori"; RunLookup: Boolean): Boolean
     var
         MappingCheck: Codeunit "Copy Mapping Check ori";
-        Token: JsonToken;
         MappingCode: Text;
+        IdText: Text;
         MappingGuid: Guid;
         Found: Boolean;
     begin
-        if RequestJson.Get('code', Token) and Token.IsValue() then
-            MappingCode := Token.AsValue().AsText();
+        MappingCode := ReadKey(RequestJson, 'code');
         if MappingCode = '' then
-            if RequestJson.Get('id', Token) and Token.IsValue() then
-                if Evaluate(MappingGuid, Token.AsValue().AsText()) then
-                    Found := Mapping.Get(MappingGuid)
-                else
-                    MappingCode := '';
-        if (MappingCode = '') and IsNullGuid(MappingGuid) then begin
-            Argument.RespondWithError("Bifrost Error Code ori"::MissingParameter, MissingCodeErr, 'code', '', CodeExpectedTok, MissingCodeNextTok);
+            IdText := ReadKey(RequestJson, 'id');
+        if (MappingCode = '') and (IdText = '') then begin
+            if RunLookup then
+                Argument.RespondWithError("Bifrost Error Code ori"::MissingParameter, MissingCodeErr, 'code', '', CodeExpectedTok, MissingRunKeyNextTok)
+            else
+                Argument.RespondWithError("Bifrost Error Code ori"::MissingParameter, MissingCodeErr, 'code', '', CodeExpectedTok, MissingCodeNextTok);
             exit(false);
         end;
         if MappingCode <> '' then begin
             Mapping.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
             Mapping.SetRange(Code, CopyStr(MappingCode, 1, MaxStrLen(Mapping.Code)));
             Found := Mapping.FindFirst();
+        end else begin
+            if not Evaluate(MappingGuid, IdText) then begin
+                Argument.RespondWithError("Bifrost Error Code ori"::InvalidParameter, IdNotGuidErr, 'id', IdText, IdExpectedTok, IdNextTok);
+                exit(false);
+            end;
+            Found := Mapping.Get(MappingGuid);
         end;
         if Found then
             Found := Mapping.SystemModifiedBy = MappingCheck.GetCallerUserSecurityId();
         if not Found then begin
-            RespondNotFound(Argument);
+            if IdText <> '' then
+                Argument.RespondWithError("Bifrost Error Code ori"::RecordNotFound, NotFoundErr, 'id', IdText, OwnIdExpectedTok, NotFoundNextTok)
+            else
+                RespondNotFound(Argument);
             exit(false);
         end;
         exit(true);
+    end;
+
+    /// <summary>The text of a lookup key; empty when the key is absent or null. An object or array is returned as its JSON.</summary>
+    local procedure ReadKey(RequestJson: JsonObject; KeyName: Text) Value: Text
+    var
+        Token: JsonToken;
+    begin
+        if not RequestJson.Get(KeyName, Token) then
+            exit('');
+        if not Token.IsValue() then begin
+            Token.WriteTo(Value);
+            exit(Value);
+        end;
+        if Token.AsValue().IsNull() then
+            exit('');
+        exit(Token.AsValue().AsText());
+    end;
+
+    /// <summary>The errors of the mapping lookup by code or id, for the help of the types that use ResolveMapping.</summary>
+    internal procedure AddLookupErrors(var Errors: JsonArray)
+    var
+        Parts: Codeunit "Orch B1 Contract Parts ori";
+    begin
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::MissingParameter, 'code or id is missing.', 'Neither code nor id is sent, or both are empty.', 'Send the code of your own copy mapping in code, or its ID in id.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, 'id: not a GUID.', 'id is sent without code and its value is not a GUID.', 'Send the mapping ID as a GUID in id, or send code.');
     end;
 
     /// <summary>
@@ -401,6 +436,33 @@ codeunit 10035488 "Copy Msg Common ori"
             Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(RefusedErr, IssueCodeName), 'code', IssueCodeName, '', NarrowFilterNextTok)
         else
             RespondCode(Argument, IssueCodeName);
+    end;
+
+    /// <summary>#496: refuses a changed version. When the request resumes the caller's own run and the mapping changed after that run began, a new Preview cannot help, so the next step says how to copy the remaining rows.</summary>
+    internal procedure RespondVersionChanged(var Argument: Record "Message Argument ori"; Mapping: Record "Copy Table Mapping ori"; ResumeId: Guid)
+    var
+        CopyRun: Record "Copy Table Run ori";
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+        IssueCodeName: Text;
+    begin
+        IssueCodeName := 'VersionChanged';
+        if not IsNullGuid(ResumeId) then
+            if CopyRun.Get(ResumeId) then
+                if (CopyRun."Mapping ID" = Mapping.ID) and (CopyRun.SystemModifiedBy = MappingCheck.GetCallerUserSecurityId()) and (CopyRun.Version <> Mapping.Version) then begin
+                    Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(RefusedErr, IssueCodeName), 'code', IssueCodeName, '', NoResumeNextTok);
+                    exit;
+                end;
+        RespondCode(Argument, IssueCodeName);
+    end;
+
+    /// <summary>#499: the next step of a run whose session has ended. It names resume only when the run can be resumed.</summary>
+    internal procedure EndedRunNextStep(CopyRun: Record "Copy Table Run ori"; Mapping: Record "Copy Table Mapping ori"): Text
+    begin
+        if CopyRun.Atomic then
+            exit(EndedAtomicNextTok);
+        if CopyRun.Version <> Mapping.Version then
+            exit(NoResumeNextTok);
+        exit(StrSubstNo(EndedResumeNextTok, Format(CopyRun.ID, 0, 4)));
     end;
 
     /// <summary>True for a table mapping whose atomic:false is refused: it deletes its source, or the Run is in a Commit After Step group (Omit Commit).</summary>
@@ -785,8 +847,16 @@ SourceFilterTok: Label 'sourceFilter', Locked = true;
         DataExchangeHelpTok: Label 'Data Exchange Line mappings (#353): the source is one imported Data Exchange entry, read line by line. A rule''s Source Field ID is a Column No. of the line definition, never a field number of a table. Column values reach the rules through the engine''s internal column buffer (Text up to 2048 characters plus a Blob for longer values), not through SourceRecRef.Field(n). A missing column reads as empty text; a value over 2048 characters for a target that is not a Blob is a Conversion issue and is never truncated. Copy events keep their signatures: for these mappings SourceRecRef is the line''s first Data Exch. Field row (table 1221), and its SystemId is the line identity. Preview, Run and Enqueue need sourceFilter {"dataExchEntryNo": n} (#354): one of your own entries of the mapping''s definition, and only that entry''s lines are read. A missing, foreign or deleted entry, or one of another definition, answers RecordNotFound. For these mappings version also covers the entry, so send it unchanged from Preview with the same sourceFilter.', Comment = 'is-IS=Gagnaskiptalínuvarpanir (#353): uppruninn er ein innflutt gagnaskiptafærsla sem er lesin línu fyrir línu. Source Field ID reglu er dálkanúmer (Column No.) í línuskilgreiningunni, aldrei reitarnúmer í töflu. Dálkagildi berast til reglnanna um innri dálkabiðminni vélarinnar (Text allt að 2048 stafir auk Blob fyrir lengri gildi), ekki um SourceRecRef.Field(n). Dálkur sem vantar er lesinn sem tómur texti; gildi lengra en 2048 stafir fyrir áfangareit sem er ekki Blob er Conversion villa og er aldrei stytt. Afritunaratburðir halda undirskriftum sínum: fyrir þessar varpanir er SourceRecRef fyrsta Data Exch. Field lína línunnar (tafla 1221) og SystemId hennar er auðkenni línunnar. Preview, Run og Enqueue þurfa sourceFilter {"dataExchEntryNo": n} (#354): ein af þínum eigin færslum fyrir skilgreiningu vörpunarinnar, og aðeins línur þeirrar færslu eru lesnar. Færsla sem vantar, er í eigu annars, hefur verið eytt eða tilheyrir annarri skilgreiningu svarar RecordNotFound. Fyrir þessar varpanir nær version einnig yfir færsluna, svo sendu hana óbreytta úr Preview með sömu sourceFilter.';
         NotFoundNextTok: Label 'Send the code of a mapping that you saved yourself, or the runId of one of your own runs.', Comment = 'is-IS=Sendu kóða vörpunar sem þú vistaðir sjálf/ur, eða keyrslukenni þinnar eigin keyrslu.';
         CodeExpectedTok: Label 'the code of one of your own copy mappings', Comment = 'is-IS=kóði einnar af þínum eigin afritunarvörpunum';
-        MissingCodeErr: Label 'Parameter "code" is required.', Comment = 'is-IS=Færibreytan "code" er nauðsynleg.';
-        MissingCodeNextTok: Label 'Send the code of the copy mapping in data.code.', Comment = 'is-IS=Sendu kóða afritunarvörpunarinnar í data.code.';
+        MissingCodeErr: Label 'Parameter "code" or "id" is required.', Comment = 'is-IS=Færibreytan "code" eða "id" er nauðsynleg.';
+        MissingCodeNextTok: Label 'Send the code of the copy mapping in data.code, or its ID in data.id.', Comment = 'is-IS=Sendu kóða afritunarvörpunarinnar í data.code eða auðkenni hennar í data.id.';
+        MissingRunKeyNextTok: Label 'Send data.code or data.id of the copy mapping, or data.runId or data.jobQueueEntryId of a run.', Comment = 'is-IS=Sendu data.code eða data.id afritunarvörpunarinnar, eða data.runId eða data.jobQueueEntryId keyrslu.';
+        IdNotGuidErr: Label 'Parameter "id" is not a GUID.', Comment = 'is-IS=Færibreytan "id" er ekki GUID.';
+        IdExpectedTok: Label 'a GUID', Comment = 'is-IS=GUID';
+        IdNextTok: Label 'Send the ID of your copy mapping as a GUID in data.id, or its code in data.code.', Comment = 'is-IS=Sendu auðkenni afritunarvörpunarinnar sem GUID í data.id eða kóða hennar í data.code.';
+        OwnIdExpectedTok: Label 'the ID of one of your own copy mappings', Comment = 'is-IS=auðkenni einnar af þínum eigin afritunarvörpunum';
+        NoResumeNextTok: Label 'This run cannot be resumed, because the mapping changed after the run began. To copy the remaining rows, start a new run: if Conflict Mode is InsertOnly, first set it to SkipExisting, so that the rows already copied are left alone. Then run Orchestrator.CopyMapping.Preview and send Orchestrator.CopyMapping.Run without resume.', Comment = 'is-IS=Ekki er hægt að halda þessari keyrslu áfram því vörpunin breyttist eftir að keyrslan hófst. Til að afrita færslurnar sem eftir eru skaltu hefja nýja keyrslu: ef árekstrarhamur er Aðeins stofna (InsertOnly) skaltu fyrst breyta honum í Sleppa fyrirliggjandi (SkipExisting), svo að færslur sem þegar hafa verið afritaðar haldist óbreyttar. Keyrðu síðan Orchestrator.CopyMapping.Preview og sendu Orchestrator.CopyMapping.Run án resume.';
+        EndedResumeNextTok: Label 'The session of this run has ended. The finished batches are kept. To copy the remaining rows, run Orchestrator.CopyMapping.Preview, then send Orchestrator.CopyMapping.Run with its version and expectedCount, atomic false and resume %1.', Comment = '%1 = run ID, is-IS=Lotu þessarar keyrslu er lokið. Afritaðar runur haldast. Til að afrita færslurnar sem eftir eru skaltu keyra Orchestrator.CopyMapping.Preview og senda síðan Orchestrator.CopyMapping.Run með version og expectedCount þaðan, atomic false og resume %1.';
+        EndedAtomicNextTok: Label 'The session of this run has ended and nothing was saved. Run Orchestrator.CopyMapping.Preview and start a new run.', Comment = 'is-IS=Lotu þessarar keyrslu er lokið og ekkert var vistað. Keyrðu Orchestrator.CopyMapping.Preview og hefðu nýja keyrslu.';
         RefusedErr: Label '%1: the request was refused and nothing was written.', Comment = '%1 = aggregate issue code, is-IS=%1: beiðninni var hafnað og engu var skrifað.';
         RecordLockedErr: Label 'RecordLocked: another session holds a lock on the same records. Nothing was written.', Comment = 'is-IS=RecordLocked: önnur lota heldur lás á sömu færslum. Engu var skrifað.';
         RecordLockedNextTok: Label 'Send the same call again after a moment.', Comment = 'is-IS=Sendu sama kall aftur eftir smástund.';

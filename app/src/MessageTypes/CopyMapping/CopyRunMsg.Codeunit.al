@@ -68,7 +68,7 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
         Parameters.Add(ContractMgt.Parameter('version', 'integer', true, ScopedVersionLbl + ' Required unless the call is a Commit After Step group member, where the atomic trial pass is the check.'));
         Parameters.Add(ContractMgt.Parameter('onError', 'string', false, 'Stop or SkipRow for this run only; the mapping is not changed.'));
         Parameters.Add(ContractMgt.Parameter('batchSize', 'integer', false, 'Rows per committed batch for this run only, 1 to 5000.'));
-        Parameters.Add(ContractMgt.Parameter('resume', 'string', false, 'runId of a stopped or failed run of this mapping to resume from its checkpoint.'));
+        Parameters.Add(ContractMgt.Parameter('resume', 'string', false, 'runId of a stopped or failed run in batches of this mapping to resume from its checkpoint. Send expectedCount and version from a new Preview. Setting and clearing Blocked, or a new Description, does not prevent it; any other change to the mapping, its rules or its value maps does.'));
         exit(true);
     end;
 
@@ -106,6 +106,7 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
 
     procedure GetErrors(var Errors: JsonArray): Boolean
     var
+        CopyCommon: Codeunit "Copy Msg Common ori";
         Parts: Codeunit "Orch B1 Contract Parts ori";
         AtomicErrorLbl: Label 'atomic: must be a boolean; nothing was written.', Locked = true;
         AtomicCauseLbl: Label 'atomic was sent with a value other than true or false, for example a text or null.', Locked = true;
@@ -120,13 +121,15 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, PostingText3Lbl, PostingText4Lbl, PostingText5Lbl);
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, PostingText6Lbl, PostingText7Lbl, PostingText8Lbl);
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'The copy mapping or run was not found.', 'The mapping does not exist or belongs to another user.', 'Send the code of a mapping you saved yourself.');
-        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Blocked / VersionChanged / OpenTransaction / NoFieldRules / Policy / ClassificationDowngrade: nothing was written.', 'The mapping is Blocked, changed after Preview, has no rules, is refused by permissions or protection, copies a sensitive field into an open field, or the call is inside an open transaction.', 'Resolve the reported precondition, Preview again and send the new version and expectedCount.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Blocked / VersionChanged / OpenTransaction / NoFieldRules / Policy / ClassificationDowngrade: nothing was written.', 'The mapping is Blocked, changed after Preview, has no rules, is refused by permissions or protection, copies a sensitive field into an open field, or the call is inside an open transaction.', 'Resolve the reported precondition, Preview again and send the new version and expectedCount. A request with resume that answers VersionChanged because the mapping changed after the run began cannot be resumed: nextStep says how to copy the remaining rows.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'UseEnqueue: nothing was written.', 'The mapping has more than 5000 source rows for a foreground run that did not come through the dispatcher (a playbook step or MCP). An outer timeout still applies.', 'Use Orchestrator.CopyMapping.Enqueue only for an open mapping while setup mode is off. Otherwise narrow the source filter to at most 5000 rows, Preview again, then use Orchestrator.CopyMapping.Run with that preview''s version and expectedCount; restricted mappings need setup mode. Repeat for each part.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'PreconditionFailed: expectedCount does not match.', 'The number of source rows differs from expectedCount.', 'Preview again and send the returned expectedCount.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, AtomicErrorLbl, AtomicCauseLbl, AtomicFixLbl);
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, OnErrorErrorLbl, OnErrorCauseLbl, OnErrorFixLbl);
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, AtomicLimitErrorLbl, AtomicLimitCauseLbl, AtomicLimitFixLbl);
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::Retryable, 'RecordLocked: another session holds a lock on the same records. Nothing was written.', 'A deadlock or a lock timeout stopped the start checks or an atomic run, for example while another session saves a mapping or runs a copy.', 'Send the same call again after a moment.');
+        CopyCommon.AddLookupErrors(Errors);
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::MissingParameter, 'expectedCount or version is missing.', 'The confirmation from Preview is incomplete.', 'Preview the mapping and send its expectedCount and version.');
         exit(true);
     end;
 
