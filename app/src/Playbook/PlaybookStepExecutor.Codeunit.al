@@ -33,11 +33,15 @@ codeunit 10035572 "Playbook Step Executor ori"
 
         MsgExecutor.SetParameters(MessageType, ResolveSubject(Subject, RequestText), RequestText);
         Workspace.EnterStep();
+        // #612: the platform code of this call only, so an older error is never read.
+        ClearLastError();
         if not MsgExecutor.Run() then begin
             ResponseText := GetLastErrorText();
             IsError := true;
         end else
             ResponseText := MsgExecutor.GetResponseText();
+        PlatformErrorCode := GetLastErrorCode();
+        CallRaised := IsError;
         Workspace.LeaveStep();
 
         if IsError then
@@ -50,6 +54,22 @@ codeunit 10035572 "Playbook Step Executor ori"
         LogStep(Workspace.MessageTypeToText(MessageType), RequestText, ResponseText, not IsError, ErrorText, CurrentDateTime() - StartTime);
         exit(not IsError);
     end;
+
+    /// <summary>#612: the platform error code read directly after the last call, empty when nothing raised.</summary>
+    internal procedure GetPlatformErrorCode(): Text
+    begin
+        exit(PlatformErrorCode);
+    end;
+
+    /// <summary>#612: true when the last call raised an error instead of answering.</summary>
+    internal procedure DidRaise(): Boolean
+    begin
+        exit(CallRaised);
+    end;
+
+    var
+        PlatformErrorCode: Text;
+        CallRaised: Boolean;
 
     local procedure LogStep(MessageType: Text; RequestText: Text; ResponseText: Text; Success: Boolean; ErrorText: Text; Elapsed: Duration)
     var

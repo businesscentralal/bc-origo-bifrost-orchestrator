@@ -38,6 +38,21 @@ codeunit 96455 "Data Copy Playbook Tests ori"
         Poll356Tok: Label 'BIFT-356-PB', Locked = true;
         Playbook501Tok: Label 'BIFT-501', Locked = true;
         // The write fails when item equals failOn: for the even steps.
+        Lock612Tok: Label 'BIFT-612', Locked = true;
+        Child612Tok: Label 'BIFT-612C', Locked = true;
+        Call612Tok: Label '{"playbookCode":"%1","ignoreWarnings":true}', Locked = true;
+        Update612Tok: Label '{"tableName":"Copy Marker Target ori","data":[{"primaryKey":{"No_":%1},"fields":{"Value":"L612"}}]}', Locked = true;
+        RawLock612Tok: Label '{"mode":"write","source":"L612-RAW","item":"1","lock":"true"}', Locked = true;
+        Outside612Tok: Label '{"mode":"write","source":"L612-OUT","item":"1"}', Locked = true;
+        List612Tok: Label '{"mode":"list"}', Locked = true;
+        Fail612Tok: Label '{"mode":"write","source":"L612-ERR","item":"1","failOn":"1"}', Locked = true;
+        Restart612EnTxt: Label 'Nothing from this run was saved and no step that ran reaches outside Business Central. You can start the whole run again.', Locked = true;
+        Restart612IsTxt: Label 'Ekkert úr þessari keyrslu var vistað og ekkert skref sem keyrði nær út fyrir Business Central. Hægt er að ræsa alla keyrsluna aftur.', Locked = true;
+        Check612EnTxt: Label 'Part of the run may be done. The first step that did not complete is step %1. Check what was saved or sent before you start the run again.', Locked = true;
+        Check612IsTxt: Label 'Hluta keyrslunnar gæti verið lokið. Fyrsta skrefið sem kláraðist ekki er skref %1. Athugaðu hvað var vistað eða sent áður en þú ræsir keyrsluna aftur.', Locked = true;
+        Items612EnTxt: Label 'Part of the run may be done, and some items of step %1 may be done. Step %1 is the first step that did not complete. Check what was saved or sent before you start the run again.', Locked = true;
+        Items612IsTxt: Label 'Hluta keyrslunnar gæti verið lokið og sumum hlutum í skrefi %1 gæti verið lokið. Skref %1 er fyrsta skrefið sem kláraðist ekki. Athugaðu hvað var vistað eða sent áður en þú ræsir keyrsluna aftur.', Locked = true;
+        SavedGuard612: Text;
         GroupWrite501Tok: Label '{"mode":"write","source":"CG501-%1","item":"0","failOn":"%2"}', Locked = true;
         Def501Tok: Label 'T353X501', Locked = true;
         Mapping501Tok: Label 'T501', Locked = true;
@@ -1442,5 +1457,347 @@ codeunit 96455 "Data Copy Playbook Tests ori"
     local procedure InstanceOf501(Response: JsonObject) InstanceId: Guid
     begin
         Evaluate(InstanceId, TextOf501(Response, 'instanceId'));
+    end;
+
+    // ---- #612: a playbook run that a lock ended says whether it can be started again ----------
+
+    /// <summary>AC1, AC2, AC4, AC7: the lock rolls back a group whose members stay inside Business Central.</summary>
+    [Test]
+    procedure Lock612_GroupWithNothingSaved_CanStartAgain()
+    begin
+        Init612();
+        AddStep612(Lock612Tok, 10, "Message Type ori"::"Data.Records.Set", Insert612(), false);
+        AddStep612(Lock612Tok, 20, "Message Type ori"::"Data.Records.Set", Update612(1), true);
+        AssertLocked612(20, Restart612EnTxt, 1033);
+        AssertLocked612(20, Restart612IsTxt, 1039);
+        Assert.AreEqual(0, Markers612(), 'The group saved nothing');
+        Assert.AreEqual(4, StepRows612(), 'Each member ran once per run; nothing is repeated');
+        Cleanup612();
+    end;
+
+    /// <summary>AC2: the same rolled back group gives the careful text only because its last member reaches outside.</summary>
+    [Test]
+    procedure Lock612_GroupWithOutsideMember_Careful()
+    var
+        Fixture: Codeunit "Effect Contract Fixture ori";
+    begin
+        Init612();
+        Fixture.SetCommitGroupWrite(false);
+        AddStep612(Lock612Tok, 10, "Message Type ori"::"Data.Records.Set", Insert612(), false);
+        AddStep612(Lock612Tok, 20, "Message Type ori"::"Storage.Test.External", RawLock612Tok, true);
+        AssertLocked612(20, StrSubstNo(Check612EnTxt, 10), 1033);
+        AssertLocked612(20, StrSubstNo(Check612IsTxt, 10), 1039);
+        Cleanup612();
+    end;
+
+    /// <summary>AC2, AC7: an earlier group was saved.</summary>
+    [Test]
+    procedure Lock612_AfterSavedGroup_Careful()
+    begin
+        Init612();
+        AddStep612(Lock612Tok, 10, "Message Type ori"::"Data.Records.Set", Insert612(), false);
+        AddStep612(Lock612Tok, 20, "Message Type ori"::"Data.Records.Set", Insert612(), true);
+        AddStep612(Lock612Tok, 30, "Message Type ori"::"Data.Records.Set", Insert612(), false);
+        AddStep612(Lock612Tok, 40, "Message Type ori"::"Data.Records.Set", Update612(1), true);
+        AssertLocked612(40, StrSubstNo(Check612EnTxt, 30), 1033);
+        Assert.AreEqual(2, Markers612(), 'Both members of the first group stay saved');
+        AssertLocked612(40, StrSubstNo(Check612IsTxt, 30), 1039);
+        Cleanup612();
+    end;
+
+    /// <summary>AC2, AC7: a step that reaches outside ran before the lock.</summary>
+    [Test]
+    procedure Lock612_AfterOutsideStep_Careful()
+    var
+        Fixture: Codeunit "Effect Contract Fixture ori";
+    begin
+        Init612();
+        Fixture.SetCommitGroupWrite(false);
+        AddStep612(Lock612Tok, 10, "Message Type ori"::"Storage.Test.External", Outside612Tok, true);
+        AddStep612(Lock612Tok, 20, "Message Type ori"::"Data.Records.Set", Update612(1), true);
+        AssertLocked612(20, StrSubstNo(Check612EnTxt, 20), 1033);
+        AssertLocked612(20, StrSubstNo(Check612IsTxt, 20), 1039);
+        Cleanup612();
+    end;
+
+    /// <summary>AC2: a single Data.Records.Set that answers the lock itself saved nothing.</summary>
+    [Test]
+    procedure Lock612_SingleRecordsSet_CanStartAgain()
+    begin
+        Init612();
+        AddStep612(Lock612Tok, 10, "Message Type ori"::"Data.Records.Set", Update612(1), true);
+        AssertLocked612(10, Restart612EnTxt, 1033);
+        AssertLocked612(10, Restart612IsTxt, 1039);
+        Cleanup612();
+    end;
+
+    /// <summary>AC3: a lock that the platform raises in a single writing step proves no rollback.</summary>
+    [Test]
+    procedure Lock612_SingleWriteRawLock_Careful()
+    var
+        Fixture: Codeunit "Effect Contract Fixture ori";
+    begin
+        Init612();
+        Fixture.SetCommitGroupWrite(false);
+        AddStep612(Lock612Tok, 10, "Message Type ori"::"Test.Orchestrator.CommitGroupWrite", RawLock612Tok, true);
+        AssertLocked612(10, StrSubstNo(Check612EnTxt, 10), 1033);
+        AssertLocked612(10, StrSubstNo(Check612IsTxt, 10), 1039);
+        Cleanup612();
+    end;
+
+    /// <summary>AC2: a repeating step names the step and says that some items may be done.</summary>
+    [Test]
+    procedure Lock612_ForEach_SaysSomeItemsMayBeDone()
+    var
+        Fixture: Codeunit "Effect Contract Fixture ori";
+    begin
+        Init612();
+        Fixture.SetCommitGroupWrite(false);
+        AddStep612(Lock612Tok, 10, "Message Type ori"::"Test.Orchestrator.CommitGroupWrite", List612Tok, true);
+        PlaybookLib.AddStep(Lock612Tok, 20, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Records.Set", Update612(1), 10, 'items', 0);
+        PlaybookLib.AddStatusSuccessCondition(Lock612Tok, 20);
+        AssertLocked612(20, StrSubstNo(Items612EnTxt, 20), 1033);
+        AssertLocked612(20, StrSubstNo(Items612IsTxt, 20), 1039);
+        Cleanup612();
+    end;
+
+    /// <summary>Clarification 7: a lock in a called playbook gives the calling run the lock code and the careful text.</summary>
+    [Test]
+    procedure Lock612_CalledPlaybook_Careful()
+    begin
+        Init612();
+        PlaybookLib.CreatePlaybook(Child612Tok);
+        AddStep612(Child612Tok, 10, "Message Type ori"::"Data.Records.Set", Update612(1), true);
+        AddStep612(Lock612Tok, 10, "Message Type ori"::"Orchestrator.Playbook.Run", StrSubstNo(Call612Tok, Child612Tok), true);
+        AssertLocked612(10, StrSubstNo(Check612EnTxt, 10), 1033);
+        AssertLocked612(10, StrSubstNo(Check612IsTxt, 10), 1039);
+        Cleanup612();
+    end;
+
+    /// <summary>AC5, AC7: a failure that is not a lock answers without the new fields.</summary>
+    [Test]
+    procedure Lock612_OrdinaryError_NoNewFields()
+    var
+        Fixture: Codeunit "Effect Contract Fixture ori";
+        Response: JsonObject;
+        LanguageId: Integer;
+    begin
+        Init612();
+        Fixture.SetCommitGroupWrite(false);
+        AddStep612(Lock612Tok, 10, "Message Type ori"::"Test.Orchestrator.CommitGroupWrite", Fail612Tok, true);
+        foreach LanguageId in Languages612() do begin
+            Response := Run612(LanguageId);
+            Assert.AreEqual('Failed', TextOf501(Response, 'playbookStatus'), 'playbookStatus');
+            Assert.AreEqual('10', TextOf501(Response, 'failedStepNo'), 'failedStepNo');
+            Assert.IsFalse(Response.Contains('errorCode'), 'errorCode');
+            Assert.IsFalse(Response.Contains('nextStep'), 'nextStep');
+        end;
+        Cleanup612();
+    end;
+
+    /// <summary>AC1: the lock answer of a restricted user carries the same fields.</summary>
+    [Test]
+    procedure Lock612_RestrictedPermissions_CanStartAgain()
+    var
+        NoMapping: Record "Copy Table Mapping ori";
+        Lower: Codeunit "Library - Lower Permissions";
+        Holder: Codeunit "Ok Sample";
+        Response: JsonObject;
+        ResponseText: Text;
+    begin
+        Init612();
+        AddStep612(Lock612Tok, 10, "Message Type ori"::"Data.Records.Set", Update612(1), true);
+        Holder.StartHolder(NoMapping, 'TARGET', 60);
+        Lower.SetExactPermissionSet('BIFROST Full ori');
+        Lower.AddPermissionSet('BIFROST API ori');
+        Lower.AddPermissionSet('BIFROST Orchestr ori');
+        Lower.AddPermissionSet('Orch T Lock612 ori');
+        Database.LockTimeoutDuration(1);
+        Response := Run612(1033);
+        Lower.SetOutsideO365Scope();
+        Holder.StopHolder(NoMapping.ID);
+        Response.WriteTo(ResponseText);
+        Assert.AreEqual('RecordLocked', TextOf501(Response, 'errorCode'), ResponseText);
+        Assert.AreEqual(Restart612EnTxt, TextOf501(Response, 'nextStep'), 'nextStep');
+        Cleanup612();
+    end;
+
+    /// <summary>AC2, AC3: the closed list. No call is made.</summary>
+    [Test]
+    procedure Lock612_InsideList_FailsClosed()
+    var
+        Guard: Codeunit "Playbook Effect Guard ori";
+        Request: JsonObject;
+    begin
+        Assert.IsTrue(Guard.IsInsideBusinessCentral("Message Type ori"::"Data.Records.Set", Request, false), 'Records.Set');
+        Assert.IsTrue(Guard.IsInsideBusinessCentral("Message Type ori"::"Help.Tables.Get", Request, false), 'Help.Tables.Get');
+        Assert.IsFalse(Guard.IsInsideBusinessCentral("Message Type ori"::"Help.Apps.Get", Request, true), 'Help.Apps.Get can call out');
+        Assert.IsFalse(Guard.IsInsideBusinessCentral("Message Type ori"::"Storage.Test.External", Request, true), 'Storage');
+        Assert.IsFalse(Guard.IsInsideBusinessCentral("Message Type ori"::"Orchestrator.Email.Send", Request, true), 'E-mail');
+        Assert.IsFalse(Guard.IsInsideBusinessCentral("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", Request, true), 'Enqueue');
+        Assert.IsTrue(Guard.IsImportRequestInside(Request, true), 'Plain import');
+        Assert.IsFalse(Guard.IsImportRequestInside(Request, false), 'Unreadable request');
+        Request.ReadFrom('{"storageCode":"X"}');
+        Assert.IsFalse(Guard.IsImportRequestInside(Request, true), 'storageCode');
+        Request.ReadFrom('{"path":""}');
+        Assert.IsFalse(Guard.IsImportRequestInside(Request, true), 'path, also empty');
+        Request.ReadFrom('{"process":true}');
+        Assert.IsFalse(Guard.IsImportRequestInside(Request, true), 'process true');
+        Request.ReadFrom('{"process":"@10.flag"}');
+        Assert.IsFalse(Guard.IsImportRequestInside(Request, true), 'process unresolved');
+        Request.ReadFrom('{"process":false}');
+        Assert.IsTrue(Guard.IsImportRequestInside(Request, true), 'process false');
+    end;
+
+    local procedure Init612()
+    var
+        Target: Record "Copy Marker Target ori";
+        Index: Integer;
+    begin
+        Cleanup612();
+        for Index := 1 to 2 do begin
+            Target.Init();
+            Target."No." := 612000 + Index;
+            Target.Insert(false);
+        end;
+        PlaybookLib.CreatePlaybook(Lock612Tok);
+        // Data.Records.Set writes the fixture tables only with the change log write guard open.
+        SavedGuard612 := SetWriteGuard612('Open');
+        Commit();
+    end;
+
+    local procedure SetWriteGuard612(NewValue: Text) Previous: Text
+    var
+        SetupPage: TestPage "Setup ori";
+        PreviousLanguage: Integer;
+    begin
+        // The option is set by its English caption, whatever language the test session runs in.
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        SetupPage.OpenEdit();
+        Previous := SetupPage."ChangeLog Write Guard ori".Value();
+        SetupPage."ChangeLog Write Guard ori".SetValue(NewValue);
+        SetupPage.Close();
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure Cleanup612()
+    var
+        Target: Record "Copy Marker Target ori";
+        Marker: Record "Test Run Marker";
+    begin
+        PlaybookLib.Cleanup(Lock612Tok);
+        PlaybookLib.Cleanup(Child612Tok);
+        Target.SetRange("No.", 612001, 612002);
+        Target.DeleteAll(false);
+        Marker.SetFilter(Source, 'L612*');
+        Marker.DeleteAll(false);
+        if SavedGuard612 <> '' then
+            SetWriteGuard612(SavedGuard612);
+        SavedGuard612 := '';
+        Commit();
+    end;
+
+    local procedure AddStep612(PlaybookCode: Code[20]; StepNo: Integer; MessageType: Enum "Message Type ori"; Template: Text; CommitAfter: Boolean)
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        PlaybookLib.AddStep(PlaybookCode, StepNo, "Playbook Step Type ori"::Action, MessageType, Template, 0, '', 0);
+        Step.Get(PlaybookCode, StepNo);
+        Step."Commit After Step" := CommitAfter;
+        Step.Modify(false);
+        // An answer with status Error fails a step only through its Success condition.
+        if not (MessageType in ["Message Type ori"::"Orchestrator.Playbook.Run"]) then
+            PlaybookLib.AddStatusSuccessCondition(PlaybookCode, StepNo);
+    end;
+
+    /// <summary>A member of a commit group names no next step; the library links each new step to the one before it.</summary>
+    local procedure Ungroup612()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        Step.SetRange("Playbook Code", Lock612Tok);
+        Step.SetRange("Commit After Step", false);
+        if Step.FindSet() then
+            repeat
+                PlaybookLib.SetNextSteps(Lock612Tok, Step."Step No.", 0, 0);
+            until Step.Next() = 0;
+    end;
+
+    local procedure Insert612(): Text
+    begin
+        // A new row each time: the entry number is assigned by the table.
+        exit('{"tableName":"Test Run Marker","data":[{"primaryKey":{"EntryNo_":0},"fields":{"Source":"L612-SET"}}]}');
+    end;
+
+    local procedure Update612(Row: Integer): Text
+    begin
+        exit(StrSubstNo(Update612Tok, Format(612000 + Row, 0, 9)));
+    end;
+
+    local procedure Run612(LanguageId: Integer): JsonObject
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Helper: Codeunit "Orch Dispatch Helper ori";
+        Request: JsonObject;
+    begin
+        Request.Add('playbookCode', Lock612Tok);
+        Request.Add('ignoreWarnings', true);
+        TempArgument.Init();
+        TempArgument.ID := CreateGuid();
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(Request);
+        Ungroup612();
+        Commit();
+        Helper.ExecuteInLanguage("Message Type ori"::"Orchestrator.Playbook.Run", TempArgument, LanguageId);
+        exit(TempArgument.GetResponseJson());
+    end;
+
+    local procedure AssertLocked612(FailedStepNo: Integer; NextStep: Text; LanguageId: Integer)
+    var
+        NoMapping: Record "Copy Table Mapping ori";
+        Holder: Codeunit "Ok Sample";
+        Response: JsonObject;
+        ResponseText: Text;
+    begin
+        Holder.StartHolder(NoMapping, 'TARGET', 60);
+        Database.LockTimeoutDuration(1);
+        Response := Run612(LanguageId);
+        Holder.StopHolder(NoMapping.ID);
+        Response.WriteTo(ResponseText);
+        Assert.AreEqual('Success', TextOf501(Response, 'status'), ResponseText);
+        Assert.AreEqual('Failed', TextOf501(Response, 'playbookStatus'), ResponseText);
+        Assert.AreEqual(Format(FailedStepNo, 0, 9), TextOf501(Response, 'failedStepNo'), ResponseText);
+        Assert.AreEqual('RecordLocked', TextOf501(Response, 'errorCode'), ResponseText);
+        Assert.AreEqual(NextStep, TextOf501(Response, 'nextStep'), ResponseText);
+    end;
+
+    local procedure Languages612() Languages: List of [Integer]
+    begin
+        Languages.Add(1033);
+        Languages.Add(1039);
+    end;
+
+    local procedure Markers612(): Integer
+    var
+        Marker: Record "Test Run Marker";
+    begin
+        Marker.SetFilter(Source, 'L612*');
+        exit(Marker.Count());
+    end;
+
+    local procedure StepRows612(): Integer
+    var
+        Instance: Record "Playbook Instance ori";
+        StepLog: Record "Playbook Step Log ori";
+        Rows: Integer;
+    begin
+        Instance.SetRange("Playbook Code", Lock612Tok);
+        if Instance.FindSet() then
+            repeat
+                StepLog.SetRange("Instance ID", Instance.ID);
+                Rows += StepLog.Count();
+            until Instance.Next() = 0;
+        exit(Rows);
     end;
 }

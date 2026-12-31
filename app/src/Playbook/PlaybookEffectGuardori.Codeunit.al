@@ -463,19 +463,109 @@ codeunit 10035554 "Playbook Effect Guard ori"
         exit(Request.ReadFrom(Text));
     end;
 
+    // ---- Lock answers (issue #612): which steps stay inside Business Central ----
+
+    /// <summary>
+    /// True when a step of this type stays inside Business Central. A closed list of exact names (ruling on #612), so
+    /// every other type, also one added later, answers false. It judges the message type itself, not code that other
+    /// extensions attach to table triggers. DataExchange.Import.Run is inside only when its resolved request is readable,
+    /// names neither storageCode nor path and does not set process to true.
+    /// </summary>
+    /// <param name="MessageType">The type a step dispatches.</param>
+    /// <param name="Request">The resolved request of the call.</param>
+    /// <param name="RequestKnown">False when the request is not a readable JSON object.</param>
+    /// <returns>True when the type is on the list.</returns>
+    procedure IsInsideBusinessCentral(MessageType: Enum "Message Type ori"; Request: JsonObject; RequestKnown: Boolean): Boolean
+    var
+        TypeName: Text;
+    begin
+        TypeName := TypeNameOf(MessageType);
+        if TypeName in ['Help.Tables.Get', 'Help.Fields.Get', 'Help.MessageTypes.Get', 'Help.Implementation.Get', 'Help.Permissions.Get',
+                        'Help.NextLineNo.Get', 'Help.TableRelations.Get', 'Help.WhoAmI.Get', 'Help.PageUrl.Get', 'Help.Bifrost.Get',
+                        'Help.Namespaces.Get', 'Help.Orchestrator.Get', 'Data.Records.Get', 'Data.Records.Set',
+                        'Orchestrator.CopyMapping.Preview', 'Orchestrator.CopyMapping.Run', 'Orchestrator.CopyRun.Get',
+                        'Orchestrator.Playbook.Verify']
+        then
+            exit(true);
+        if TypeName <> 'DataExchange.Import.Run' then
+            exit(false);
+        exit(IsImportRequestInside(Request, RequestKnown));
+    end;
+
+    /// <summary>
+    /// True when the resolved request of DataExchange.Import.Run reads no file through a storage connector and posts
+    /// nothing: it is readable, names neither storageCode nor path and does not set process to true.
+    /// </summary>
+    /// <param name="Request">The resolved request.</param>
+    /// <param name="RequestKnown">False when the request is not a readable JSON object.</param>
+    /// <returns>True for a request that stays inside Business Central.</returns>
+    internal procedure IsImportRequestInside(Request: JsonObject; RequestKnown: Boolean): Boolean
+    var
+        Token: JsonToken;
+    begin
+        if not RequestKnown then
+            exit(false);
+        if Request.Contains('storageCode') or Request.Contains('path') then
+            exit(false);
+        if not Request.Get('process', Token) then
+            exit(true);
+        if not Token.IsValue() then
+            exit(false);
+        if Token.AsValue().IsNull() then
+            exit(true);
+        exit(ResolvedBool(Token.AsValue().AsText()) = 2);
+    end;
+
+    /// <summary>True when the effect contract of the type says read. An unknown or missing contract answers false.</summary>
+    /// <param name="MessageType">The type a step dispatches.</param>
+    /// <returns>True for a type that only reads.</returns>
+    procedure DeclaresReadOnly(MessageType: Enum "Message Type ori"): Boolean
+    var
+        Contract: Interface "Msg Contract ori";
+        Effect: JsonObject;
+        EffectToken: JsonToken;
+    begin
+        if not MessageType.Ordinals().Contains(MessageType.AsInteger()) then
+            exit(false);
+        Contract := MessageType;
+        if not Contract.GetEffect(Effect) then
+            exit(false);
+        if not Effect.Get('effect', EffectToken) then
+            exit(false);
+        if not EffectToken.IsValue() then
+            exit(false);
+        if EffectToken.AsValue().IsNull() or EffectToken.AsValue().IsUndefined() then
+            exit(false);
+        exit(EffectToken.AsValue().AsText() = 'read');
+    end;
+
+    /// <summary>True when the request of a Copy Run is atomic for certain; false when it is not, or cannot be decided.</summary>
+    /// <param name="Request">The resolved request.</param>
+    /// <returns>True for an effectively atomic run.</returns>
+    procedure IsAtomicCopyRequest(Request: JsonObject): Boolean
+    begin
+        exit(CopyRequestMode(Request) = 1);
+    end;
+
     /// <summary>Effective mode of a Copy Run member: 1 atomic, 2 not atomic, 0 not decidable from literals.</summary>
     local procedure CopyRunMode(Step: Record "Playbook Step ori"): Integer
     var
+        Request: JsonObject;
+    begin
+        if not ReadRequest(Step, Request) then
+            exit(0);
+        exit(CopyRequestMode(Request));
+    end;
+
+    local procedure CopyRequestMode(Request: JsonObject): Integer
+    var
         Mapping: Record "Copy Table Mapping ori";
         MappingCheck: Codeunit "Copy Mapping Check ori";
-        Request: JsonObject;
         Token: JsonToken;
         Mode: Integer;
         CodeText: Text;
         MappingFound: Boolean;
     begin
-        if not ReadRequest(Step, Request) then
-            exit(0);
         // Resolve the source before a literal atomic:false. Data Exchange is always atomic (#353/#355),
         // including when the request says false. A table source still lets the request override the mapping.
         if Request.Get('code', Token) then

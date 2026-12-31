@@ -4,6 +4,8 @@
 /// </summary>
 namespace Origo.Bifrost.Orchestrator;
 
+using Origo.Bifrost;
+
 codeunit 10035546 "Playbook JSON Helper ori"
 {
     Access = Internal;
@@ -74,6 +76,32 @@ codeunit 10035546 "Playbook JSON Helper ori"
             exit(false);
         ErrorText := GetTextProperty(ResponseJson, 'error');
         exit(true);
+    end;
+
+    /// <summary>
+    /// #612: true when a call ended on a lock: it raised a lock code, or answered Retryable for a lock. The text of an
+    /// error is never read.
+    /// </summary>
+    /// <param name="MessageType">The type that was called.</param>
+    /// <param name="ResponseText">The answer.</param>
+    /// <param name="PlatformCode">The platform error code read directly after the call.</param>
+    /// <param name="Raised">True when the call raised instead of answering.</param>
+    /// <returns>True for a lock.</returns>
+    procedure IsLockAnswer(MessageType: Enum "Message Type ori"; ResponseText: Text; PlatformCode: Text; Raised: Boolean): Boolean
+    var
+        CopyCommon: Codeunit "Copy Msg Common ori";
+        ResponseJson: JsonObject;
+    begin
+        if Raised then
+            exit(CopyCommon.IsLockCode(PlatformCode));
+        if (ResponseText = '') or not ResponseJson.ReadFrom(ResponseText) then
+            exit(false);
+        // A called playbook names the lock in its own answer.
+        if MessageType = "Message Type ori"::"Orchestrator.Playbook.Run" then
+            exit(GetTextProperty(ResponseJson, 'errorCode') = 'RecordLocked');
+        if GetTextProperty(ResponseJson, 'code') <> 'Retryable' then
+            exit(false);
+        exit((GetTextProperty(ResponseJson, 'received') = 'RecordLocked') or CopyCommon.IsLockCode(PlatformCode));
     end;
 
     local procedure GetTextProperty(Source: JsonObject; PropertyName: Text): Text

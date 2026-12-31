@@ -24,6 +24,7 @@ Tests: 96400-96499 (moved 2026-09-05 from the originally proposed 96300-96399: t
 - #512: no product objects; test permission set 96409 `Guard Caller ori`, tests `AC512_*` in 96428.
 - #559: codeunits 10035126 `Playbook Question ori` and 10035127 `Playbook Question Verify ori`, pages 10035106 `Playbook Answer ori` and 10035109 `Playbook Answer Choices ori`, fields 174–180 on `Playbook Step ori`, field 36 on `JQ Parameter ori` (10035125 is used by PR #585). Tests `Q559_*` extend 96407.
 - #536: permission set 10035109 `BIFROST EmailSnd ori`; test permission set 96431 `Orch Mock Email ori`. Tests extend 96436 and 96452.
+- #612: test permission set 96428 `Orch T Lock612 ori`; no product object IDs. Tests `Lock612_*` in 96455; `Ok Sample` (96410) holds the locks (action `TARGET`).
 - #498: no new object IDs; `Copy Issue Code ori` value 28 `RecordLocked`. Tests `AC498_*` in 96408; the second session that holds the locks is `Ok Sample` (96410) with a `LOCK498|` parameter (no free test codeunit ID).
 - #533: table 10035108 `Playbook Log Read Right ori`, permission set 10035108 `BIFROST PlaybLog ori`, codeunit 10035124 `Playbook Log Access ori` (10035107 table and permission set are used by PR #539). Tests extend 96495; test permission set 96430 `Orch T Execute ori`.
 - #469: tables 10035105/10035106, page 10035105, permission sets 10035105/10035106, codeunits 10035116–10035122 and enumextension 10035106. Confirmation scenarios extend 96407 (`Confirm469_*`); its former free listing below was stale (already allocated by #426).
