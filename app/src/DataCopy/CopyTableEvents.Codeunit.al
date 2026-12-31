@@ -25,14 +25,30 @@ codeunit 10035623 "Copy Table Events ori"
     [EventSubscriber(ObjectType::Table, Database::"Data Exch.", OnAfterDeleteEvent, '', false, false)]
     local procedure DeleteKeyMapRowsOnDataExchDelete(var Rec: Record "Data Exch."; RunTrigger: Boolean)
     var
+        FoundKeyMap: Record "Copy Key Map ori";
         KeyMap: Record "Copy Key Map ori";
+        MappingIds: List of [Guid];
+        SourceIds: List of [Guid];
+        Index: Integer;
     begin
         if Rec.IsTemporary() then
             exit;
-        KeyMap.SetCurrentKey("Data Exch. Entry No.");
-        KeyMap.SetRange("Data Exch. Entry No.", Rec."Entry No.");
-        if not KeyMap.IsEmpty() then
-            KeyMap.DeleteAll();
+        // #616: no DeleteAll on the entry number. It can meet the uncommitted rows of another import and wait for them.
+        // Find the rows of this entry without waiting, then lock each one by its primary key and check it again.
+        FoundKeyMap.ReadIsolation := IsolationLevel::ReadUncommitted;
+        FoundKeyMap.SetCurrentKey("Data Exch. Entry No.");
+        FoundKeyMap.SetRange("Data Exch. Entry No.", Rec."Entry No.");
+        FoundKeyMap.SetLoadFields("Data Exch. Entry No.");
+        if FoundKeyMap.FindSet() then
+            repeat
+                MappingIds.Add(FoundKeyMap."Mapping ID");
+                SourceIds.Add(FoundKeyMap."Source SystemId");
+            until FoundKeyMap.Next() = 0;
+        KeyMap.ReadIsolation := IsolationLevel::UpdLock;
+        for Index := 1 to MappingIds.Count() do
+            if KeyMap.Get(MappingIds.Get(Index), SourceIds.Get(Index)) then
+                if KeyMap."Data Exch. Entry No." = Rec."Entry No." then
+                    KeyMap.Delete();
     end;
 
     /// <summary>Raised when a table mapping list or job opens, before any mapping is used.</summary>
