@@ -1389,6 +1389,10 @@ codeunit 10035576 "Help ori"
         FindingFix20Lbl: Label 'Set `failOnTruncate` true, or add the Success condition `truncated` Equals `false` to every condition group', Locked = true;
         FindingMeaning21Lbl: Label 'In a playbook with a Data Exchange Copy Run, `ODBC.Query.Run` is inside a paged block; it cannot page', Locked = true;
         FindingFix21Lbl: Label 'Move the step out of the block; narrow the SELECT', Locked = true;
+        FindingMeaning24Lbl: Label 'A warning (severity warning): a later member of the group has Start conditions. They are ignored; only the Start conditions of the first member decide whether the group starts', Locked = true;
+        FindingFix24Lbl: Label 'Move the Start conditions to the first member if they should decide for the whole group. When they do not hold, the group is skipped and the run ends there. Or take the step out of the group: on the enabled step before it, set `CommitAfterStep` true and `NextStepNo_Success` to the step. If the step then fails, the steps before it are no longer rolled back', Locked = true;
+        LaterStartConditionsLbl: Label ' Verify warns about Start conditions on a later member (`CommitGroupStartConditionIgnored`). Move them to the first member if they should decide for the whole group: when they do not hold, the group is skipped and the run ends there. Or take the step out of the group: on the enabled step before it, set `CommitAfterStep` true and `NextStepNo_Success` to the step. If the step then fails, the steps before it are no longer rolled back.', Locked = true;
+        FindingSeverityLbl: Label 'All are errors except two: `CommitGroupModeUnresolved` is informational and never blocks, and `CommitGroupStartConditionIgnored` is a warning, so `Orchestrator.Playbook.Run` and `Orchestrator.Playbook.Schedule` refuse the playbook with `PreconditionFailed` unless `ignoreWarnings` is true. The run itself refuses only the errors: with the same message, before the group starts, and closes the run as Failed.', Locked = true;
     begin
         O.AppendLine('## Commit After Step');
         O.AppendLine('');
@@ -1473,12 +1477,12 @@ codeunit 10035576 "Help ori"
         O.AppendLine('- [ ] No member is a posting (`irreversible`) type, a type that commits on its own, or a type without an effect contract.');
         O.AppendLine('- [ ] No member is inside a paged block.');
         O.AppendLine('- [ ] **Put the step that changes an outside system last**, because an outside change cannot be rolled back. A step that reads from outside and writes only in BC may have `CommitAfterStep` false. A step whose type is `irreversible` always commits after itself: setting false on it is refused.');
-        O.AppendLine('- [ ] Start conditions and `Skip If Step Failed` are read from the first member only.');
+        O.AppendLine('- [ ] Start conditions and `Skip If Step Failed` are read from the first member only.' + LaterStartConditionsLbl);
         O.AppendLine('- [ ] Run `Orchestrator.Playbook.Verify` after every change, while every step is still disabled.');
         O.AppendLine('');
         O.AppendLine('### Verify findings for this feature');
         O.AppendLine('');
-        O.AppendLine('All are errors; the run refuses the same problems with the same message before the group starts and closes the run as Failed.');
+        O.AppendLine(FindingSeverityLbl);
         O.AppendLine('');
         O.AppendLine('| Code | Meaning | Fix |');
         O.AppendLine('|---|---|---|');
@@ -1505,6 +1509,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(21) + '` | ' + FindingMeaning21Lbl + ' | ' + FindingFix21Lbl + ' |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(22) + '` | A Copy Run router mapping has a route target that is missing, not atomic, blocked, nested, a parent or child, deletes its source, or has another Data Exch. Def or Line Def; or the router has field rules or a table source; or a route condition reads a column that is not in the line definition, or looks up a table or field that cannot be used | Fix the route targets and conditions in the mapping setup |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(23) + '` | Two routes of a router have identical conditions, or a route without conditions exists next to other routes | Give the routes disjoint conditions |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(24) + '` | ' + FindingMeaning24Lbl + ' | ' + FindingFix24Lbl + ' |');
         O.AppendLine('');
         O.AppendLine('### How to read the result');
         O.AppendLine('');

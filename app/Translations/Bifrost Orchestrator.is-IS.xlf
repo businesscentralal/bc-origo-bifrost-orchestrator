@@ -7509,6 +7509,18 @@
           <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = message type, is-IS=Skref %1 keyrir %2, sem bókar sjálft, innan bókunarhóps. Ekki er hægt að bakka því með hópnum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType SelfCommittingMsg</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 1221289026" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 has Start conditions, but it is a later member of the commit group that starts at step %2. They are ignored: only the Start conditions of step %2 decide whether the group starts.</source>
+          <target>Skref %1 er með upphafsskilyrði en er síðara skref í bókunarhópnum sem byrjar í skrefi %2. Þau eru hunsuð: aðeins upphafsskilyrði í skrefi %2 ráða því hvort hópurinn fer af stað.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no of the later member, %2 = step no of the first member, is-IS=Skref %1 er með upphafsskilyrði en er síðara skref í bókunarhópnum sem byrjar í skrefi %2. Þau eru hunsuð: aðeins upphafsskilyrði í skrefi %2 ráða því hvort hópurinn fer af stað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType StartConditionIgnoredMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 3046303156" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Move the Start conditions to step %2 if they should decide for the whole group. When they do not hold, the group is skipped and the run ends there. Or take step %1 out of the group: on the enabled step before it, turn Commit After Step on and set Next Step No. (Success) to %1. If step %1 then fails, the steps before it are no longer rolled back.</source>
+          <target>Færðu upphafsskilyrðin í skref %2 ef þau eiga að gilda fyrir allan hópinn. Ef þau standast ekki er hópnum sleppt og keyrslunni lýkur þar. Eða taktu skref %1 úr hópnum: í virka skrefinu á undan skaltu kveikja á Bóka eftir skref og stilla Næsta skref (árangur) á %1. Ef skref %1 mistekst er skrefunum á undan þá ekki lengur bakkað.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no of the later member, %2 = step no of the first member, is-IS=Færðu upphafsskilyrðin í skref %2 ef þau eiga að gilda fyrir allan hópinn. Ef þau standast ekki er hópnum sleppt og keyrslunni lýkur þar. Eða taktu skref %1 úr hópnum: í virka skrefinu á undan skaltu kveikja á Bóka eftir skref og stilla Næsta skref (árangur) á %1. Ef skref %1 mistekst er skrefunum á undan þá ekki lengur bakkað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType StartConditionIgnoredNextTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1127509453 - NamedType 2683000867" size-unit="char" translate="yes" xml:space="preserve">
           <source>Stop with error step %1 is a member of a Commit After Step group. It ends the run, so it cannot be committed together with other steps.</source>
           <target>Skrefið Stöðva með villu, nr. %1, er hluti af hópi með Bóka eftir skref. Það lýkur keyrslunni og er því ekki hægt að bóka það með öðrum skrefum.</target>
