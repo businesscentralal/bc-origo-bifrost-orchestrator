@@ -1,3 +1,8 @@
+## Unreleased — #629 (readable texts on the copy table mapping)
+- **Conflict Mode**, **Match Strategy** and **On Error** now show words in English: Insert Only, Insert or Modify, Modify Only, Skip Existing, Primary Key, Key Map and Skip Row. The value names are unchanged, so requests that send for example `InsertOrModify` or `onError:SkipRow` work as before.
+- `Data.Records.Get` on Copy Table Mapping returns the new texts under `fields` in an English call, for example `Insert or Modify` instead of `InsertOrModify`. `Data.Records.Set` accepts the text, the name and the number.
+- The Icelandic caption of **Data Template Code** is now **Kóði gagnasniðmáts**, and its tooltip uses the same word. No new objects, fields or parameters. Tests `AC629_*` in 96474 and 96475.
+
 ## Unreleased — #639 (the step log shows why a called playbook failed)
 - When a step runs another playbook, that playbook fails and the Success condition of the step does not hold, Error Text now shows the condition and then the error of the called playbook. Before, it showed only the condition, so you had to open the other run to find the cause. The same text is shown on the calling run and for each item of a repeating step.
 - A long text is cut at the end of the called error. When the called playbook gives no error text, the step says so. Steps that do not run another playbook, checks that answer no, and playbooks stopped by Stop with error show the same text as before.
