@@ -11,6 +11,15 @@
 ## Unreleased — #594 (refusal of a data.code with the wrong JSON type)
 - `Orchestrator.EventSetup.Get`, `Orchestrator.EventSetup.Set` and `Orchestrator.Event.Preview` now answer `InvalidParameterFormat` when `data.code` is an object or a list. Before, they answered `MissingParameter` although a code was sent. A code that is null or empty, or left out in Set and Preview, still answers `MissingParameter`.
 - The help of the three types lists every refusal of `data.code`. No new objects, labels or translations. Tests `Scenario594_*` in 96414.
+## Unreleased — #560 (change prepared lines before a run is confirmed)
+- A **Wait for Confirmation** step has three new settings, fields 181–183 on `Playbook Step ori`: **Editable List**, **Line Key** and **Editable Properties**. They are hidden columns on the playbook steps. The list is copied when the run stops, and only the named properties can change. A step without an editable list works as before, also for a run that waited during the update.
+- New message type `Orchestrator.Playbook.UpdateRun` (write): changes lines of your own waiting run, all or nothing, and answers with the new version.
+- `Orchestrator.Playbook.GetRun` returns `editable` with the version, the lines and what has changed; `include` takes `editable`. `Orchestrator.Playbook.Resume` takes `version`, which is required to confirm a step with an editable list.
+- New page **Prepared Lines**, opened from the run list and the run card. **Confirm** opens it first when the step has an editable list, and the user confirms the version the page showed.
+- Later steps read the current list at `@<step>.data`, also in a forEach step. A changed value is data and never a reference.
+- The step log has the original list and every change with who and when, from the moment the run stops.
+- `Orchestrator.Playbook.Verify` has new findings `EditableListPathInvalid`, `EditableListSourceDisabled`, `EditableLineKeyInvalid`, `EditablePropertiesInvalid` and `EditableSettingsWithoutList`, and reports a reference to `data` on a step without an editable list as `UnknownFieldReference`.
+- New: codeunits 10035131 `Playbook Edit Lines ori`, 10035132 `Playbook Edit Verify ori` and 10035133 `Playbook UpdateRun Msg ori`, page 10035108 `Playbook Prepared Lines ori`, message type value 10035133, field 114 `List Version` on `Playbook Instance ori`. Tests `L560_*` in 96407.
 
 ## Unreleased — #506 (copy mapping lookup by `code` or `id`)
 - `Orchestrator.CopyMapping.Preview`, `.Run`, `.Enqueue` and `Orchestrator.CopyRun.Get`: an `id` that is not a GUID is now refused with `InvalidParameter` and parameter `id`, not as a missing `code`. The `MissingParameter` text says that `code` or `id` can be sent. A GUID that matches no mapping of yours is `RecordNotFound` with parameter `id`.
