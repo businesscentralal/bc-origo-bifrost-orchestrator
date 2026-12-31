@@ -520,10 +520,15 @@ codeunit 10035111 "Event Msg Handler ori"
         Line: Record "Playbook Event ori";
         Token: JsonToken;
     begin
-        if Request.Get('code', Token) then
-            if Token.IsValue() then
-                if not Token.AsValue().IsNull() then
-                    LineCode := UpperCase(Token.AsValue().AsText().Trim());
+        if Request.Get('code', Token) then begin
+            if not Token.IsValue() then begin
+                // The caller did send a code, so the refusal names its shape and does not call it missing.
+                Argument.RespondWithError("Bifrost Error Code ori"::InvalidParameterFormat, StrSubstNo(NotTextErr, 'code', MaxStrLen(Line.Code)), 'data.code', Format(Token), StrSubstNo(TextExpectedLbl, MaxStrLen(Line.Code)), ListNextLbl);
+                exit(false);
+            end;
+            if not Token.AsValue().IsNull() then
+                LineCode := UpperCase(Token.AsValue().AsText().Trim());
+        end;
         if LineCode = '' then begin
             Argument.RespondWithError("Bifrost Error Code ori"::MissingParameter, MissingCodeErr, 'data.code', '', '', ListNextLbl);
             exit(false);
