@@ -51,7 +51,7 @@ codeunit 10035127 "Playbook Question Verify ori"
 
     /// <summary>
     /// @N.answer.name on a confirmation step N: the step must ask a question with exactly that name. Reported once per name
-    /// as the error UnknownFieldReference.
+    /// as the error UnknownFieldReference. @N.data is checked by Playbook Edit Verify.
     /// </summary>
     /// <param name="Step">The step that reads the answer.</param>
     /// <param name="ConfirmStepNo">The confirmation step.</param>
@@ -61,10 +61,16 @@ codeunit 10035127 "Playbook Question Verify ori"
     internal procedure CheckReference(Step: Record "Playbook Step ori"; ConfirmStepNo: Integer; Segments: List of [Text]; var Seen: List of [Text]; var Findings: JsonArray)
     var
         ConfirmStep: Record "Playbook Step ori";
+        EditVerify: Codeunit "Playbook Edit Verify ori";
         Verify: Codeunit "Playbook Verify ori";
         Reference: Text;
         Segment: Text;
     begin
+        // #560: @N.data is the editable list of the step.
+        if EditVerify.IsDataReference(Segments) then begin
+            EditVerify.CheckReference(Step, ConfirmStepNo, Seen, Findings);
+            exit;
+        end;
         ConfirmStep.SetLoadFields("Answer Name");
         ConfirmStep.Get(Step."Playbook Code", ConfirmStepNo);
         if (ConfirmStep."Answer Name" <> '') and (Segments.Get(2) = 'answer') then begin

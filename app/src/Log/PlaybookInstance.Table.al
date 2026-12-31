@@ -121,6 +121,13 @@ table 10035542 "Playbook Instance ori"
             AllowInCustomizations = Never;
             DataClassification = CustomerContent;
         }
+        field(114; "List Version"; Integer)
+        {
+            Caption = 'List Version', Comment = 'is-IS=Útgáfa lista';
+            // The last version of an editable list in this run (#560). It never starts again, so a version names one list only.
+            AllowInCustomizations = Never;
+            DataClassification = SystemMetadata;
+        }
     }
 
     keys

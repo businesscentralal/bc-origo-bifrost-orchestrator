@@ -32,6 +32,18 @@ codeunit 96491 "Condition Response Msg ori" implements "Msg Interface ori", "Msg
             Rec.Modify();
             exit;
         end;
+        // #560: UPD and a run GUID sends an update with the right version from this background session.
+        if Rec.Source.StartsWith('UPD') then begin
+            Request.ReadFrom('{"version":1,"lines":[{"lineNo":10000,"accountNo":"1"}]}');
+            Request.Add('instanceId', CopyStr(Rec.Source, 4));
+            TempArgument.Init();
+            TempArgument.Insert();
+            TempArgument.SetRequestJson(Request);
+            Handler.ExecuteUpdateRun(TempArgument);
+            Rec.Source := CopyStr(TempArgument.GetResponseJson().GetText('status'), 1, MaxStrLen(Rec.Source));
+            Rec.Modify();
+            exit;
+        end;
         Request.Add('instanceId', Rec.Source);
         Request.Add('decision', 'confirm');
         TempArgument.Init();
