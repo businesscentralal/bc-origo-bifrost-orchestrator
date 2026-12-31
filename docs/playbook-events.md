@@ -17,7 +17,7 @@ The action **Set Up Event** on **Bifrost Playbook Events** makes the lines step 
 - An event without settings gets no second line for the same playbook when there is one without a table filter. An event with settings (records, webhooks) can have several, so the existing ones are only named.
 - A line for another event than *Document Sent* is turned off, and the settings of the event open after **Finish** when it has any. Closing them leaves the line, turned off.
 - The code is the playbook code, shortened when needed, and the first free number, for example `READ-001`. Code and description can be changed on the page.
-- The last page says what is left: choose the profile on the customer or vendor, or in the dialog when sending. The guide changes no customer and no vendor.
+- The last page says what is left: choose the profile on the customer or vendor, and leave the options in the send dialog as they are. The guide changes no customer and no vendor.
 - `BIFROST EventAdm ori` gives the guide. It gives no right to document sending profiles: a user who can only read them can choose an existing one, and a user who cannot read them can only set up other events.
 
 ## Setting up
@@ -53,6 +53,14 @@ Every user who may run the messages can read the event lines. `Get` needs read p
 - A line that runs at once and stops (see *Lines that run at once*) gives the user an error instead, and an API send answers with that error. No notification is sent, and no playbook is started for the remaining documents of the same send. What the other choices of the profile already sent stays sent.
 - The document is not changed by a failed run or a stop: a posted document stays posted, and it can be sent again. When no line stops, an API send answers success, which only means that the document was handed to the profile.
 - The request data holds `documentType` (`SalesQuote`, `SalesOrder`, `SalesInvoice`, `SalesCreditMemo`, `SalesShipment`, `PurchaseOrder`), `documentNo`, `sendingProfile` and `customerNo` or `vendorNo`.
+- The `customerNo` of a posted sales shipment depends on how it is sent:
+
+  | How it is sent | Customer in the event |
+  | --- | --- |
+  | **Post and Send** on the sales order | Sell-to |
+  | **Send** on the posted shipment | Bill-to |
+
+  When the two customers differ, the preview shows the bill-to customer with a note that names both: under the request from the **Preview** action, and in `note` from `Orchestrator.Event.Preview`. A playbook that needs one of them for certain reads the shipment by `documentNo`.
 
 ## What happens
 - **A line that runs in the background never stops a posting.** A fault in filter, match, request, parameters, playbook or permissions is written to telemetry and the other lines go on. The one exception is a database error while the job queue entry or the stored request is being written: those writes are in the caller's transaction, and Business Central cannot roll back only a part of it.

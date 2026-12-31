@@ -150,13 +150,19 @@ page 10035502 "Playbook Events ori"
                     MainRecord: RecordRef;
                     BifrostEvent: Interface "Bifrost Event ori";
                     Values: JsonObject;
+                    Request: Text;
+                    Note: Text;
                 begin
                     if not EventMgt.IsEventAvailable(Rec."Event Type") then
                         Error(AppMissingLbl);
                     BifrostEvent := Rec."Event Type";
                     if not BifrostEvent.GetSample(Rec.Code, MainRecord, Values) then
                         Error(NoSampleErr);
-                    Message(EventMgt.BuildRequest(Rec, MainRecord, Values));
+                    Request := EventMgt.BuildRequest(Rec, MainRecord, Values);
+                    Note := EventMgt.SampleNote(Rec, MainRecord);
+                    if Note <> '' then
+                        Request += '\\' + Note;
+                    Message(Request);
                 end;
             }
             action(JobQueueEntries)

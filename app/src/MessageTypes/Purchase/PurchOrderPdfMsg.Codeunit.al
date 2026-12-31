@@ -93,6 +93,7 @@ codeunit 10035625 "Purch Order Pdf Msg ori" implements "Msg Interface ori", "Msg
     begin
         Parts.AddResponseField(Fields, 'binary', 'binary', 'The PDF file of the purchase order itself, not JSON. A client such as MCP hands it on as base64.');
         Parts.AddResponseField(Fields, 'datacontenttype', 'string', 'application/pdf with a quoted name parameter containing PurchaseOrder-<SystemId>.pdf. The SystemId is lowercase without braces; this stable filename contains no unsafe document-number characters. Playbooks expose the same MIME value as contentType.');
+        Parts.AddResponseField(Fields, 'status', 'string', 'Only with output staged: Success.');
         Parts.AddResponseField(Fields, 'staged', 'boolean', 'Only with output staged: true. The answer is JSON and carries no PDF content.');
         Parts.AddResponseField(Fields, 'stagingId', 'string', 'Only with output staged: the Blob Staging ID, a lowercase GUID without braces. Use @N.stagingId in a later playbook step.');
         Parts.AddResponseField(Fields, 'contentType', 'string', 'Only with output staged: application/pdf.');
@@ -167,7 +168,7 @@ codeunit 10035625 "Purch Order Pdf Msg ori" implements "Msg Interface ori", "Msg
         Parts: Codeunit "Orch B2 Contract Parts ori";
     begin
         Parts.Example(Examples, 'Print a purchase order', '{"type":"Purchase.Order.Pdf","data":{"orderNo":"106001"}}', '{"contentType":"application/pdf; name=\"PurchaseOrder-00000000-0000-0000-0000-000000000001.pdf\"","size":45120,"base64":"<base64>"}');
-        Parts.Example(Examples, 'Stage a purchase order', '{"type":"Purchase.Order.Pdf","data":{"orderNo":"106001","output":"staged"}}', '{"staged":true,"stagingId":"<guid>","contentType":"application/pdf","byteSize":4096,"fileName":"PurchaseOrder-<systemId>.pdf"}');
+        Parts.Example(Examples, 'Stage a purchase order', '{"type":"Purchase.Order.Pdf","data":{"orderNo":"106001","output":"staged"}}', '{"status":"Success","staged":true,"stagingId":"<guid>","contentType":"application/pdf","byteSize":4096,"fileName":"PurchaseOrder-<systemId>.pdf"}');
         Parts.Example(Examples, 'Unknown order', '{"type":"Purchase.Order.Pdf","data":{"orderNo":"NOSUCHORDER"}}', '{"status":"Error","code":"RecordNotFound","parameter":"orderNo","received":"NOSUCHORDER"}');
         exit(true);
     end;
