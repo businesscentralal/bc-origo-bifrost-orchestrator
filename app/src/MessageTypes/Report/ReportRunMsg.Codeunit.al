@@ -140,8 +140,8 @@ codeunit 10035597 "Report Run Msg ori" implements "Msg Interface ori", "Msg Disc
     var
         Parts: Codeunit "Orch B2 Contract Parts ori";
     begin
-        Parts.Example(Examples, 'Run a processing-only report', '{"type":"Orchestrator.Report.Run","data":{"reportId":795}}', '{"status":"Success","reportId":795,"reportName":"Adjust Cost - Item Entries","caption":"Adjust Cost - Item Entries","usedPreset":true,"tableView":"","startedAt":"2026-09-30T08:00:00Z","durationMs":41230}');
-        Parts.Example(Examples, 'A report that fails', '{"type":"Orchestrator.Report.Run","data":{"reportId":795}}', '{"status":"Error","reportId":795,"error":"<Business Central error text>"}');
+        Parts.Example(Examples, 'Run a processing-only report; the calling user has no saved preset content for it', '{"type":"Orchestrator.Report.Run","data":{"reportId":795,"expectedCount":1}}', '{"status":"Success","reportId":795,"reportName":"Adjust Cost - Item Entries","caption":"Adjust Cost - Item Entries","usedPreset":false,"tableView":"","startedAt":"2026-09-30T08:00:00Z","durationMs":41230}');
+        Parts.Example(Examples, 'A report that fails: a required option is missing and no preset is saved', '{"type":"Orchestrator.Report.Run","data":{"reportId":99003805,"expectedCount":1}}', '{"status":"Error","reportId":99003805,"error":"The Starting Date field must not be blank.","code":"BusinessCentralError"}');
         exit(true);
     end;
 
