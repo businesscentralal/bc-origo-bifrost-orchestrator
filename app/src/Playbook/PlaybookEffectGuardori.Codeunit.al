@@ -330,6 +330,7 @@ codeunit 10035554 "Playbook Effect Guard ori"
         Codes.Add(OdbcPagedCodeTok);
         Codes.Add(RouteTargetInvalidCodeTok);
         Codes.Add(RouteOverlapCodeTok);
+        Codes.Add(StartConditionIgnoredCodeTok);
         exit(Codes);
     end;
 
@@ -531,6 +532,7 @@ codeunit 10035554 "Playbook Effect Guard ori"
         TypeName: Text;
     begin
         GetMembers(FirstStep, Members);
+        CheckLaterStartConditions(FirstStep, Members, Problems);
         foreach StepNo in Members do begin
             Position += 1;
             if Step.Get(FirstStep."Playbook Code", StepNo) then
@@ -574,6 +576,22 @@ codeunit 10035554 "Playbook Effect Guard ori"
                 end;
         end;
         CheckImportCopyRules(FirstStep, Members, Problems);
+    end;
+
+    /// <summary>#626: the runner reads Start conditions from the first member only, so they are reported as ignored on every later member. A disabled first step opens no group.</summary>
+    local procedure CheckLaterStartConditions(FirstStep: Record "Playbook Step ori"; Members: List of [Integer]; var Problems: JsonArray)
+    var
+        Step: Record "Playbook Step ori";
+        StepNo: Integer;
+    begin
+        if FirstStep.Disabled then
+            exit;
+        foreach StepNo in Members do
+            if StepNo <> FirstStep."Step No." then
+                if Step.Get(FirstStep."Playbook Code", StepNo) then
+                    if Step.HasConditions("Playbook Cond. Type ori"::Start) then
+                        AddWarning(Problems, StepNo, StartConditionIgnoredCodeTok, StrSubstNo(StartConditionIgnoredMsg, StepNo, FirstStep."Step No."),
+                            StrSubstNo(StartConditionIgnoredNextTxt, StepNo, FirstStep."Step No."));
     end;
 
     // ---- Single-file import (issue #358): the import, the atomic Copy Run on its entry and the entry delete are one group ----
@@ -983,6 +1001,19 @@ codeunit 10035554 "Playbook Effect Guard ori"
         Problems.Add(Problem);
     end;
 
+    /// <summary>Adds a problem that Verify reports as a warning; the run itself is never refused for it.</summary>
+    local procedure AddWarning(var Problems: JsonArray; StepNo: Integer; FindingCode: Text; MessageText: Text; NextStepText: Text)
+    var
+        Problem: JsonObject;
+    begin
+        Problem.Add('severity', 'warning');
+        Problem.Add('stepNo', StepNo);
+        Problem.Add('code', FindingCode);
+        Problem.Add('message', MessageText);
+        Problem.Add('nextStep', NextStepText);
+        Problems.Add(Problem);
+    end;
+
     local procedure CheckType(Step: Record "Playbook Step ori"; var Problems: JsonArray)
     var
         TypeName: Text;
@@ -1100,6 +1131,9 @@ codeunit 10035554 "Playbook Effect Guard ori"
         OdbcUnresolvedMsg: Label 'Step %1: %2 of ODBC.Query.Run is built at run time, so Verify cannot tell its value.', Comment = '%1 = step no, %2 = request parameter, is-IS=Skref %1: %2 í ODBC.Query.Run er byggt upp við keyrslu, svo Verify getur ekki sagt til um gildið.';
         NotMessageCodeTok: Label 'CommitGroupNotMessage', Locked = true;
         LastStepCodeTok: Label 'CommitGroupLastStep', Locked = true;
+        StartConditionIgnoredCodeTok: Label 'CommitGroupStartConditionIgnored', Locked = true;
+        StartConditionIgnoredMsg: Label 'Step %1 has Start conditions, but it is a later member of the commit group that starts at step %2. They are ignored: only the Start conditions of step %2 decide whether the group starts.', Comment = '%1 = step no of the later member, %2 = step no of the first member, is-IS=Skref %1 er með upphafsskilyrði en er síðara skref í bókunarhópnum sem byrjar í skrefi %2. Þau eru hunsuð: aðeins upphafsskilyrði í skrefi %2 ráða því hvort hópurinn fer af stað.';
+        StartConditionIgnoredNextTxt: Label 'Move the Start conditions to step %2 if they should decide for the whole group. When they do not hold, the group is skipped and the run ends there. Or take step %1 out of the group: on the enabled step before it, turn Commit After Step on and set Next Step No. (Success) to %1. If step %1 then fails, the steps before it are no longer rolled back.', Comment = '%1 = step no of the later member, %2 = step no of the first member, is-IS=Færðu upphafsskilyrðin í skref %2 ef þau eiga að gilda fyrir allan hópinn. Ef þau standast ekki er hópnum sleppt og keyrslunni lýkur þar. Eða taktu skref %1 úr hópnum: í virka skrefinu á undan skaltu kveikja á Bóka eftir skref og stilla Næsta skref (árangur) á %1. Ef skref %1 mistekst er skrefunum á undan þá ekki lengur bakkað.';
         ExplicitNextStepCodeTok: Label 'CommitGroupExplicitNextStep', Locked = true;
         IterationMismatchCodeTok: Label 'CommitGroupIterationMismatch', Locked = true;
         IrreversibleCodeTok: Label 'CommitGroupIrreversible', Locked = true;
