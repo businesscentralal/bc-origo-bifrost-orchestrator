@@ -4782,6 +4782,43 @@ codeunit 96407 "Playbook Language Tests ori"
         Lib.Cleanup(CodeTok);
     end;
 
+    /// <summary>Issue 600 AC2: a filter that empties the list leaves nothing of the selected run in the parts, and the run card still lists its own files.</summary>
+    [Test]
+    procedure AC600_FilterThatEmptiesTheListClearsBothParts()
+    var
+        Runs: TestPage "Playbook Instances ori";
+        SavedLanguage: Integer;
+        LanguageId: Integer;
+        FirstId: Guid;
+        SecondId: Guid;
+    begin
+        SavedLanguage := GlobalLanguage();
+        BuildTwoWaiting600(FirstId, SecondId);
+        foreach LanguageId in Languages548() do begin
+            GlobalLanguage(LanguageId);
+            // [GIVEN] A waiting run with two files is selected.
+            Runs.OpenView();
+            AssertShown600(Runs, FirstId, 'Confirm prepared data', 'Review files before continuing', 2);
+            // [WHEN] A filter empties the list.
+            Runs.Filter.SetFilter("Playbook Code", 'X600-NONE');
+            Assert.IsFalse(Runs.First(), 'The filter empties the list.');
+            // [THEN] No title, text, expiry or file of the run is left.
+            Assert.IsFalse(Runs.ConfirmationDetails.ConfirmationTitle.Visible(), 'The title is hidden.');
+            Assert.IsFalse(Runs.ConfirmationDetails.ConfirmationText.Visible(), 'The text is hidden.');
+            Assert.IsFalse(Runs.ConfirmationDetails.ConfirmationExpiry.Visible(), 'The expiry is hidden.');
+            Assert.IsFalse(Runs.ConfirmationFiles.First(), 'No file is listed.');
+            // [WHEN] The filter is removed [THEN] the run is shown again.
+            Runs.Filter.SetFilter("Playbook Code", CodeTok);
+            AssertShown600(Runs, FirstId, 'Confirm prepared data', 'Review files before continuing', 2);
+            Runs.Close();
+            // [THEN] The run card, which has no link, lists the files of its own run.
+            Assert.AreEqual(2, CardFiles600(FirstId), 'Files on the run card.');
+            Assert.AreEqual(0, CardFiles600(SecondId), 'A run without files on the run card.');
+            GlobalLanguage(SavedLanguage);
+        end;
+        Lib.Cleanup(CodeTok);
+    end;
+
     /// <summary>Issue 600 AC4: the list refuses an answer for a step that was prepared after the line was selected, and answers the version it shows.</summary>
     [Test]
     procedure AC600_ListAnswersOnlyTheVersionItShows()
@@ -4909,6 +4946,7 @@ codeunit 96407 "Playbook Language Tests ori"
         Wait.Get(Id);
         Assert.IsTrue(Runs.ConfirmationDetails.Visible(), 'The confirmation part is shown: ' + Title);
         Assert.IsTrue(Runs.ConfirmationFiles.Visible(), 'The files part is shown: ' + Title);
+        Assert.IsTrue(Runs.ConfirmationDetails.ConfirmationTitle.Visible(), 'The title is shown: ' + Title);
         Assert.AreEqual(Title, Runs.ConfirmationDetails.ConfirmationTitle.Value(), 'Title of the selected run');
         Assert.AreEqual(Body, Runs.ConfirmationDetails.ConfirmationText.Value(), 'Text of the selected run');
         Assert.AreEqual(Format(Wait."Confirmation Expires At"), Format(Runs.ConfirmationDetails.ConfirmationExpiry.AsDateTime()), 'Expiry of the selected run');
@@ -4918,6 +4956,20 @@ codeunit 96407 "Playbook Language Tests ori"
                 Assert.AreEqual('X469.json', Runs.ConfirmationFiles."File Name".Value(), 'File name of the selected run');
             until not Runs.ConfirmationFiles.Next();
         Assert.AreEqual(FileCount, Files, 'Number of files: ' + Title);
+    end;
+
+    local procedure CardFiles600(Id: Guid) Files: Integer
+    var
+        Card: TestPage "Playbook Instance Card ori";
+    begin
+        Card.OpenView();
+        Card.GoToKey(Id);
+        if Card.ConfirmationFiles.First() then
+            repeat
+                Files += 1;
+                Assert.AreEqual('X469.json', Card.ConfirmationFiles."File Name".Value(), 'File name on the run card');
+            until not Card.ConfirmationFiles.Next();
+        Card.Close();
     end;
 
     local procedure AssertHidden600(var Runs: TestPage "Playbook Instances ori"; Situation: Text)

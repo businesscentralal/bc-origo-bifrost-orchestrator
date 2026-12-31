@@ -1,5 +1,6 @@
 ## Unreleased — #600 (Playbook Execution Log: the list first, the confirmation in FactBoxes)
 - The page **Playbook Execution Log** now shows only the list. The title, the text and the expiry of the confirmation, and the prepared files, are in two FactBoxes. They are shown only when the selected run waits for confirmation, and they follow the selected line.
+- When a filter or a search empties the list, nothing of the earlier run stays in the FactBoxes. Only their captions can remain.
 - **Workspace** and **Waiting Runs** are no longer on this page. The run card shows the workspace, and the view **Waiting for Confirmation** lists the waiting runs.
 - Confirm, Reject and the other actions, the columns, the views and the permissions are unchanged. The help of the playbook message types says where the details and the workspace are shown.
 - New page 10035111 `Playbook Confirm Details ori`. Tests `AC600_*` in 96407.

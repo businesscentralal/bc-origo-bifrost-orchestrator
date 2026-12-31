@@ -77,11 +77,13 @@ page 10035550 "Playbook Instances ori"
             part(ConfirmationDetails; "Playbook Confirm Details ori")
             {
                 ApplicationArea = All;
+                SubPageLink = ID = field(ID);
                 Visible = ConfirmationShown;
             }
             part(ConfirmationFiles; "Playbook Confirm Files ori")
             {
                 ApplicationArea = All;
+                SubPageLink = "Instance ID" = field(ID);
                 Visible = ConfirmationShown;
             }
         }
@@ -250,7 +252,7 @@ page 10035550 "Playbook Instances ori"
     begin
         ConfirmationShown := Rec.Status = Rec.Status::"Waiting for Confirmation";
         Confirmation.GetPageDetails(Rec.ID, Title, Body, Expiry, WorkspaceText, PreparedAt);
-        CurrPage.ConfirmationDetails.Page.SetDetails(Title, Body, Expiry);
+        CurrPage.ConfirmationDetails.Page.SetDetails(Rec.ID, Title, Body, Expiry);
         CurrPage.ConfirmationFiles.Page.SetRun(Rec.ID);
         CanOpenLines := ConfirmationShown and Confirmation.CanOpenLines(Rec.ID);
     end;
