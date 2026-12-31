@@ -184,7 +184,7 @@ codeunit 10035547 "Playbook Runner ori"
 
             // A member that answers status Error fails the item: the group is all or nothing.
             ErrorText := '';
-            if JsonHelper.IsErrorResponse(ResponseText, ErrorText) then begin
+            if JsonHelper.IsErrorResponse(ResponseText, ErrorText, Step."Step No.") then begin
                 // #612: kept before the runner raises its own error, which replaces the platform code.
                 GroupMemberLocked := JsonHelper.IsLockAnswer(Step."Message Type", ResponseText, CallCode, false);
                 Error(ErrorText);
@@ -608,7 +608,7 @@ codeunit 10035547 "Playbook Runner ori"
             exit;
         end;
         if StepSuccess then
-            if JsonHelper.IsErrorResponse(ResponseText, ErrorText) then
+            if JsonHelper.IsErrorResponse(ResponseText, ErrorText, PlaybookStep."Step No.") then
                 StepSuccess := false;
         if not StepSuccess then
             exit;
@@ -1205,7 +1205,7 @@ codeunit 10035547 "Playbook Runner ori"
             // Foundation may return a structured refusal without raising an AL error.
             // A paged source must fail visibly instead of treating that response as an empty page.
             if PageSuccess then
-                if JsonHelper.IsErrorResponse(PageResponseText, PageErrorText) then
+                if JsonHelper.IsErrorResponse(PageResponseText, PageErrorText, PagedStep."Step No.") then
                     PageSuccess := false;
             if PageSuccess and not PagedStep.IsCheck() and PagedStep.HasConditions("Playbook Cond. Type ori"::Success) then
                 if ResponseJson.ReadFrom(PageResponseText) then
@@ -1218,7 +1218,7 @@ codeunit 10035547 "Playbook Runner ori"
                     PageErrorText := StrSubstNo(PagedWithoutTotalErr, PagedStep."Step No.", PagedStep."Message Type");
                 end;
             if (PageErrorText = '') and not PageSuccess then
-                JsonHelper.IsErrorResponse(PageResponseText, PageErrorText);
+                JsonHelper.IsErrorResponse(PageResponseText, PageErrorText, PagedStep."Step No.");
             LastResponseText := PageResponseText;
             StepsExecuted += 1;
             if not PageSuccess then begin
@@ -1562,11 +1562,11 @@ codeunit 10035547 "Playbook Runner ori"
         // A Check step answers a question, but an error answer from the message type is not an
         // answer: it is a technical failure and is never evaluated against the Success conditions.
         if StepSuccess and PlaybookStep.IsCheck() then
-            if JsonHelper.IsErrorResponse(ResponseText, ErrorText) then
+            if JsonHelper.IsErrorResponse(ResponseText, ErrorText, PlaybookStep."Step No.") then
                 StepSuccess := false;
         // A refusal (ConfirmationRequired, UnknownParameter...) is named in Error Text whatever the step kind.
         if ErrorText = '' then
-            JsonHelper.IsErrorResponse(ResponseText, ErrorText);
+            JsonHelper.IsErrorResponse(ResponseText, ErrorText, PlaybookStep."Step No.");
 
         // Store response for downstream bindings
         if (ResponseText <> '') and ResponseJson.ReadFrom(ResponseText) then begin
@@ -1741,10 +1741,10 @@ codeunit 10035547 "Playbook Runner ori"
                 // An error answer from the message type is a technical failure, not the answer
                 // "no": a Check step must not evaluate its Success conditions against it.
                 if ItemSuccess and PlaybookStep.IsCheck() then
-                    if JsonHelper.IsErrorResponse(ResponseText, ErrorText) then
+                    if JsonHelper.IsErrorResponse(ResponseText, ErrorText, PlaybookStep."Step No.") then
                         ItemSuccess := false;
                 if ErrorText = '' then
-                    JsonHelper.IsErrorResponse(ResponseText, ErrorText);
+                    JsonHelper.IsErrorResponse(ResponseText, ErrorText, PlaybookStep."Step No.");
 
                 StepsExecuted += 1;
                 ItemsProcessed += 1;
@@ -1979,7 +1979,7 @@ codeunit 10035547 "Playbook Runner ori"
                     OutcomeNote := CheckAnsweredNoTok
                 else begin
                     if ItemSuccess then
-                        ItemSuccess := not JsonHelper.IsErrorResponse(ResponseText, ErrorText);
+                        ItemSuccess := not JsonHelper.IsErrorResponse(ResponseText, ErrorText, PlaybookStep."Step No.");
                     if ItemSuccess then
                         if (ResponseText = '') or not ResponseJson.ReadFrom(ResponseText) then begin
                             ItemSuccess := false;
@@ -2003,7 +2003,7 @@ codeunit 10035547 "Playbook Runner ori"
                             StepsFailed += 1;
                             ItemsFailedHere += 1;
                             if ErrorText = '' then
-                                if not JsonHelper.IsErrorResponse(ResponseText, ErrorText) then
+                                if not JsonHelper.IsErrorResponse(ResponseText, ErrorText, PlaybookStep."Step No.") then
                                     ErrorText := JsonHelper.DescribeStepFailure(ResponseText, PlaybookStep."Playbook Code",
                                         PlaybookStep."Step No.", "Playbook Cond. Type ori"::Success);
                             LogErrorText := ErrorText;

@@ -7,6 +7,11 @@
 
 # Changelog
 
+## Unreleased — #616 (deleting a Data Exchange entry does not wait for another import)
+- Two files imported at the same time with different mappings no longer stop each other. When one import deleted its Data Exchange entry, it could wait for the other import and fail with a lock timeout, and the whole playbook run was rolled back. The delete now touches only the rows of its own entry.
+- As before, the internal key map rows of an entry are deleted together with the entry, and both come back if the run is rolled back.
+- No new objects, fields, message types or parameters. Tests `AC616_*` in 96408.
+
 ## Unreleased — #614 (check before sending a document again)
 - The notes in the help of `Purchase.Order.Send`, `Sales.OrderConfirmation.Send` and `Sales.Quote.Send` now say what to check when a call gives no answer: `No. Printed` on the document compared with the value from before the call, on a quote also `Quote Sent to Customer`, and with an e-mail profile also Sent Emails, the Email Outbox and Job Queue Entries. `No. Printed` is a sign, not proof.
 - Help text only: a retry still sends again, `idempotent` is still false, and requests and answers are unchanged. No new objects. Test `SendHelp_TellsToCheckBeforeSendingAgain` in 96472.
@@ -18,6 +23,10 @@
 
 ## Unreleased — #597 (ODBC-IMPORT README describes paging)
 - The ODBC-IMPORT playbook README no longer says there is no paging. It describes `pageKey` of `ODBC.Query.Run` (Bifrost ODBC 28.0.1 or later), the limits per page and for the staged file, what to change in step 10, and what to do with 28.0.0. Markdown only; the templates are unchanged.
+
+## Unreleased — #534 amendment (long headline with an already named problem)
+- A failed step reserves space for its actual step number, so a near-full headline that already names the first problem keeps the whole remaining-problem count in the step, run, Run/Resume/GetRun answers and run card. A count that cannot fit is omitted whole. English and Icelandic boundary regressions extend codeunit 96430. No new object IDs.
+
 ## Unreleased — #608 (the customer of a sent shipment in the preview)
 - The preview of a **Document Sent** line no longer presents one customer as certain for a posted shipment whose sell-to and bill-to customers differ. **Post and Send** on the sales order gives the sell-to customer, **Send** on the posted shipment the bill-to customer. `Orchestrator.Event.Preview` has a new optional response field `note`, and the **Preview** action shows the same text under the request. `customerNo` in the preview is still the bill-to customer.
 - The event itself is unchanged. With the same customer in both fields the preview is as before.
@@ -196,6 +205,10 @@
 - `Orchestrator.Playbook.Run` adds `failedStepNo` and `error` when `playbookStatus` is Failed (not for a **Stop with error** step, whose answer is unchanged). `Orchestrator.CopyMapping.Run` outside a playbook is unchanged. No new objects or message types.
 - When a commit group fails, the run error (instance and `Playbook.Run`) names the member that failed, not an earlier member that was rolled back. This also holds when an earlier failed group is excluded from the run status, and when the run is continued after a wait or a confirmation. `_run.firstFailedStepNo` is unchanged.
 - is-IS: villutexti skrefsins.
+
+## Unreleased — #534 (first problem in failed playbook steps)
+- Step and run errors include the first readable problem from an `errors` array and a localized count of the other entries. This also covers a Success answer whose Success condition fails an Action; successful steps and Checks that answer no keep their behavior.
+- Long problem text leaves room for the headline, count and run prefix. Missing, empty and malformed lists keep the previous text. No new object IDs; tests extend codeunit 96430 `Check Step Error Tests`.
 
 ## Unreleased — #502 (test: event preview and locks on Job Queue Entry)
 - Codeunit 96414 `Enqueue Playbook Tests` reads its own job queue entries without waiting for locks that other sessions hold. Test code only: no change to the product, no new objects.

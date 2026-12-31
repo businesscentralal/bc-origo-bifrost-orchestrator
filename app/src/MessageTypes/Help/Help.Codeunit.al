@@ -1668,6 +1668,14 @@ codeunit 10035576 "Help ori"
         O.AppendLine('');
         O.AppendLine('A failed `Check` never reaches its Success conditions: an error answer is not an answer. It increments');
         O.AppendLine('`StepsFailed`, fails the run, and keeps the error text (cut to 500 characters in `_steps.<no>.failures[].error`).');
+        O.AppendLine('If a failed answer has an `errors` array, the stored step and run error keep the headline, the first non-blank problem text,');
+        O.AppendLine('and a count of the other entries, including entries without text. A plain text entry is its own problem; an object uses `error`,');
+        O.AppendLine('or `message` only when `error` is absent. The problem is not repeated when it is already in the headline.');
+        O.AppendLine('Only that text is added: entry values, `parameter` and `nextStep` stay in Response Received. A Success answer whose Success condition');
+        O.AppendLine('fails an Action is handled the same way; an answered-no Check and a successful step keep an empty Error Text.');
+        O.AppendLine('The first problem is shortened to fit the 2048-character fields while keeping the headline, count and room for the run prefix.');
+        O.AppendLine('A headline that fills the field is cut at the end. Missing, empty, malformed or unreadable lists leave the old text unchanged.');
+        O.AppendLine('The stored text keeps the language in which the run failed. Run, Resume, GetRun and the run card use that stored text.');
         O.AppendLine('');
         O.AppendLine('Use `Check` for validations and predicates — "is this kennitala valid", "did the');
         O.AppendLine('address match", "are there any documents to import". A step asking a question and');
