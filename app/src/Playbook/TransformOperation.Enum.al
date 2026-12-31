@@ -168,4 +168,9 @@ enum 10035624 "Transform Operation ori"
     {
         Caption = 'Regex Extract All', Comment = 'is-IS=Sækja allt með reglulegri segð';
     }
+    /// <summary>Converts XML with an XSLT 1.0 stylesheet into XML, text or HTML; the result is text.</summary>
+    value(33; "Transform XML")
+    {
+        Caption = 'Transform XML', Comment = 'is-IS=Umbreyta XML';
+    }
 }

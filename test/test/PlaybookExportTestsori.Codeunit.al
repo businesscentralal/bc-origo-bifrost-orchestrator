@@ -552,4 +552,34 @@ codeunit 96498 "Playbook Export Tests ori"
         TableNos.Add(Database::"Playbook Condition ori");
         TableNos.Add(Database::"Playbook Transform ori");
     end;
+
+    /// <summary>#555: the stylesheet of a Transform row goes with the playbook, and a row without one stays without.</summary>
+    [Test]
+    procedure Scenario_555_AC5_ExportImportKeepsTheStylesheet()
+    var
+        Mapping: Record "Playbook Transform ori";
+        PlaybookCode: Code[20];
+        Envelope: JsonObject;
+        FileText: Text;
+        Stylesheet: Text;
+    begin
+        Stylesheet := '<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform"><!-- Þóra -->' + PadStr('', 5000, ' ') + '</xsl:stylesheet>';
+        PlaybookCode := BuildPlaybook();
+        Mapping.Get(PlaybookCode, 10, 10000);
+        Mapping.Operation := Mapping.Operation::"Transform XML";
+        Mapping.SetStylesheet(Stylesheet);
+        Mapping.Modify(true);
+        // Through text, as the file is.
+        TableJSONExport.ExportPlaybook(PlaybookCode).WriteTo(FileText);
+        Lib.Cleanup(PlaybookCode);
+        Assert.IsFalse(Mapping.Get(PlaybookCode, 10, 10000), 'The rows are gone before the import');
+        Envelope.ReadFrom(FileText);
+        TableJSONImport.ImportPlaybookFromUI(Envelope);
+        Mapping.Get(PlaybookCode, 10, 10000);
+        Assert.AreEqual(Stylesheet, Mapping.GetStylesheet(), 'The stylesheet survives the round trip');
+        Mapping.Get(PlaybookCode, 20, 10000);
+        Assert.IsFalse(Mapping.Stylesheet.HasValue(), 'A row without a stylesheet');
+        Assert.AreEqual('', Mapping.GetStylesheet(), 'A row without a stylesheet');
+        Lib.Cleanup(PlaybookCode);
+    end;
 }

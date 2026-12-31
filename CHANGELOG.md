@@ -41,6 +41,12 @@
 ## Unreleased — #604 (a paged step also accepts `total`)
 - A paged playbook step reads the row count from `noOfRecords` as before. When the answer has no `noOfRecords`, `total` is used if the same answer also has `skip` and `take` as whole numbers. An invalid `noOfRecords` still fails the step.
 - The error of a refused page names both fields. No new object, field, parameter or message type. Tests `PagedStep_Total*`, `PagedStep_InvalidNoOfRecordsBesideTotal_Refused` and `PagedStep_ZeroInTotal_Completes` in `Playbook Run Msg Tests`.
+## Unreleased — #555 (Transform XML with an XSLT stylesheet)
+- Fixed: XML and referenced stylesheets with long leading whitespace are recognized within the existing size limits. Runtime argument refusals retain the first explanation. Argument 3 help now states that Transform XML requires it to be empty. Regression tests extend codeunit 96468; no new object IDs.
+- New Transform operation **Transform XML** (is-IS: **Umbreyta XML**, enum value 33 of `Transform Operation ori`): converts XML with an XSLT 1.0 stylesheet into XML, text or HTML. The stylesheet comes from the row, from a staging id, or from a value of an earlier step (XML text or base64). The result is text.
+- New field 70 `Stylesheet` on `Playbook Transform ori`, with **Edit Stylesheet**, **Import Stylesheet** and **Export Stylesheet** on **Transform Fields**. It goes with the playbook in export and import. A changed stylesheet ends a run that waits, as other changes of the playbook do.
+- A stylesheet that could stop the service is refused before it runs: templates that can start themselves without going down in the XML, and stylesheets over the limits listed in the help. `Orchestrator.Playbook.Verify` makes the same checks for a stylesheet on the row, with the new findings `TransformStylesheetMissing` and `TransformStylesheetInvalid`. For a stylesheet from an earlier step it can only check the path, and says so with `TransformStylesheetNotChecked`, a finding with the new severity `info` that never stops a run or a schedule.
+- New objects: codeunits 10035128 `Playbook XSLT ori` and 10035129 `XSLT Check ori`, page 10035110 `Playbook Stylesheet ori`. Tests `Scenario_555_*` in 96468, 96469 and 96498.
 
 ## Unreleased — #574 (playbook run figures on the Bifröst page)
 - The **Playbook Runs** part on the Bifröst page gets **Runs (24 h)**, **Failed Runs (24 h)**, **Running Now** and **Waiting**. Each opens **Playbook Execution Log** with the runs it counted, newest first. **Runs to Confirm** is unchanged.

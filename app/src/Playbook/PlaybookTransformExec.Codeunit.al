@@ -56,6 +56,8 @@ codeunit 10035627 "Playbook Transform Exec ori"
                     Token := Calculate(Step, Mapping, Input, Output);
                 IsXmlOperation(Mapping.Operation):
                     Token := ConvertXml(Step, Mapping, Input, Output);
+                Mapping.Operation = Mapping.Operation::"Transform XML":
+                    Token := TransformXml(Step, Mapping, Input, Output);
                 TransformText.IsTextOperation(Mapping.Operation):
                     Token := ChangeText(Step, Mapping, Input, Output);
                 else begin
@@ -98,7 +100,7 @@ codeunit 10035627 "Playbook Transform Exec ori"
         case ArgumentNo of
             1:
                 exit(Operation in [Operation::Add, Operation::Subtract, Operation::Multiply, Operation::Default, Operation::"Join Lists", Operation::Lookup,
-                    Operation::Divide, Operation::Min, Operation::Max, Operation::"Calculate Date", Operation::"Days Between"]);
+                    Operation::Divide, Operation::Min, Operation::Max, Operation::"Calculate Date", Operation::"Days Between", Operation::"Transform XML"]);
             2:
                 exit(Operation in [Operation::"Join Lists", Operation::"Format Number", Operation::"Format Date"]);
         end;
@@ -220,6 +222,40 @@ codeunit 10035627 "Playbook Transform Exec ori"
             Converted := PlaybookXml.TryWrite(Source, Mapping."Argument 1", Mapping."Argument 2", Result);
         if not Converted then
             Fail(Step, Mapping, Mapping."Source Path", GetLastErrorText());
+    end;
+
+    // One place decides where the stylesheet comes from. It is checked in TryTransform, wherever that is.
+    local procedure TransformXml(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Input: JsonObject; Output: JsonObject): JsonToken
+    var
+        PlaybookXslt: Codeunit "Playbook XSLT ori";
+        Source: JsonToken;
+        Stylesheet: JsonToken;
+        Result: JsonValue;
+        StylesheetText: Text;
+        ResultText: Text;
+        Reason: Text;
+    begin
+        if not ResolveReference(Input, Output, Mapping."Source Path", Source) then
+            Fail(Step, Mapping, Mapping."Source Path", MissingTxt);
+        if not PlaybookXslt.IsArgumentValid(1, Mapping."Argument 1", Reason) then
+            Fail(Step, Mapping, Mapping."Source Path", Reason);
+        if not PlaybookXslt.IsArgumentValid(2, Mapping."Argument 2", Reason) then
+            Fail(Step, Mapping, Mapping."Source Path", Reason);
+        if not PlaybookXslt.IsArgumentValid(3, Mapping."Argument 3", Reason) then
+            Fail(Step, Mapping, Mapping."Source Path", Reason);
+        if Mapping."Argument 1" = '' then begin
+            if not PlaybookXslt.TryReadRow(Mapping, StylesheetText) then
+                Fail(Step, Mapping, Mapping.FieldCaption(Stylesheet), GetLastErrorText());
+        end else begin
+            if not ResolveReference(Input, Output, Mapping."Argument 1", Stylesheet) then
+                Fail(Step, Mapping, Mapping."Argument 1", MissingTxt);
+            if not PlaybookXslt.TryReadContent(Stylesheet, PlaybookXslt.MaxStylesheetLength(), StylesheetText) then
+                Fail(Step, Mapping, Mapping."Argument 1", GetLastErrorText());
+        end;
+        if not PlaybookXslt.TryTransform(Source, StylesheetText, ResultText) then
+            Fail(Step, Mapping, Mapping."Source Path", GetLastErrorText());
+        Result.SetValue(ResultText);
+        exit(Result.AsToken());
     end;
 
     local procedure ChangeText(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Input: JsonObject; Output: JsonObject): JsonToken
