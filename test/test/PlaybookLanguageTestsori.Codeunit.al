@@ -503,6 +503,7 @@ codeunit 96407 "Playbook Language Tests ori"
 
     /// <summary>#543 AC3, AC5: the full set never grants answering another user's run, from card or Resume.</summary>
     [Test]
+    [HandlerFunctions('Confirm543Message')]
     [TestPermissions(TestPermissions::Restrictive)]
     procedure Confirm543_AC3_ForeignRunRefused()
     var
@@ -523,18 +524,20 @@ codeunit 96407 "Playbook Language Tests ori"
         Card.OpenView();
         Card.GoToKey(Id);
         asserterror Card.ConfirmRun.Invoke();
-        AssertHasText(GetLastErrorText(), 'Bifrost Confirm Prepared Runs', 'Bifröst staðfesta tilbúnar keyrslur');
+        AssertHasText(GetLastErrorText(), 'You may not answer a run that another user started.', 'Þú mátt ekki svara keyrslu sem annar notandi ræsti.');
         asserterror Card.RejectRun.Invoke();
-        AssertHasText(GetLastErrorText(), 'Bifrost Reject Prepared Runs', 'Bifröst hafna tilbúnum keyrslum');
+        AssertHasText(GetLastErrorText(), 'You may not answer a run that another user started.', 'Þú mátt ekki svara keyrslu sem annar notandi ræsti.');
         Card.Close();
         Request.Add('instanceId', Format(Id, 0, 4));
         Request.Add('decision', 'confirm');
         Request.Add('background', false);
         Response := Dispatch543("Message Type ori"::"Orchestrator.Playbook.Resume", Request);
         Assert.AreEqual('Error', Response.GetText('status'), 'Resume refuses another user''s confirmation.');
+        AssertHasText(Response.GetText('error'), 'The run is unknown or is not waiting for confirmation.', 'Keyrslan er óþekkt eða bíður ekki staðfestingar.');
         Request.Replace('decision', 'reject');
         Response := Dispatch543("Message Type ori"::"Orchestrator.Playbook.Resume", Request);
         Assert.AreEqual('Error', Response.GetText('status'), 'Resume refuses another user''s rejection.');
+        AssertHasText(Response.GetText('error'), 'The run is unknown or is not waiting for confirmation.', 'Keyrslan er óþekkt eða bíður ekki staðfestingar.');
         Instance.Get(Id);
         Assert.AreEqual(Instance.Status::"Waiting for Confirmation", Instance.Status, 'No foreign answer changes the run.');
         Assert.AreEqual(0DT, Instance."Answered At", 'No foreign answer is audited.');
