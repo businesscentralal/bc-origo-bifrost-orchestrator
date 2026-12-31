@@ -607,6 +607,49 @@ codeunit 10035583 "Playbook Workspace ori"
         SetTokenAtPath('_run', RunObj.AsToken());
     end;
 
+    /// <summary>
+    /// Flags the run as failed at a step whose failure came before steps that have already been marked (#589).
+    /// Step counters are not touched.
+    /// </summary>
+    /// <param name="StepNo">The step.</param>
+    /// <param name="Position">How many entries of _run.failedStepNos came before the failure.</param>
+    /// <returns>True when the step was added. False when the run is already marked at this step, or has no _run.</returns>
+    procedure EscalateRunFailureAt(StepNo: Integer; Position: Integer): Boolean
+    var
+        RunObj: JsonObject;
+        FailedArr: JsonArray;
+        Token: JsonToken;
+    begin
+        if not GetTokenAtPath('_run', Token) then
+            exit(false);
+        RunObj := Token.AsObject();
+        if RunObj.Get('failedStepNos', Token) then
+            FailedArr := Token.AsArray();
+        foreach Token in FailedArr do
+            if Token.AsValue().AsInteger() = StepNo then
+                exit(false);
+        FailedArr.Insert(Position, StepNo);
+        SetJsonBool(RunObj, 'failed', true);
+        if Position = 0 then
+            SetJsonInt(RunObj, 'firstFailedStepNo', StepNo);
+        SetJsonArray(RunObj, 'failedStepNos', FailedArr);
+        SetTokenAtPath('_run', RunObj.AsToken());
+        exit(true);
+    end;
+
+    /// <summary>The number of entries in _run.failedStepNos.</summary>
+    /// <returns>The number of entries, or 0 when there is no run.</returns>
+    procedure FailedStepCount(): Integer
+    var
+        Token: JsonToken;
+    begin
+        if not GetTokenAtPath('_run.failedStepNos', Token) then
+            exit(0);
+        if not Token.IsArray() then
+            exit(0);
+        exit(Token.AsArray().Count());
+    end;
+
     /// <summary>Stamps the elapsed time on _run at the end of the playbook.</summary>
     procedure CompleteRun(DurationMs: Integer)
     var
