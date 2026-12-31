@@ -7167,6 +7167,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = profile code, %2 = line code|is-IS=Forstillingin %1 á línu %2 er ekki til. Veldu aðra á uppsetningarsíðunni.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Doc Sent ori - NamedType NoProfileErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2373056607 - NamedType 2082522264" size-unit="char" translate="yes" xml:space="preserve">
+          <source>customerNo depends on how the shipment is sent. Post and Send on the sales order gives the sell-to customer, %1. Send on the posted shipment gives the bill-to customer, %2. This preview shows %2.</source>
+          <target>customerNo fer eftir því hvernig afhendingin er send. Bóka og senda á sölupöntuninni gefur viðskiptamanninn sem selt er til, %1. Senda á bókuðu afhendingunni gefur viðskiptamanninn sem reikningsfært er á, %2. Þessi forskoðun sýnir %2.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = sell-to customer number, %2 = bill-to customer number|is-IS=customerNo fer eftir því hvernig afhendingin er send. Bóka og senda á sölupöntuninni gefur viðskiptamanninn sem selt er til, %1. Senda á bókuðu afhendingunni gefur viðskiptamanninn sem reikningsfært er á, %2. Þessi forskoðun sýnir %2.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Doc Sent ori - NamedType ShipmentPartyLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2373056607 - NamedType 734802198" size-unit="char" translate="yes" xml:space="preserve">
           <source>The value %1 is not a document. Use SalesQuote, SalesOrder, SalesInvoice, SalesCreditMemo, SalesShipment or PurchaseOrder.</source>
           <target>Gildið %1 er ekki skjal. Notaðu SalesQuote, SalesOrder, SalesInvoice, SalesCreditMemo, SalesShipment eða PurchaseOrder.</target>
