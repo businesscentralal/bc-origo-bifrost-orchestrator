@@ -5,6 +5,11 @@
 ## Unreleased — #636 (maintenance: CodeCop and UICop in the build)
 - The build runs CodeCop and UICop for the app and the test app, and their warnings are fixed. Copy Plan Card, Webhook Event Setup, Playbook Event Params and Playbook Event Doc are no longer found by search; they open from their own pages as before. No new objects, texts or behaviour changes.
 
+## Unreleased — #628 (what can be reviewed on prepared lines)
+- The help now says that **Prepared Lines** shows the line key and the properties that may be changed. Other values, such as the amount, stay unchanged and can be read in **Workspace** on the run. It advises including a description or explaining the lines in the confirmation text, without making a property editable just to show it.
+- Icelandic refusals to answer or change another user's run use Business Central's term **heimildasamstæða**. Who may confirm or change the lines stays the same.
+- No new objects, message types or parameters. Tests `C628_*` extend codeunit 96407.
+
 ## Unreleased — #626 (Start conditions on a later step of a commit group)
 - `Orchestrator.Playbook.Verify` has a new warning, `CommitGroupStartConditionIgnored`: a step has Start conditions but is not the first step of its commit group. A run ignores them; only the Start conditions of the first step decide whether the group starts. The next step says how to correct the playbook, in English and Icelandic.
 - `Orchestrator.Playbook.Run`, `Orchestrator.Playbook.Schedule` and the Schedule action check a playbook before they start it, so an existing playbook with such conditions is refused there until it is corrected or `ignoreWarnings` is true (the action asks). Existing schedules, `Orchestrator.Playbook.Enqueue` and job queue runs are not affected, and the run itself is unchanged.
