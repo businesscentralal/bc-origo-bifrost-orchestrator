@@ -6,7 +6,7 @@
 
 ## Unreleased — #607 (help lists `status` of a staged answer)
 - The help of `Orchestrator.Report.SaveAs`, `Sales.OrderConfirmation.Pdf`, `Sales.Quote.Pdf` and `Purchase.Order.Pdf` now lists `status` and says that it is present only when the file is saved for later use (staged). The staged examples show `"status":"Success"`.
-- `Orchestrator.Report.SaveAs` also lists `warnings`, which a staged answer has when the request holds an unknown data key.
+- `Orchestrator.Report.SaveAs` also lists `warnings`, which a staged answer has when the request holds an unknown data key or a subject.
 - Help text only; the answers are unchanged. No new objects. Tests `Scenario607_*` in 96464 and the three PDF test codeunits.
 
 ## Unreleased — #597 (ODBC-IMPORT README describes paging)

@@ -95,7 +95,7 @@ codeunit 10035595 "Report SaveAs Msg ori" implements "Msg Interface ori", "Msg D
         Parts.AddResponseField(Fields, 'byteSize', 'integer', 'Size of the saved file in bytes.');
         Parts.AddResponseField(Fields, 'fileName', 'string', 'Report name plus .pdf, .xlsx, .docx or .xml.');
         Parts.AddResponseField(Fields, 'format', 'string', 'The format used: PDF, Excel, Word or XML.');
-        Parts.AddResponseField(Fields, 'warnings', 'array', 'Only present when the file was saved for later use and data has a key that this message type does not know. Each warning names the ignored key.');
+        Parts.AddResponseField(Fields, 'warnings', 'array', 'Only present when the file was saved for later use and the request has an unknown data key or a subject, which this message type does not use. Each warning names what was ignored.');
         Response := Parts.Response(Fields, 'application/pdf');
         Response.Add('contentTypesByFormat', ContentTypesByFormat());
         exit(true);

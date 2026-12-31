@@ -300,7 +300,7 @@ codeunit 96464 "Report Output 239 Tests ori"
         Assert.IsTrue(Response.SelectToken('$.fields[?(@.name == ''warnings'')].type', Token), 'warnings is listed');
         Assert.AreEqual('array', Token.AsValue().AsText(), 'warnings is an array');
         Assert.IsTrue(Response.SelectToken('$.fields[?(@.name == ''warnings'')].description', Token), 'warnings has a description');
-        Assert.IsTrue(Token.AsValue().AsText().StartsWith('Only present when the file was saved for later use'), 'The help says when warnings is present');
+        Assert.AreEqual('Only present when the file was saved for later use and the request has an unknown data key or a subject, which this message type does not use. Each warning names what was ignored.', Token.AsValue().AsText(), 'The help says when warnings is present');
         Assert.IsTrue(Contract.GetExamples(Examples), 'examples');
         foreach ExampleToken in Examples do
             if ExampleToken.SelectToken('$.response.staged', Token) then begin
