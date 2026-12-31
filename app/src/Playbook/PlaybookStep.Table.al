@@ -286,6 +286,24 @@ table 10035540 "Playbook Step ori"
             AllowInCustomizations = AsReadWrite;
             ToolTip = 'Specifies a regular expression that a typed value must match in full, for example [A-Z]{2}[A-Z0-9][0-9]{2}. A value from the list is not checked. Leave blank for no check.', Comment = 'is-IS=Tilgreinir reglulega segð sem innslegið gildi verður að passa við að fullu, til dæmis [A-Z]{2}[A-Z0-9][0-9]{2}. Gildi úr listanum er ekki athugað. Skildu eftir autt til að sleppa athugun.';
         }
+        field(181; "Editable List"; Text[250])
+        {
+            Caption = 'Editable List', Comment = 'is-IS=Breytanlegur listi';
+            AllowInCustomizations = AsReadWrite;
+            ToolTip = 'Specifies the workspace list of objects that may be changed before the run is confirmed, for example @50.result. At most 1,000 lines. Later steps read it as @<step>.data. Leave blank when nothing may be changed.', Comment = 'is-IS=Tilgreinir lista af hlutum í vinnusvæðinu sem má breyta áður en keyrslan er staðfest, til dæmis @50.result. Í mesta lagi 1.000 línur. Síðari skref lesa hann sem @<skref>.data. Skildu eftir autt þegar engu má breyta.';
+        }
+        field(182; "Line Key"; Text[250])
+        {
+            Caption = 'Line Key', Comment = 'is-IS=Lykill línu';
+            AllowInCustomizations = AsReadWrite;
+            ToolTip = 'Specifies the property that identifies a line in the editable list, for example lineNo. Every line must have it, with a different value in each.', Comment = 'is-IS=Tilgreinir þá eigind sem auðkennir línu í breytanlega listanum, til dæmis lineNo. Allar línur verða að hafa hana og gildið verður að vera ólíkt í hverri línu.';
+        }
+        field(183; "Editable Properties"; Text[2048])
+        {
+            Caption = 'Editable Properties', Comment = 'is-IS=Breytanlegar eigindir';
+            AllowInCustomizations = AsReadWrite;
+            ToolTip = 'Specifies the properties of a line that may be changed, separated by commas, for example accountNo,dimensionCode,description.', Comment = 'is-IS=Tilgreinir þær eigindir línu sem má breyta, aðskildar með kommum, til dæmis accountNo,dimensionCode,description.';
+        }
     }
 
     keys

@@ -27,11 +27,16 @@ codeunit 10035116 "Playbook Confirmation ori"
         OtherStarterQst: Label '%1 started this run. If you confirm, the rest of the run uses your permissions, not the permissions of the user who started it. Do you want to confirm?', Comment = '%1 = name of the user who started the run, is-IS=%1 ræsti þessa keyrslu. Ef þú staðfestir notar afgangur keyrslunnar þínar heimildir en ekki heimildir þess sem ræsti hana. Viltu staðfesta?';
         SessionRunTxt: Label 'Copying data cannot run in a background job while setup mode is on. The confirmed run will continue in this session.', Comment = 'is-IS=Ekki er hægt að afrita gögn í bakgrunnsverki meðan kveikt er á uppsetningarham. Staðfesta keyrslan heldur áfram í þessari setu.';
         SessionOnlyErr: Label 'Copying data cannot run in a background job while setup mode is on. The run is still waiting.', Comment = 'is-IS=Ekki er hægt að afrita gögn í bakgrunnsverki meðan kveikt er á uppsetningarham. Keyrslan bíður enn.';
+        UpdateContextErr: Label 'Call Orchestrator.Playbook.UpdateRun directly, not through a playbook step, queue or background job.', Comment = 'is-IS=Kallaðu beint á Orchestrator.Playbook.UpdateRun, ekki í gegnum keðjuskref, biðröð eða bakgrunnsverk.';
+        UpdateChangedErr: Label 'The playbook changed while waiting, so the run cannot be confirmed and its lines cannot be changed. Reject the run or let it expire.', Comment = 'is-IS=Keðjan breyttist meðan beðið var. Því er hvorki hægt að staðfesta keyrsluna né breyta línum hennar. Hafnaðu keyrslunni eða láttu hana renna út.';
+        UpdateRightErr: Label 'You may not change the lines of a run that another user started. The permission set Bifrost Confirm Prepared Runs is needed.', Comment = 'is-IS=Þú mátt ekki breyta línum keyrslu sem annar notandi ræsti. Heimildasafnið Bifröst staðfesta tilbúnar keyrslur þarf til þess.';
+        NoLinesToShowErr: Label 'This run has no prepared lines that you can change.', Comment = 'is-IS=Þessi keyrsla er ekki með tilbúnar línur sem þú getur breytt.';
         ConfirmedNoteTxt: Label 'Confirmed by %1 at %2. The run was started by %3.', Comment = '%1 = confirming user, %2 = time, %3 = starting user, is-IS=Staðfest af %1 %2. Keyrslan var ræst af %3.';
 
     var
         SaveStep: Record "Playbook Step ori";
         Question: Codeunit "Playbook Question ori";
+        EditLines: Codeunit "Playbook Edit Lines ori";
         SaveInstanceId: Guid;
         SaveState: JsonObject;
         ShownPreparedAt: DateTime;
@@ -62,6 +67,7 @@ codeunit 10035116 "Playbook Confirmation ori"
     local procedure SaveCore(InstanceId: Guid; Step: Record "Playbook Step ori"; State: JsonObject)
     var
         Wait: Record "Playbook Wait ori";
+        Instance: Record "Playbook Instance ori";
         WaitMgt: Codeunit "Playbook Wait Mgt ori";
         Files: Codeunit "Playbook Confirm Files ori";
         HeaderStamp: Codeunit "Playbook Header Stamp ori";
@@ -83,6 +89,14 @@ codeunit 10035116 "Playbook Confirmation ori"
         Wait."Confirmation Text" := CopyStr(FillText(Step, Step."Confirmation Text"), 1, MaxStrLen(Wait."Confirmation Text"));
         Wait.Fingerprint := WaitMgt.GetFingerprint(Step."Playbook Code");
         Question.AddQuestion(Step, CopyStr(FillText(Step, Step."Answer Label"), 1, 2048), State);
+        if Step."Editable List" <> '' then begin
+            // The version goes on through the whole run, so that it never names the list of an earlier step.
+            Instance.Get(InstanceId);
+            Instance."List Version" += 1;
+            EditLines.AddList(Step, Instance."List Version", State);
+            Instance.Modify();
+            LogList(InstanceId, Step."Step No.", State);
+        end;
         Wait.SetState(State);
         Wait.Insert();
         WaitMgt.UpdateInstance(Wait, State, "Playbook Inst. Status ori"::"Waiting for Confirmation", 0DT);
@@ -156,6 +170,18 @@ codeunit 10035116 "Playbook Confirmation ori"
         Question.SetAnswer(NewAnswer);
     end;
 
+    /// <summary>The version of the editable list the caller has seen, as sent; call before Answer or UpdateLines.</summary>
+    internal procedure SetVersion(NewVersion: JsonToken)
+    begin
+        EditLines.SetVersion(NewVersion);
+    end;
+
+    /// <summary>True when the last refusal was about the version or the lines; then the parameter, what was expected and what to do next.</summary>
+    internal procedure GetListRefusal(var Parameter: Text; var Expected: Text; var NextStep: Text): Boolean
+    begin
+        exit(EditLines.GetRefusalDetails(Parameter, Expected, NextStep));
+    end;
+
     /// <summary>True when the last refusal was about the answer to the question; then what was expected and what to do next.</summary>
     internal procedure GetAnswerRefusal(var Expected: Text; var NextStep: Text): Boolean
     begin
@@ -177,6 +203,7 @@ codeunit 10035116 "Playbook Confirmation ori"
     begin
         Refusal := '';
         SessionRefused := false;
+        EditLines.ClearRefusal();
         if not (Decision in ['confirm', 'reject']) then begin
             Refusal := DecisionErr;
             exit(false);
@@ -238,6 +265,8 @@ codeunit 10035116 "Playbook Confirmation ori"
         end;
         // #559: the last check before the first write, so a refused answer leaves the run as it was.
         State := Wait.GetState();
+        if not EditLines.CheckAnswerVersion(State, Decision = 'reject', Refusal) then
+            exit(false);
         if not Question.CheckAnswer(State, Decision = 'reject', Refusal) then
             exit(false);
         Instance."Answered By" := UserSecurityId();
@@ -254,11 +283,12 @@ codeunit 10035116 "Playbook Confirmation ori"
             exit(true);
         end;
         Question.StoreAnswer(Wait."Step No.", State);
+        LogConfirmation(Instance, Wait."Step No.", State);
+        EditLines.StoreList(Wait."Step No.", State);
         Files.ReturnFiles(InstanceId, State);
         Wait.SetState(State);
         // The rest of the run, in this session or in its job, belongs to the user who confirmed.
         Wait."User Security ID" := UserSecurityId();
-        LogConfirmation(Instance, Wait."Step No.");
         if Background then begin
             WaitMgt.BookJob(Wait, 0);
             Wait.Phase := Wait.Phase::"Confirmation Queued";
@@ -277,13 +307,98 @@ codeunit 10035116 "Playbook Confirmation ori"
         exit(true);
     end;
 
-    local procedure LogConfirmation(Instance: Record "Playbook Instance ori"; StepNo: Integer)
+    /// <summary>
+    /// Changes lines in the editable list of a waiting run, all or nothing, and gives the list a new version. The run keeps
+    /// waiting, and the time when it expires stays. The version the caller has seen comes from SetVersion.
+    /// </summary>
+    /// <param name="InstanceId">The run.</param>
+    /// <param name="Changes">The changed lines.</param>
+    /// <param name="FromPage">True from the run pages, where another user with the confirm right may change the lines.</param>
+    /// <param name="NewVersion">Receives the version after the update.</param>
+    /// <param name="ChangedLines">Receives the number of lines with a changed value.</param>
+    /// <param name="Refusal">Receives why the update is refused.</param>
+    internal procedure UpdateLines(InstanceId: Guid; Changes: JsonToken; FromPage: Boolean; var NewVersion: Integer; var ChangedLines: Integer; var Refusal: Text): Boolean
+    var
+        Wait: Record "Playbook Wait ori";
+        Instance: Record "Playbook Instance ori";
+        Workspace: Codeunit "Playbook Workspace ori";
+        State: JsonObject;
+    begin
+        Refusal := '';
+        EditLines.ClearRefusal();
+        if Workspace.IsInsideStep() or (CurrentClientType() = ClientType::Background) then begin
+            Refusal := UpdateContextErr;
+            exit(false);
+        end;
+        // The same row lock as an answer, so an update and a confirmation never both go through.
+        Wait.ReadIsolation := IsolationLevel::UpdLock;
+        if not Wait.Get(InstanceId) then begin
+            Refusal := UnknownErr;
+            if Instance.Get(InstanceId) then
+                if (Instance."Answered At" <> 0DT) and CanAnswer(Instance, 'confirm', FromPage) then
+                    Refusal := AnsweredErr;
+            exit(false);
+        end;
+        Instance.Get(InstanceId);
+        Refusal := GetUpdateRefusal(Wait, Instance, FromPage);
+        if Refusal <> '' then
+            exit(false);
+        State := Wait.GetState();
+        if not EditLines.ApplyChanges(State, Changes, ChangedLines, Refusal) then
+            exit(false);
+        NewVersion := EditLines.GetVersion(State);
+        if ChangedLines > 0 then begin
+            Wait.SetState(State);
+            Wait.Modify();
+            Instance."List Version" := NewVersion;
+            Instance.Modify();
+            LogList(InstanceId, Wait."Step No.", State);
+        end;
+        Commit();
+        exit(true);
+    end;
+
+    local procedure GetUpdateRefusal(Wait: Record "Playbook Wait ori"; Instance: Record "Playbook Instance ori"; FromPage: Boolean): Text
+    var
+        WaitMgt: Codeunit "Playbook Wait Mgt ori";
+    begin
+        if not CanAnswer(Instance, 'confirm', FromPage) then begin
+            if FromPage then
+                exit(UpdateRightErr);
+            exit(UnknownErr);
+        end;
+        if Wait.Phase <> Wait.Phase::Confirmation then begin
+            if Instance."Answered At" <> 0DT then
+                exit(AnsweredErr);
+            exit(UnknownErr);
+        end;
+        if (ShownPreparedAt <> 0DT) and (ShownPreparedAt <> Wait."First Attempt At") then
+            exit(AnsweredErr);
+        // A refusal changes nothing: Resume and the expiry check close the run, not an update.
+        if CurrentDateTime() >= Wait."Confirmation Expires At" then
+            exit(ExpiredText(Wait."Confirmation Expires At"));
+        if Wait.Fingerprint <> WaitMgt.GetFingerprint(Wait."Playbook Code") then
+            exit(UpdateChangedErr);
+        exit('');
+    end;
+
+    /// <summary>The log row of the waiting step: the original list in Request Sent and every change in Response Received.</summary>
+    local procedure LogList(InstanceId: Guid; StepNo: Integer; State: JsonObject)
+    var
+        LogMgt: Codeunit "Playbook Log Mgt ori";
+    begin
+        LogMgt.LogStep(InstanceId, StepNo, 0, Enum::"Message Type ori".FromInteger(0), EditLines.GetRequestLogText(State),
+            EditLines.GetResponseLogText(State, ''), 0, "Playbook Inst. Status ori"::"Waiting for Confirmation", '', '', '');
+    end;
+
+    local procedure LogConfirmation(Instance: Record "Playbook Instance ori"; StepNo: Integer; State: JsonObject)
     var
         LogMgt: Codeunit "Playbook Log Mgt ori";
         Note: Text;
     begin
         Note := StrSubstNo(ConfirmedNoteTxt, GetUserName(Instance."Answered By"), Instance."Answered At", GetUserName(Instance."Initiated By"));
-        LogMgt.LogStep(Instance.ID, StepNo, 0, Enum::"Message Type ori".FromInteger(0), '', Question.GetLogText(), 0, "Playbook Inst. Status ori"::Completed, '', '', '', Note);
+        LogMgt.LogStep(Instance.ID, StepNo, 0, Enum::"Message Type ori".FromInteger(0), EditLines.GetRequestLogText(State),
+            EditLines.GetResponseLogText(State, Question.GetLogText()), 0, "Playbook Inst. Status ori"::Completed, '', '', '', Note);
     end;
 
     /// <summary>Closes an expired confirmation while holding the same row lock used for an answer.</summary>
@@ -327,9 +442,12 @@ codeunit 10035116 "Playbook Confirmation ori"
                     if not Confirm(OtherStarterQst, false, GetUserName(Instance."Initiated By")) then
                         exit;
         ShownPreparedAt := PreparedAt;
-        if Decision = 'confirm' then
+        if Decision = 'confirm' then begin
+            if not ReviewLines(InstanceId) then
+                exit;
             if not AskQuestion(InstanceId) then
                 exit;
+        end;
         Background := (Decision = 'confirm') and WaitMgt.CanBookJob();
         if (Decision = 'confirm') and not Background then
             Message(InlineTxt);
@@ -349,22 +467,90 @@ codeunit 10035116 "Playbook Confirmation ori"
     local procedure AskQuestion(InstanceId: Guid): Boolean
     var
         Wait: Record "Playbook Wait ori";
-        Instance: Record "Playbook Instance ori";
         SavedQuestion: JsonObject;
     begin
-        if not Wait.Get(InstanceId) or not Instance.Get(InstanceId) then
-            exit(true);
-        if (Wait.Phase <> Wait.Phase::Confirmation) or (CurrentDateTime() >= Wait."Confirmation Expires At") then
-            exit(true);
-        if (ShownPreparedAt <> 0DT) and (ShownPreparedAt <> Wait."First Attempt At") then
-            exit(true);
-        if not CanAnswer(Instance, 'confirm', true) then
+        if not CanConfirmNow(InstanceId, Wait) then
             exit(true);
         if not Question.GetQuestion(Wait.GetState(), SavedQuestion) then
             exit(true);
         // The answer belongs to this question, also when the page did not say which step it showed.
         ShownPreparedAt := Wait."First Attempt At";
         exit(Question.Ask(SavedQuestion, Wait."Confirmation Title"));
+    end;
+
+    /// <summary>True when the signed-in user may confirm the step the page showed, and it has not expired.</summary>
+    local procedure CanConfirmNow(InstanceId: Guid; var Wait: Record "Playbook Wait ori"): Boolean
+    var
+        Instance: Record "Playbook Instance ori";
+    begin
+        if not Wait.Get(InstanceId) or not Instance.Get(InstanceId) then
+            exit(false);
+        if (Wait.Phase <> Wait.Phase::Confirmation) or (CurrentDateTime() >= Wait."Confirmation Expires At") then
+            exit(false);
+        if (ShownPreparedAt <> 0DT) and (ShownPreparedAt <> Wait."First Attempt At") then
+            exit(false);
+        exit(CanAnswer(Instance, 'confirm', true));
+    end;
+
+    /// <summary>
+    /// Shows the prepared lines before a confirmation. OK saves the edits as one update, and the run is then confirmed at the
+    /// version the page showed. False when the user cancels. A run without an editable list, or one that cannot be
+    /// confirmed now, shows nothing: Answer then gives the reason.
+    /// </summary>
+    local procedure ReviewLines(InstanceId: Guid): Boolean
+    var
+        Wait: Record "Playbook Wait ori";
+        WaitMgt: Codeunit "Playbook Wait Mgt ori";
+        PreparedLines: Page "Playbook Prepared Lines ori";
+        State: JsonObject;
+        Changes: JsonArray;
+        NewVersion: Integer;
+        ChangedLines: Integer;
+        Refusal: Text;
+    begin
+        if not CanConfirmNow(InstanceId, Wait) then
+            exit(true);
+        State := Wait.GetState();
+        if not EditLines.HasList(State) then
+            exit(true);
+        if Wait.Fingerprint <> WaitMgt.GetFingerprint(Wait."Playbook Code") then
+            exit(true);
+        // The lines belong to this step, also when the page did not say which step it showed.
+        ShownPreparedAt := Wait."First Attempt At";
+        PreparedLines.SetList(Wait."Confirmation Title", EditLines.GetPageList(State));
+        PreparedLines.LookupMode(true);
+        if PreparedLines.RunModal() <> Action::LookupOK then
+            exit(false);
+        NewVersion := EditLines.GetVersion(State);
+        EditLines.SetVersion(NewVersion);
+        Changes := PreparedLines.GetChanges();
+        if Changes.Count() > 0 then
+            if not UpdateLines(InstanceId, Changes.AsToken(), true, NewVersion, ChangedLines, Refusal) then
+                Error(Refusal);
+        EditLines.SetVersion(NewVersion);
+        exit(true);
+    end;
+
+    /// <summary>True when the signed-in user can open the prepared lines of the run now.</summary>
+    /// <param name="InstanceId">The run.</param>
+    internal procedure CanOpenLines(InstanceId: Guid): Boolean
+    var
+        Wait: Record "Playbook Wait ori";
+    begin
+        if not CanConfirmNow(InstanceId, Wait) then
+            exit(false);
+        exit(EditLines.HasList(Wait.GetState()));
+    end;
+
+    /// <summary>Opens the prepared lines from a run page. OK saves the edits as one update; the run keeps waiting.</summary>
+    /// <param name="InstanceId">The run.</param>
+    /// <param name="PreparedAt">When the step the page shows was prepared.</param>
+    internal procedure OpenLines(InstanceId: Guid; PreparedAt: DateTime)
+    begin
+        ShownPreparedAt := PreparedAt;
+        if not CanOpenLines(InstanceId) then
+            Error(NoLinesToShowErr);
+        ReviewLines(InstanceId);
     end;
 
     /// <summary>True when the last refusal of Answer was that the run cannot continue in a background job.</summary>

@@ -34,6 +34,8 @@ codeunit 10035618 "Playbook Verify Template ori"
                 ScanString(Step, Step."Answer Label", Seen, Findings);
                 ScanString(Step, Step."Choices From", Seen, Findings);
             end;
+            if Step."Editable List" <> '' then
+                ScanString(Step, Step."Editable List", Seen, Findings);
             exit;
         end;
         // A stop step has no request; the references of its Error Text are checked like those of a template.
