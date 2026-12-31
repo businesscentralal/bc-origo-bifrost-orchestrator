@@ -156,7 +156,7 @@ codeunit 10035619 "Playbook Verify Lookup ori"
             Error('');
         AllObjWithCaption.SetLoadFields("Object ID", "Object Name");
         AllObjWithCaption.SetRange("Object Type", AllObjWithCaption."Object Type"::Table);
-        if Evaluate(Number, TableName) then
+        if Evaluate(Number, TableName, 9) then
             AllObjWithCaption.SetRange("Object ID", Number)
         else
             AllObjWithCaption.SetRange("Object Name", CopyStr(TableName, 1, MaxStrLen(AllObjWithCaption."Object Name")));

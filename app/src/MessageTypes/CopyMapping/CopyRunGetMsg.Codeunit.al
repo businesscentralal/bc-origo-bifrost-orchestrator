@@ -112,7 +112,11 @@ codeunit 10035487 "Copy Run Get Msg ori" implements "Msg Interface ori", "Msg Di
     var
         CopyCommon: Codeunit "Copy Msg Common ori";
         Parts: Codeunit "Orch B1 Contract Parts ori";
+        FormatErrorLbl: Label 'last, waitSeconds or maxWaitMinutes: not a whole number.', Locked = true;
+        FormatCauseLbl: Label 'The parameter was sent as a fractional number such as 1.5, a text, true or false, an object or an array.', Locked = true;
+        FormatFixLbl: Label 'Send last, waitSeconds or maxWaitMinutes as a JSON whole number, or leave the key out.', Locked = true;
     begin
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameterFormat, FormatErrorLbl, FormatCauseLbl, FormatFixLbl);
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, 'jobQueueEntryId combined with runId, code, id or last; waitSeconds or maxWaitMinutes without jobQueueEntryId or runId; or a value out of range.', 'The request mixes lookups or a wait value is out of range.', 'Send jobQueueEntryId alone (with waitSeconds 0 to 60 and maxWaitMinutes 1 to 1440), or runId, or code with last.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'The copy mapping or run was not found.', 'The run or mapping does not exist or belongs to another user; the answer is the same.', 'Send a runId or code of your own.');
         CopyCommon.AddLookupErrors(Errors);
