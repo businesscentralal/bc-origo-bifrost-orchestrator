@@ -11,6 +11,7 @@ using System.Threading;
 /// an answer of yes keep their meaning. Every scenario runs in en-US (1033) and is-IS (1039).
 /// Issue #461: the Stop with error step (scenarios Stop461_*).
 /// Issue #589: a playbook that calls another one keeps its own workspace (scenarios Call589_*).
+/// Issue #639: a failed step names the condition and the error of the playbook it called (scenarios Called639_*).
 /// </summary>
 codeunit 96430 "Check Step Error Tests"
 {
@@ -48,6 +49,13 @@ codeunit 96430 "Check Step Error Tests"
         AfterCallTok: Label '{"step":"30","own":"@10.value","run":"@_run","steps":"@_steps","last":"@_sys.lastRun.instanceId","lastSuccessful":"@_sys.lastSuccessfulRun.instanceId","called":"@20.called","calledRun":"@20.run"}', Locked = true;
         RemoveStepIn: Code[20];
         RemoveStepNo: Integer;
+        ClearErrorOf: Code[20];
+        Condition639EnTok: Label 'Success condition not met: path "%1" Equals "%2", actual %3.', Locked = true;
+        Condition639IsTok: Label 'Success skilyrði ekki uppfyllt: slóð "%1" Equals "%2", raunverulegt gildi %3.', Locked = true;
+        Called639EnTok: Label ' The called playbook failed: ', Locked = true;
+        Called639IsTok: Label ' Keðjan sem kallað var á mistókst: ', Locked = true;
+        NoText639EnTok: Label ' The called playbook failed without an error text.', Locked = true;
+        NoText639IsTok: Label ' Keðjan sem kallað var á mistókst án villuboða.', Locked = true;
 
     // #534 extends this codeunit because the test codeunit range is full.
     /// <summary>Issue #534: OneSeveralAndDuplicate.</summary>
@@ -1848,6 +1856,345 @@ codeunit 96430 "Check Step Error Tests"
         Assert.IsTrue(Notes.Contains('Exclude From Run Status'), 'the exception');
         Assert.IsTrue(Notes.Contains('the Success conditions of the calling step determine its status and path'), 'status and path');
         Assert.IsFalse(Notes.Contains('stays Completed'), 'a failed Success condition gives a Failed step');
+    end;
+
+    // ---- #639: the error of the called playbook on a step whose condition does not hold --------
+
+    /// <summary>AC1, AC2: a single step names the condition and then the error of B, and the run of A ends with the same text.</summary>
+    [Test]
+    procedure Called639_ConditionAndCalledError()
+    var
+        CallerId: Guid;
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in Stop461Languages() do begin
+            GlobalLanguage(LanguageId);
+            BuildCalled(CallerTok);
+            BuildCaller("Playbook Step Type ori"::Action);
+            Lib.AddSuccessCondition(CallerTok, 20, 'playbookStatus', 'Completed');
+
+            Lib.RunPlaybook(CallerTok, CallerId);
+
+            AssertFailedStep639(CallerId, 0, Condition639('playbookStatus', 'Completed', 'Failed') + Called639() + CalledError639());
+            AssertRunEndsWithStep639(CallerId, 0);
+            AssertStepReads(CallerId, 40, 0, CallerTok);
+        end;
+        GlobalLanguage(PreviousLanguage);
+        CleanupCall();
+    end;
+
+    /// <summary>AC2, answer 4: every item of a repeating step has its own text, and an item whose call succeeded has none.</summary>
+    [Test]
+    procedure Called639_EachItemOfARepeatingStep()
+    var
+        StepLog: Record "Playbook Step Log ori";
+        CallerId: Guid;
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in Stop461Languages() do begin
+            GlobalLanguage(LanguageId);
+            BuildCalled(CalledTok);
+            // B fails for the second and the third item.
+            Lib.AddCondition(CalledTok, 30, "Playbook Cond. Type ori"::Success, 20000, CodePathTok, "Playbook Cond. Operator ori"::NotEquals, InnerTok);
+            BuildRepeatingCaller('@10.value', false);
+            Lib.AddSuccessCondition(CallerTok, 20, 'playbookStatus', 'Completed');
+            Lib.SetStepDisabled(CallerTok, 30, true);
+
+            Lib.RunPlaybook(CallerTok, CallerId);
+
+            StepLog.Get(CallerId, 20, 0);
+            Assert.AreEqual(StepLog.Status::Completed, StepLog.Status, 'the first item');
+            Assert.AreEqual('', StepLog."Error Text", 'the first item has no error');
+            AssertFailedStep639(CallerId, 1, Condition639('playbookStatus', 'Completed', 'Failed') + Called639() + AnsweredError639(CallerId, 1));
+            AssertFailedStep639(CallerId, 2, Condition639('playbookStatus', 'Completed', 'Failed') + Called639() + AnsweredError639(CallerId, 2));
+            Assert.AreNotEqual(AnsweredError639(CallerId, 1), AnsweredError639(CallerId, 2), 'each item has the error of its own call');
+            AssertRunEndsWithStep639(CallerId, 1);
+        end;
+        GlobalLanguage(PreviousLanguage);
+        CleanupCall();
+    end;
+
+    /// <summary>AC2, answer 3: the end of a long called error is cut first, and the run of A still ends with the text of the step.</summary>
+    [Test]
+    procedure Called639_LongCalledErrorIsCut()
+    var
+        StepLog: Record "Playbook Step Log ori";
+        CallerId: Guid;
+        Expected: Text;
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in Stop461Languages() do begin
+            GlobalLanguage(LanguageId);
+            BuildLongCalled639();
+            BuildCaller("Playbook Step Type ori"::Action);
+            Lib.AddSuccessCondition(CallerTok, 20, 'playbookStatus', 'Completed');
+
+            RunWithLongAnswer639(CallerId);
+
+            Assert.AreEqual(MaxStrLen(StepLog."Error Text"), StrLen(CalledError639()), 'B fills its own field');
+            Expected := CopyStr(Condition639('playbookStatus', 'Completed', 'Failed') + Called639() + CalledError639(), 1, StepRoom639());
+            AssertFailedStep639(CallerId, 0, Expected);
+            AssertRunEndsWithStep639(CallerId, 0);
+        end;
+        GlobalLanguage(PreviousLanguage);
+        CleanupCall();
+    end;
+
+    /// <summary>AC2, answer 3: a condition text that leaves less than 500 characters is cut, so that the called error is still shown.</summary>
+    [Test]
+    procedure Called639_LongConditionLeavesRoom()
+    var
+        CallerId: Guid;
+        Expected: Text;
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in Stop461Languages() do begin
+            GlobalLanguage(LanguageId);
+            BuildLongCalled639();
+            BuildCaller("Playbook Step Type ori"::Action);
+            // The actual value of the condition is the long error itself.
+            Lib.AddSuccessCondition(CallerTok, 20, 'error', 'none');
+
+            RunWithLongAnswer639(CallerId);
+
+            Expected := CopyStr(Condition639('error', 'none', CalledError639()), 1, StepRoom639() - 500) + CopyStr(Called639() + CalledError639(), 1, 500);
+            AssertFailedStep639(CallerId, 0, Expected);
+            AssertRunEndsWithStep639(CallerId, 0);
+        end;
+        GlobalLanguage(PreviousLanguage);
+        CleanupCall();
+    end;
+
+    /// <summary>AC2, answer 3: a called run without an error text is named as such.</summary>
+    [Test]
+    procedure Called639_CalledRunWithoutErrorText()
+    var
+        Hook: Codeunit "Check Step Error Tests";
+        CallerId: Guid;
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in Stop461Languages() do begin
+            GlobalLanguage(LanguageId);
+            BuildCalled(CallerTok);
+            BuildCaller("Playbook Step Type ori"::Action);
+            Lib.AddSuccessCondition(CallerTok, 20, 'playbookStatus', 'Completed');
+            Hook.ClearRunErrorOf(CalledTok);
+            BindSubscription(Hook);
+
+            Lib.RunPlaybook(CallerTok, CallerId);
+            UnbindSubscription(Hook);
+
+            Assert.AreEqual('', CalledError639(), 'B has no error text');
+            AssertFailedStep639(CallerId, 0, Condition639('playbookStatus', 'Completed', 'Failed') + NoText639());
+            AssertRunEndsWithStep639(CallerId, 0);
+        end;
+        GlobalLanguage(PreviousLanguage);
+        CleanupCall();
+    end;
+
+    /// <summary>AC4: a step that calls no playbook has the condition text only, also when its answer looks like that of a failed run.</summary>
+    [Test]
+    procedure Called639_OtherStepsKeepTheirText()
+    var
+        Fixture: Codeunit "Condition Response Msg ori";
+        CallerId: Guid;
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in Stop461Languages() do begin
+            GlobalLanguage(LanguageId);
+            NewStopPlaybook(CallerTok);
+            Lib.AddStep(CallerTok, 20, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{"step":"C639"}', 0, '', 0);
+            Lib.AddSuccessCondition(CallerTok, 20, 'playbookStatus', 'Completed');
+            Fixture.Script('C639', AnswerList639('{"status":"Success","playbookStatus":"Failed","error":"Not a called run."}'));
+
+            Lib.RunPlaybook(CallerTok, CallerId);
+            Fixture.ResetScript();
+
+            AssertFailedStep639(CallerId, 0, Condition639('playbookStatus', 'Completed', 'Failed'));
+            AssertRunEndsWithStep639(CallerId, 0);
+        end;
+        GlobalLanguage(PreviousLanguage);
+        CleanupCall();
+    end;
+
+    /// <summary>AC4, answer 4: a Check that answers no keeps exactly the error of B, and a stop by B's author keeps exactly that text.</summary>
+    [Test]
+    procedure Called639_CheckAndStopKeepTheirText()
+    var
+        StepLog: Record "Playbook Step Log ori";
+        CallerId: Guid;
+    begin
+        BuildCalled(CallerTok);
+        BuildCaller("Playbook Step Type ori"::Check);
+        Lib.AddSuccessCondition(CallerTok, 20, 'playbookStatus', 'Completed');
+        Lib.RunPlaybook(CallerTok, CallerId);
+        StepLog.Get(CallerId, 20, 0);
+        Assert.AreEqual(StepLog.Status::Completed, StepLog.Status, 'an answer, not a failure');
+        Assert.AreEqual(CalledError639(), StepLog."Error Text", 'only the error of B');
+        Assert.AreNotEqual('', StepLog."Outcome Note", 'the answer no is in Outcome');
+
+        BuildCalled('');
+        AddStop(CalledTok, 30, 'Stopped for @_initial.item.');
+        BuildCaller("Playbook Step Type ori"::Action);
+        Lib.AddSuccessCondition(CallerTok, 20, 'playbookStatus', 'Completed');
+        Lib.RunPlaybook(CallerTok, CallerId);
+        AssertFailedStep639(CallerId, 0, 'Stopped for CALL589-A.');
+        CleanupCall();
+    end;
+
+    /// <summary>The combined text is the same with the app's own permission sets only.</summary>
+    [Test]
+    procedure Called639_WithRestrictedPermissions()
+    var
+        Lower: Codeunit "Library - Lower Permissions";
+        CallerId: Guid;
+    begin
+        BuildCalled(CallerTok);
+        BuildCaller("Playbook Step Type ori"::Action);
+        Lib.AddSuccessCondition(CallerTok, 20, 'playbookStatus', 'Completed');
+        Commit();
+        Lower.SetExactPermissionSet('BIFROST Full ori');
+        Lower.AddPermissionSet('BIFROST API ori');
+        Lower.AddPermissionSet('BIFROST Orchestr ori');
+        Lib.RunPlaybook(CallerTok, CallerId);
+        Lower.SetOutsideO365Scope();
+        AssertFailedStep639(CallerId, 0, Condition639('playbookStatus', 'Completed', 'Failed') + Called639() + CalledError639());
+        CleanupCall();
+    end;
+
+    /// <summary>AC3: the help of GetRun says what errorText and outcomeNote hold.</summary>
+    [Test]
+    procedure Called639_HelpDescribesTheFields()
+    var
+        GetRunMsg: Codeunit "Playbook GetRun Msg ori";
+        Response: JsonObject;
+    begin
+        Assert.IsTrue(GetRunMsg.GetResponse(Response), 'response chapter');
+        Assert.IsTrue(Format(Response).Contains('holds the error of a called playbook that failed, also when the step is Completed'), 'errorText');
+        Assert.IsTrue(Format(Response).Contains('outcomeNote holds a result that is not an error'), 'outcomeNote');
+    end;
+
+    /// <summary>B fails with an error that fills the field: the actual value of its condition is long.</summary>
+    local procedure BuildLongCalled639()
+    begin
+        BuildCalled('');
+        Lib.AddStep(CalledTok, 30, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{"step":"L639"}', 0, '', 0);
+        Lib.AddSuccessCondition(CalledTok, 30, 'note', 'short');
+    end;
+
+    local procedure RunWithLongAnswer639(var CallerId: Guid)
+    var
+        Fixture: Codeunit "Condition Response Msg ori";
+    begin
+        Fixture.Script('L639', AnswerList639('{"status":"Success","note":"' + PadStr('', 3000, 'x') + '"}'));
+        Lib.RunPlaybook(CallerTok, CallerId);
+        Fixture.ResetScript();
+    end;
+
+    local procedure AnswerList639(Answer: Text) Answers: List of [Text]
+    begin
+        Answers.Add(Answer);
+    end;
+
+    local procedure AssertFailedStep639(CallerId: Guid; IterationNo: Integer; Expected: Text)
+    var
+        StepLog: Record "Playbook Step Log ori";
+    begin
+        StepLog.Get(CallerId, 20, IterationNo);
+        Assert.AreEqual(StepLog.Status::Failed, StepLog.Status, 'step status');
+        Assert.AreEqual(Expected, StepLog."Error Text", 'Error Text of the step');
+    end;
+
+    /// <summary>The run error is the prefix with the step number and then the whole text of the step.</summary>
+    local procedure AssertRunEndsWithStep639(CallerId: Guid; IterationNo: Integer)
+    var
+        Instance: Record "Playbook Instance ori";
+        StepLog: Record "Playbook Step Log ori";
+    begin
+        StepLog.Get(CallerId, 20, IterationNo);
+        Instance.Get(CallerId);
+        Assert.AreEqual(Instance.Status::Failed, Instance.Status, 'run status');
+        Assert.AreEqual(Prefix639() + StepLog."Error Text", Instance."Error Text", 'Error Text of the run');
+    end;
+
+    local procedure CalledError639(): Text
+    var
+        Instance: Record "Playbook Instance ori";
+    begin
+        Instance.Get(LastRunId(CalledTok));
+        Assert.AreEqual(Instance.Status::Failed, Instance.Status, 'B failed');
+        exit(Instance."Error Text");
+    end;
+
+    local procedure AnsweredError639(CallerId: Guid; IterationNo: Integer): Text
+    var
+        StepLog: Record "Playbook Step Log ori";
+        Answer: JsonObject;
+    begin
+        StepLog.Get(CallerId, 20, IterationNo);
+        Answer.ReadFrom(StepLog.GetResponseReceived());
+        exit(PathText(Answer, 'error'));
+    end;
+
+    local procedure StepRoom639(): Integer
+    var
+        StepLog: Record "Playbook Step Log ori";
+    begin
+        exit(MaxStrLen(StepLog."Error Text") - StrLen(Prefix639()));
+    end;
+
+    local procedure Prefix639(): Text
+    begin
+        if GlobalLanguage() = 1039 then
+            exit(StrSubstNo(RunPrefix534IsTok, 20));
+        exit(StrSubstNo(RunPrefix534EnTok, 20));
+    end;
+
+    local procedure Condition639(Path: Text; ExpectedValue: Text; ActualValue: Text): Text
+    begin
+        if GlobalLanguage() = 1039 then
+            exit(StrSubstNo(Condition639IsTok, Path, ExpectedValue, ActualValue));
+        exit(StrSubstNo(Condition639EnTok, Path, ExpectedValue, ActualValue));
+    end;
+
+    local procedure Called639(): Text
+    begin
+        if GlobalLanguage() = 1039 then
+            exit(Called639IsTok);
+        exit(Called639EnTok);
+    end;
+
+    local procedure NoText639(): Text
+    begin
+        if GlobalLanguage() = 1039 then
+            exit(NoText639IsTok);
+        exit(NoText639EnTok);
+    end;
+
+    /// <summary>Clears the error of the runs of a playbook when they are saved. Only the bound instance acts.</summary>
+    procedure ClearRunErrorOf(PlaybookCode: Code[20])
+    begin
+        ClearErrorOf := PlaybookCode;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Playbook Instance ori", OnBeforeModifyEvent, '', false, false)]
+    local procedure ClearRunError(var Rec: Record "Playbook Instance ori")
+    begin
+        if (ClearErrorOf = '') or (Rec."Playbook Code" <> ClearErrorOf) then
+            exit;
+        Rec."Error Text" := '';
     end;
 
     /// <summary>Removes a step of a playbook when a run of it has started. Only the bound instance acts.</summary>

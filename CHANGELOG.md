@@ -5,6 +5,11 @@
 - Confirm, Reject and the other actions, the columns, the views and the permissions are unchanged. The help of the playbook message types says where the details and the workspace are shown.
 - New page 10035111 `Playbook Confirm Details ori`. Tests `AC600_*` in 96407.
 
+## Unreleased — #639 (the step log shows why a called playbook failed)
+- When a step runs another playbook, that playbook fails and the Success condition of the step does not hold, Error Text now shows the condition and then the error of the called playbook. Before, it showed only the condition, so you had to open the other run to find the cause. The same text is shown on the calling run and for each item of a repeating step.
+- A long text is cut at the end of the called error. When the called playbook gives no error text, the step says so. Steps that do not run another playbook, checks that answer no, and playbooks stopped by Stop with error show the same text as before.
+- The tooltips of Error Text and Outcome in the step log say what the fields hold, in English and Icelandic, and so do the help of `Orchestrator.Playbook.GetRun` and the playbook guide. No new objects, fields or parameters. Tests `Called639_*` in 96430.
+
 ## Unreleased — #626 (Start conditions on a later step of a commit group)
 - `Orchestrator.Playbook.Verify` has a new warning, `CommitGroupStartConditionIgnored`: a step has Start conditions but is not the first step of its commit group. A run ignores them; only the Start conditions of the first step decide whether the group starts. The next step says how to correct the playbook, in English and Icelandic.
 - `Orchestrator.Playbook.Run`, `Orchestrator.Playbook.Schedule` and the Schedule action check a playbook before they start it, so an existing playbook with such conditions is refused there until it is corrected or `ignoreWarnings` is true (the action asks). Existing schedules, `Orchestrator.Playbook.Enqueue` and job queue runs are not affected, and the run itself is unchanged.

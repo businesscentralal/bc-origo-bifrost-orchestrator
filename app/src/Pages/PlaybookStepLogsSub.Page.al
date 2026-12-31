@@ -55,12 +55,12 @@ page 10035552 "Playbook Step Logs Sub. ori"
                 field("Error Text"; Rec."Error Text")
                 {
                     ApplicationArea = All;
-                    ToolTip = 'Specifies the error message if the step failed.', Comment = 'is-IS=Tilgreinir villuboð ef skrefið mistókst.';
+                    ToolTip = 'Specifies why the step failed or was skipped. If the step ran another playbook that failed, the error of that playbook is shown here, also when the step itself is completed.', Comment = 'is-IS=Tilgreinir hvers vegna skrefið mistókst eða hvers vegna því var sleppt. Ef skrefið keyrði aðra keðju sem mistókst birtast villuboð þeirrar keðju hér, einnig þegar skrefinu sjálfu er lokið.';
                 }
                 field("Outcome Note"; Rec."Outcome Note")
                 {
                     ApplicationArea = All;
-                    ToolTip = 'Specifies the outcome of a step that is not an error, such as a Check that answered no. Error Text is only for errors.', Comment = 'is-IS=Tilgreinir niðurstöðu skrefs sem er ekki villa, til dæmis athugun sem svaraði nei. Villuboð eru aðeins fyrir villur.';
+                    ToolTip = 'Specifies a result that is not an error, such as a Check that answered no, a search with nothing to try, or an attempt that is not done yet.', Comment = 'is-IS=Tilgreinir niðurstöðu sem er ekki villa, til dæmis athugun sem svaraði nei, leit þar sem ekkert var að reyna eða tilraun sem er ekki lokið enn.';
                 }
                 field("Confirmation Note"; Rec."Confirmation Note")
                 {

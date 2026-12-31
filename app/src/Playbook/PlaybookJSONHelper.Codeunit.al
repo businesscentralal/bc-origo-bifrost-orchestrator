@@ -677,6 +677,40 @@ codeunit 10035546 "Playbook JSON Helper ori"
     end;
 
     /// <summary>
+    /// Adds the error of a called playbook to the text of the condition that did not hold (#639). The result leaves
+    /// room for the prefix of the run error, so the step and the run end with the same text. The end of the called
+    /// error is cut first; a condition text that leaves too little room for it is cut as well.
+    /// </summary>
+    /// <param name="ConditionText">The text of <c>DescribeStepFailure</c>.</param>
+    /// <param name="CalledErrorText">The error of the called run; may be empty.</param>
+    /// <param name="StepNo">The number of the calling step.</param>
+    /// <returns>The condition text followed by the called error.</returns>
+    procedure AddCalledRunError(ConditionText: Text; CalledErrorText: Text; StepNo: Integer): Text
+    var
+        StepLog: Record "Playbook Step Log ori";
+        CalledPart: Text;
+        AvailableLength: Integer;
+        CalledLength: Integer;
+    begin
+        if CalledErrorText = '' then
+            CalledPart := ' ' + CalledRunNoTextErr
+        else
+            CalledPart := ' ' + StrSubstNo(CalledRunFailedErr, CalledErrorText);
+        AvailableLength := MaxStrLen(StepLog."Error Text") - StrLen(StrSubstNo(RunFailurePrefixTxt, StepNo, ''));
+        if StrLen(ConditionText) + StrLen(CalledPart) <= AvailableLength then
+            exit(ConditionText + CalledPart);
+        CalledLength := AvailableLength - StrLen(ConditionText);
+        if CalledLength < MinCalledErrorLength() then
+            CalledLength := MinCalledErrorLength();
+        exit(CopyStr(ConditionText, 1, AvailableLength - CalledLength) + CopyStr(CalledPart, 1, CalledLength));
+    end;
+
+    local procedure MinCalledErrorLength(): Integer
+    begin
+        exit(500);
+    end;
+
+    /// <summary>
     /// The Done paths that no answer has had so far (issue #430): the paths missing in this answer, and for a later
     /// answer only those that were already missing. An answer that is not JSON has none of the paths.
     /// </summary>
@@ -722,6 +756,8 @@ codeunit 10035546 "Playbook JSON Helper ori"
         MissingTok: Label '(missing)', Locked = true;
         ConditionFailedErr: Label '%1 condition not met: path "%2" %3 "%4", actual %5.', Comment = '%1 = condition type, %2 = path, %3 = operator, %4 = expected value, %5 = actual value, is-IS=%1 skilyrði ekki uppfyllt: slóð "%2" %3 "%4", raunverulegt gildi %5.';
         NoJsonResponseErr: Label 'Step %1 failed and its response was empty or not a JSON object, so no condition could be evaluated.', Comment = '%1 = step number, is-IS=Skref %1 mistókst og svar þess var autt eða ekki JSON-hlutur, svo ekki var hægt að meta skilyrði.';
+        CalledRunFailedErr: Label 'The called playbook failed: %1', Comment = '%1 = the error of the called playbook, is-IS=Keðjan sem kallað var á mistókst: %1';
+        CalledRunNoTextErr: Label 'The called playbook failed without an error text.', Comment = 'is-IS=Keðjan sem kallað var á mistókst án villuboða.';
         NoReasonErr: Label 'Step %1 failed. The response carries no error and every condition holds; inspect the request and the response.', Comment = '%1 = step number, is-IS=Skref %1 mistókst. Svarið inniheldur enga villu og öll skilyrði eru uppfyllt; skoðaðu beiðnina og svarið.';
         UnresolvedReferenceErr: Label 'Unresolved workspace reference %1. Inspect the source response and correct the path before running the step. No message was sent.', Comment = '%1 = workspace reference, is-IS=Óleyst vinnusvæðistilvísun %1. Skoðaðu upprunasvarið og leiðréttu slóðina áður en skrefið er keyrt. Engin skilaboð voru send.';
 }

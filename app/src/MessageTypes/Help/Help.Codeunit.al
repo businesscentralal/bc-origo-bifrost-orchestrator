@@ -1764,7 +1764,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('');
         O.AppendLine('| Outcome | Step log status | Step log `ErrorText` | `_steps.<no>.items` | Fails the run? |');
         O.AppendLine('|---|---|---|---|---|');
-        O.AppendLine('| Answered no (response `status: "Success"`, Success condition false) | `Cancelled` (forEach) or `Completed` (single step) | Outcome Note: `Check answered no.` (Error Text stays empty) | `checkFailed` | No |');
+        O.AppendLine('| Answered no (response `status: "Success"`, Success condition false) | `Cancelled` (forEach) or `Completed` (single step) | Outcome Note: `Check answered no.` (Error Text stays empty, or holds the error of a called playbook that failed) | `checkFailed` | No |');
         O.AppendLine('| Failed (the message type raised an error or answered `status: "Error"`) | `Failed` | the type''s `code` and `error` | `failed` and `errored` | Yes, as an `Action` would |');
         O.AppendLine('');
         O.AppendLine('A failed `Check` never reaches its Success conditions: an error answer is not an answer. It increments');
@@ -1773,7 +1773,8 @@ codeunit 10035576 "Help ori"
         O.AppendLine('and a count of the other entries, including entries without text. A plain text entry is its own problem; an object uses `error`,');
         O.AppendLine('or `message` only when `error` is absent. The problem is not repeated when it is already in the headline.');
         O.AppendLine('Only that text is added: entry values, `parameter` and `nextStep` stay in Response Received. A Success answer whose Success condition');
-        O.AppendLine('fails an Action is handled the same way; an answered-no Check and a successful step keep an empty Error Text.');
+        O.AppendLine('fails an Action is handled the same way; an answered-no Check and a successful step keep an empty Error Text,');
+        O.AppendLine('unless the step called a playbook that failed: Error Text then holds the error of that playbook. When the Success condition of such an Action does not hold, Error Text names the condition first and then that error.');
         O.AppendLine('The first problem is shortened to fit the 2048-character fields while keeping the headline, count and room for the run prefix.');
         O.AppendLine('A headline that fills the field is cut at the end. Missing, empty, malformed or unreadable lists leave the old text unchanged.');
         O.AppendLine('The stored text keeps the language in which the run failed. Run, Resume, GetRun and the run card use that stored text.');
