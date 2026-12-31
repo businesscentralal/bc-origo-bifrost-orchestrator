@@ -2,6 +2,11 @@
 - `Orchestrator.Playbook.Verify` has a new warning, `CommitGroupStartConditionIgnored`: a step has Start conditions but is not the first step of its commit group. A run ignores them; only the Start conditions of the first step decide whether the group starts. The next step says how to correct the playbook, in English and Icelandic.
 - `Orchestrator.Playbook.Run`, `Orchestrator.Playbook.Schedule` and the Schedule action check a playbook before they start it, so an existing playbook with such conditions is refused there until it is corrected or `ignoreWarnings` is true (the action asks). Existing schedules, `Orchestrator.Playbook.Enqueue` and job queue runs are not affected, and the run itself is unchanged.
 - The help of commit groups and of Verify lists the warning. No new objects, fields or parameters. Tests `Scenario_AC01_*` to `Scenario_AC13_*` in 96485.
+## Unreleased — #551 (every refusal in the help of the copy mapping types)
+- The errors chapters of `Orchestrator.CopyMapping.Preview`, `.Run` and `.Enqueue` now list every refusal the type can answer. New entries: `sourceFilter`, the Data Exchange entry, `InvalidParameterFormat`, `ClassificationFailed`, `SetupModeRequired`, `ForegroundOnly`, `ParameterUnknown` of a stored rule and `Failed`. Preview also gets `level`, `sampleSize` and `VersionChanged`; Run an unsupported `onError`, `batchSize`, `resume` and `Blocked` of a run; Enqueue `DeleteSourceNotAllowed` and an `expectedCount` that does not match.
+- Preview declares the optional parameter `onError`, which it already read: `SkipRow` is refused when the preview is atomic, and any other value is ignored. Side effect: Foundation no longer adds its `UnknownParameter` warning for `onError` on Preview, and `strict:true` no longer refuses it.
+- The parameters `code` and `id` of Preview and Run say that one of them is required.
+- Help text only; the answers are otherwise unchanged. No new objects. Tests `AC551_*` in 96424.
 
 ## Unreleased — #594 (refusal of a data.code with the wrong JSON type)
 - `Orchestrator.EventSetup.Get`, `Orchestrator.EventSetup.Set` and `Orchestrator.Event.Preview` now answer `InvalidParameterFormat` when `data.code` is an object or a list. Before, they answered `MissingParameter` although a code was sent. A code that is null or empty, or left out in Set and Preview, still answers `MissingParameter`.
