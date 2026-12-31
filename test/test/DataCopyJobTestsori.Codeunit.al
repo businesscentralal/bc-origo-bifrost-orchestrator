@@ -297,6 +297,250 @@ codeunit 96408 "Data Copy Job Tests ori"
         CopyLib.ExchCleanup();
     end;
 
+    /// <summary>#616 AC1: an import deletes its own entry while another import holds uncommitted key map rows of another mapping and entry.</summary>
+    [Test]
+    procedure AC616_DeleteDoesNotWaitForAnotherImport()
+    var
+        MappingA: Record "Copy Table Mapping ori";
+        MappingB: Record "Copy Table Mapping ori";
+        Holder: Codeunit "Ok Sample";
+        EntryA: Integer;
+        EntryB: Integer;
+        RowsAfter: Integer;
+        Deleted: Boolean;
+        EntryLeft: Boolean;
+        HeldBefore: Boolean;
+        HeldAfter: Boolean;
+        ActiveAfter: Boolean;
+        Failure: Text;
+    begin
+        // [GIVEN] Session A with uncommitted key map rows, and the committed entry and rows of B
+        Setup616(MappingA, MappingB, EntryA, EntryB);
+        Holder.InsertKeyMapRows616(MappingB.ID, EntryB, 3);
+        Commit();
+        Holder.StartKeyMapHolder(MappingA, EntryA, 60);
+        HeldBefore := Holder.IsHeld(MappingA.ID);
+        // [WHEN] B deletes its entry and commits, before A is stopped
+        Deleted := Delete616('NORMAL', EntryB, Failure);
+        // [THEN] B has finished and A still holds the same rows
+        HeldAfter := Holder.IsHeld(MappingA.ID);
+        ActiveAfter := Holder.IsHolderActive();
+        EntryLeft := EntryExists616(EntryB);
+        RowsAfter := CountRows616(MappingB.ID, EntryB);
+        // StopHolder returns when the rows of A are gone: they were never committed.
+        Holder.StopHolder(MappingA.ID);
+        Cleanup616(MappingA, MappingB, EntryA, EntryB);
+        Assert.IsTrue(HeldBefore, 'A held its uncommitted key map rows before B started');
+        Assert.IsTrue(Deleted, 'B deleted its entry while A held its rows. ' + Failure);
+        Assert.IsTrue(HeldAfter and ActiveAfter, 'A still held its uncommitted key map rows when B had ended');
+        Assert.IsFalse(EntryLeft, 'The entry of B is deleted');
+        Assert.AreEqual(0, RowsAfter, 'Key map rows of B');
+    end;
+
+    /// <summary>#616: uncommitted rows of the same entry are still waited for, so the delete never passes them by.</summary>
+    [Test]
+    procedure AC616_DeleteWaitsForRowsOfItsOwnEntry()
+    var
+        MappingA: Record "Copy Table Mapping ori";
+        MappingB: Record "Copy Table Mapping ori";
+        Common: Codeunit "Copy Msg Common ori";
+        Holder: Codeunit "Ok Sample";
+        EntryA: Integer;
+        EntryB: Integer;
+        Deleted: Boolean;
+        EntryLeft: Boolean;
+        IsLock: Boolean;
+        Failure: Text;
+    begin
+        Setup616(MappingA, MappingB, EntryA, EntryB);
+        Holder.StartKeyMapHolder(MappingA, EntryA, 60);
+        Deleted := Delete616('SHORT', EntryA, Failure);
+        IsLock := Common.IsLockCode(GetLastErrorCode());
+        EntryLeft := EntryExists616(EntryA);
+        Holder.StopHolder(MappingA.ID);
+        Cleanup616(MappingA, MappingB, EntryA, EntryB);
+        Assert.IsFalse(Deleted, 'The delete waits for the uncommitted rows of the same entry');
+        Assert.IsTrue(IsLock, 'The delete ends with a lock error. ' + Failure);
+        Assert.IsTrue(EntryLeft, 'The entry stays when its rows cannot be deleted');
+    end;
+
+    /// <summary>#616 AC2: only the rows of the deleted entry leave, in every mapping, with and without the delete trigger.</summary>
+    [Test]
+    procedure AC616_OnlyRowsOfTheDeletedEntryLeave()
+    var
+        MappingA: Record "Copy Table Mapping ori";
+        MappingB: Record "Copy Table Mapping ori";
+        DataExch: Record "Data Exch.";
+        TempDataExch: Record "Data Exch." temporary;
+        Holder: Codeunit "Ok Sample";
+        EntryA: Integer;
+        EntryB: Integer;
+        Rows: List of [Integer];
+        KeptBefore: Text;
+        KeptAfter: Text;
+    begin
+        // [GIVEN] Rows of both entries in both mappings, and rows of no entry
+        Setup616(MappingA, MappingB, EntryA, EntryB);
+        Holder.InsertKeyMapRows616(MappingA.ID, EntryA, 2);
+        Holder.InsertKeyMapRows616(MappingB.ID, EntryA, 3);
+        Holder.InsertKeyMapRows616(MappingA.ID, EntryB, 4);
+        Holder.InsertKeyMapRows616(MappingB.ID, EntryB, 5);
+        Holder.InsertKeyMapRows616(MappingA.ID, 0, 1);
+        KeptBefore := RowsText616(MappingA.ID, EntryA) + RowsText616(MappingB.ID, EntryA) + RowsText616(MappingA.ID, 0);
+        // [WHEN] A temporary copy of the entry is deleted [THEN] every row stays
+        TempDataExch."Entry No." := EntryB;
+        TempDataExch.Insert(false);
+        TempDataExch.Delete(false);
+        Rows.Add(CountRows616(MappingA.ID, EntryB) + CountRows616(MappingB.ID, EntryB));
+        // [WHEN] The entry is deleted [THEN] its rows leave both mappings and the other rows are the same
+        DataExch.Get(EntryB);
+        DataExch.Delete(true);
+        Rows.Add(CountRows616(MappingA.ID, EntryB) + CountRows616(MappingB.ID, EntryB));
+        KeptAfter := RowsText616(MappingA.ID, EntryA) + RowsText616(MappingB.ID, EntryA) + RowsText616(MappingA.ID, 0);
+        // [WHEN] The other entry is deleted without its trigger [THEN] its rows leave too, and the rows of no entry stay
+        DataExch.Get(EntryA);
+        DataExch.Delete(false);
+        Rows.Add(CountRows616(MappingA.ID, EntryA) + CountRows616(MappingB.ID, EntryA));
+        Rows.Add(CountRows616(MappingA.ID, 0));
+        Cleanup616(MappingA, MappingB, EntryA, EntryB);
+        Assert.AreEqual(9, Rows.Get(1), 'A temporary record deletes no key map rows');
+        Assert.AreEqual(0, Rows.Get(2), 'Rows of the deleted entry');
+        Assert.AreEqual(KeptBefore, KeptAfter, 'Rows of the other entry and of no entry are untouched');
+        Assert.AreEqual(0, Rows.Get(3), 'Rows of the entry that was deleted without its trigger');
+        Assert.AreEqual(1, Rows.Get(4), 'Rows of no entry');
+    end;
+
+    /// <summary>#616 AC3: a rollback after the delete brings back the entry and its key map rows.</summary>
+    [Test]
+    procedure AC616_RollbackRestoresEntryAndRows()
+    var
+        MappingA: Record "Copy Table Mapping ori";
+        MappingB: Record "Copy Table Mapping ori";
+        Holder: Codeunit "Ok Sample";
+        EntryA: Integer;
+        EntryB: Integer;
+        Deleted: Boolean;
+        EntryLeft: Boolean;
+        Failure: Text;
+        RowsBefore: Text;
+        RowsAfter: Text;
+    begin
+        Setup616(MappingA, MappingB, EntryA, EntryB);
+        Holder.InsertKeyMapRows616(MappingB.ID, EntryB, 3);
+        Commit();
+        RowsBefore := RowsText616(MappingB.ID, EntryB);
+        Deleted := Delete616('ROLLBACK', EntryB, Failure);
+        EntryLeft := EntryExists616(EntryB);
+        RowsAfter := RowsText616(MappingB.ID, EntryB);
+        Cleanup616(MappingA, MappingB, EntryA, EntryB);
+        Assert.IsFalse(Deleted, 'The transaction is rolled back');
+        Assert.IsTrue(Failure.StartsWith(Holder.GetRolledBackText616()), 'Entry and rows were gone before the rollback. ' + Failure);
+        Assert.IsTrue(EntryLeft, 'The entry is back');
+        Assert.AreNotEqual('', RowsBefore, 'The entry had key map rows');
+        Assert.AreEqual(RowsBefore, RowsAfter, 'The same key map rows are back');
+    end;
+
+    /// <summary>#616: a user who may delete the entry but not key map rows still leaves no rows behind.</summary>
+    [Test]
+    procedure AC616_RestrictedUserLeavesNoRows()
+    var
+        MappingA: Record "Copy Table Mapping ori";
+        MappingB: Record "Copy Table Mapping ori";
+        Holder: Codeunit "Ok Sample";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        EntryA: Integer;
+        EntryB: Integer;
+        RowsAfter: Integer;
+        Deleted: Boolean;
+        Lowered: Boolean;
+        Failure: Text;
+    begin
+        Setup616(MappingA, MappingB, EntryA, EntryB);
+        Holder.InsertKeyMapRows616(MappingB.ID, EntryB, 3);
+        Commit();
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetExactPermissionSet('D365 BASIC');
+        // The right to delete a Data Exchange entry. No set here has the right to delete key map rows.
+        LowerPermissions.AddPermissionSet('D365 BASIC ISV');
+        LowerPermissions.AddPermissionSet('BIFROST CopyExec ori');
+        LowerPermissions.AddPermissionSet('Orch T Execute ori');
+        Lowered := LowerPermissions.HasChangedPermissions();
+        Deleted := Delete616('NORMAL', EntryB, Failure);
+        LowerPermissions.SetOutsideO365Scope();
+        LowerPermissions.StopLoggingNAVPermissions();
+        RowsAfter := CountRows616(MappingB.ID, EntryB);
+        Cleanup616(MappingA, MappingB, EntryA, EntryB);
+        Assert.IsTrue(Lowered, 'Permissions must be lowered');
+        Assert.IsTrue(Deleted, 'The restricted user deletes the entry. ' + Failure);
+        Assert.AreEqual(0, RowsAfter, 'Key map rows of the entry');
+    end;
+
+    local procedure Setup616(var MappingA: Record "Copy Table Mapping ori"; var MappingB: Record "Copy Table Mapping ori"; var EntryA: Integer; var EntryB: Integer)
+    begin
+        CopyLib.CreateMapping(MappingA, Database::"Test Copy Parent ori", Database::"Test Copy Child ori", 0, true);
+        CopyLib.CreateMapping(MappingB, Database::"Test Copy Parent ori", Database::"Test Copy Child ori", 0, true);
+        EntryA := CopyLib.ExchNewEntry('', false);
+        EntryB := CopyLib.ExchNewEntry('', false);
+        Commit();
+    end;
+
+    /// <summary>Deletes the entry in its own scope, so the test can stop the holder and clean up also after an error.</summary>
+    local procedure Delete616(HowToDelete: Text; EntryNo: Integer; var Failure: Text): Boolean
+    var
+        TempJob: Record "Job Queue Entry" temporary;
+        Runner: Codeunit "Ok Sample";
+    begin
+        TempJob."Parameter String" := CopyStr('DELETE616|' + HowToDelete + '|' + Format(EntryNo, 0, 9), 1, MaxStrLen(TempJob."Parameter String"));
+        if Runner.Run(TempJob) then
+            exit(true);
+        Failure := GetLastErrorText() + ' ' + GetLastErrorCallStack();
+    end;
+
+    local procedure EntryExists616(EntryNo: Integer): Boolean
+    var
+        DataExch: Record "Data Exch.";
+    begin
+        DataExch.SetRange("Entry No.", EntryNo);
+        exit(not DataExch.IsEmpty());
+    end;
+
+    local procedure CountRows616(MappingId: Guid; EntryNo: Integer): Integer
+    var
+        KeyMap: Record Origo.Bifrost.Orchestrator."Copy Key Map ori";
+    begin
+        KeyMap.ReadIsolation := IsolationLevel::ReadUncommitted;
+        KeyMap.SetRange("Mapping ID", MappingId);
+        KeyMap.SetRange("Data Exch. Entry No.", EntryNo);
+        exit(KeyMap.Count());
+    end;
+
+    /// <summary>The key map rows with their system IDs, so a row that was deleted and added again is another row.</summary>
+    local procedure RowsText616(MappingId: Guid; EntryNo: Integer) Result: Text
+    var
+        KeyMap: Record Origo.Bifrost.Orchestrator."Copy Key Map ori";
+    begin
+        KeyMap.SetRange("Mapping ID", MappingId);
+        KeyMap.SetRange("Data Exch. Entry No.", EntryNo);
+        if KeyMap.FindSet() then
+            repeat
+                Result += Format(KeyMap.SystemId, 0, 4) + Format(KeyMap."Source SystemId", 0, 4) + Format(KeyMap."Target SystemId", 0, 4);
+            until KeyMap.Next() = 0;
+    end;
+
+    local procedure Cleanup616(var MappingA: Record "Copy Table Mapping ori"; var MappingB: Record "Copy Table Mapping ori"; EntryA: Integer; EntryB: Integer)
+    var
+        KeyMap: Record Origo.Bifrost.Orchestrator."Copy Key Map ori";
+        DataExch: Record "Data Exch.";
+    begin
+        KeyMap.SetFilter("Mapping ID", '%1|%2', MappingA.ID, MappingB.ID);
+        KeyMap.DeleteAll();
+        DataExch.SetFilter("Entry No.", '%1|%2', EntryA, EntryB);
+        DataExch.DeleteAll(true);
+        CopyLib.DeleteMapping(MappingA);
+        CopyLib.DeleteMapping(MappingB);
+        Commit();
+    end;
+
     /// <summary>#519: a group member stamps Last Copy Time only after the group has committed.</summary>
     [Test]
     procedure AC519_GroupTimeIsWrittenAfterTheCommit()

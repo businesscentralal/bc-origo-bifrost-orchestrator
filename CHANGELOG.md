@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — #616 (deleting a Data Exchange entry does not wait for another import)
+- Two files imported at the same time with different mappings no longer stop each other. When one import deleted its Data Exchange entry, it could wait for the other import and fail with a lock timeout, and the whole playbook run was rolled back. The delete now touches only the rows of its own entry.
+- As before, the internal key map rows of an entry are deleted together with the entry, and both come back if the run is rolled back.
+- No new objects, fields, message types or parameters. Tests `AC616_*` in 96408.
+
 ## Unreleased — #597 (ODBC-IMPORT README describes paging)
 - The ODBC-IMPORT playbook README no longer says there is no paging. It describes `pageKey` of `ODBC.Query.Run` (Bifrost ODBC 28.0.1 or later), the limits per page and for the staged file, what to change in step 10, and what to do with 28.0.0. Markdown only; the templates are unchanged.
 
