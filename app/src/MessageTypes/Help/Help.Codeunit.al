@@ -509,6 +509,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('Step 10 returns `{"doc":{"Order":{"No":"1001","Line":[{"_attr":{"qty":"2"},"Item":"0012"}]}}}`. Step 30 returns `<Reply><Row><item>0012</item><qty>2</qty></Row></Reply>` in `xml`.');
         O.AppendLine('To write a parsed document back, give the content and the name of the outer element separately: Source Path `@10.doc.Order` and Argument 1 `Order`. With Source Path `@10.doc` the result would be an Order inside an Order.');
         O.AppendLine('');
+        BuildXsltGuide(O);
         O.AppendLine('### Authoring a Transform');
         O.AppendLine('A Transform step with an Iterate Array Path builds a list: it maps every element of an array without any message call and returns all rows together in `result` (see "Build a list for a later step" below).');
         O.AppendLine('On a playbook step choose Step Kind = Transform and leave Message Type empty. In Transform Mappings, add Target Path, Source Path, Operation and arguments. Target paths are dotted object properties, not array selectors or workspace writes. Duplicate or overlapping targets are errors.');
@@ -523,6 +524,69 @@ codeunit 10035576 "Help ori"
         BuildStopGuide(O);
         BuildDocumentCheckGuide(O);
         BuildEventGuide(O);
+    end;
+
+    local procedure BuildXsltGuide(var O: TextBuilder)
+    var
+        PlaybookXml: Codeunit "Playbook XML ori";
+        PlaybookXslt: Codeunit "Playbook XSLT ori";
+        XsltCheck: Codeunit "XSLT Check ori";
+        SizeLimitsLbl: Label '- **Size**: the stylesheet has at most %1 characters, the XML %2 characters and %3 nested levels, and the result %4 characters. The limit on the result refuses a result that is already made; it cannot stop the stylesheet while it runs.', Locked = true;
+        SheetLimitsLbl: Label '- **Limits of the stylesheet**: %1 characters in one expression with // at most %6 times, %2 xsl:when in one xsl:choose, %3 templates (every part of a match with | between counts), and as many global variables, parameters and attribute sets together, %4 nested levels of elements, and %5 variables and parameters in one template.', Locked = true;
+        ChainLimitsLbl: Label '- **Limits of the calls**: a chain of at most %1 templates for the same element, and at most %2 calls from one template for the same element. Large templates that repeat for each level of deep XML are refused too: the size of the templates and the levels of the XML count together. Verify does not know the XML, so only the run can find that.', Locked = true;
+    begin
+        O.AppendLine('### Transform XML with an XSLT stylesheet');
+        O.AppendLine('**Transform XML** converts XML with an XSLT 1.0 stylesheet into another XML format, a text file or HTML. The result is always text. To use it as data, add a **Parse XML** mapping that reads `@_row.<target>`.');
+        O.AppendLine('');
+        O.AppendLine('| Field | Value |');
+        O.AppendLine('|---|---|');
+        O.AppendLine('| Source Path | the XML |');
+        O.AppendLine('| Argument 1 | empty for the stylesheet on the row, or an @ path to a stylesheet from an earlier step |');
+        O.AppendLine('| Argument 2 and 3 | empty |');
+        O.AppendLine('');
+        O.AppendLine('The XML and the stylesheet from an earlier step can have three forms: a staging id (a GUID with hyphens), XML text, or base64. Bytes must be UTF-8. A staged file is read and not removed, so a repeating step can use it for every row. Only the user who staged a file can read it, and the retention policy deletes it later: a scheduled playbook should read the stylesheet from a table or stage it in the same run.');
+        O.AppendLine('');
+        O.AppendLine('| The stylesheet is in | Step that fetches it | Result Log Paths of that step | Argument 1 |');
+        O.AppendLine('|---|---|---|---|');
+        O.AppendLine('| the row itself | none: choose **Edit Stylesheet** or **Import Stylesheet** on **Transform Fields** | | empty |');
+        O.AppendLine('| a blob field in a table | `Data.Records.Get` | `result` | `@20.result[0].fields.Content` (the name of the field) |');
+        O.AppendLine('| company memory | `Memory.Company.Get` | `result` | `@20.result[0].memory` |');
+        O.AppendLine('| a file in a storage connection, with Bifröst Attachments | `Storage.File.CopyToStaging`, or `Storage.File.Get` | the name of the staging id or the base64 in its answer | the staging id or the base64 in its answer, for example `@20.stagingId` |');
+        O.AppendLine('');
+        O.AppendLine('A step stores only the values that its **Result Log Paths** name, so the path must be one of them. There are no parameters. Put values from the run in the XML first, with **Write XML**.');
+        O.AppendLine('');
+        O.AppendLine('### Example: an order to a text file');
+        O.AppendLine('The initial request is `{"xml":"<Order><Line item=\"A-1\" qty=\"2\"/><Line item=\"B-2\" qty=\"5\"/></Order>"}`. The stylesheet is:');
+        O.AppendLine('');
+        O.AppendLine('```xml');
+        O.AppendLine('<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">');
+        O.AppendLine('  <xsl:output method="text"/>');
+        O.AppendLine('  <xsl:template match="/Order">');
+        O.AppendLine('    <xsl:for-each select="Line"><xsl:value-of select="concat(@item,'';'',@qty,''&#13;&#10;'')"/></xsl:for-each>');
+        O.AppendLine('  </xsl:template>');
+        O.AppendLine('</xsl:stylesheet>');
+        O.AppendLine('```');
+        O.AppendLine('');
+        O.AppendLine('| Stylesheet | Step 20 | Target Path | Source Path | Operation | Argument 1 |');
+        O.AppendLine('|---|---|---|---|---|---|');
+        O.AppendLine('| in a table | `Data.Records.Get` with `{"tableName":"Incoming Document Attachment","tableView":"WHERE(Incoming Document Entry No.=CONST(42),Line No.=CONST(10000))","fieldNumbers":[8]}`, Result Log Paths `result` | file | @_initial.xml | Transform XML | @20.result[0].fields.Content |');
+        O.AppendLine('| staged | a step that answers with a staging id, Result Log Paths `stagingId` | file | @_initial.xml | Transform XML | @20.stagingId |');
+        O.AppendLine('| on the row | none | file | @_initial.xml | Transform XML | |');
+        O.AppendLine('');
+        O.AppendLine('The result is the same: two lines, `A-1;2` and `B-2;5`.');
+        O.AppendLine('');
+        O.AppendLine('**White space and line breaks:** white space in both documents is kept, also between the elements of indented XML. Line breaks in text output are CR LF, also when the stylesheet writes only a line feed. Use Replace Text or Regex Replace afterwards if the receiver needs LF only. The byte order mark is removed from the result.');
+        O.AppendLine('');
+        O.AppendLine('**What is refused**');
+        O.AppendLine('');
+        O.AppendLine('- **Endless stylesheets**: a stylesheet that starts itself without end would stop the Business Central service for everyone. A template may therefore start itself again, directly or through others, only on the way down: with xsl:apply-templates or xsl:for-each that select children or attributes, for example `Line`, `*`, `@*|node()` or `a/b[@x=1]`. A circle with `.`, `..`, `/`, `//`, another axis, a function or a variable in the selection is refused, and so is a circle through a global variable or a circle of xsl:call-template only. The error names the template. The check does not look at which elements a match fits, so it can refuse a stylesheet that would end.');
+        O.AppendLine('- **Elements and functions**: xsl:include, xsl:import, xsl:apply-imports, xsl:strip-space, xsl:message that stops the run, extension elements, everything from msxsl, document(), a version other than 1.0, an output encoding other than UTF-8, and a document type definition (DTD).');
+        O.AppendLine(StrSubstNo(SizeLimitsLbl, Format(PlaybookXslt.MaxStylesheetLength(), 0, 9), Format(PlaybookXslt.MaxSourceLength(), 0, 9), PlaybookXml.MaxDepth(), Format(PlaybookXslt.MaxResultLength(), 0, 9)));
+        O.AppendLine(StrSubstNo(SheetLimitsLbl, XsltCheck.MaxExpressionLength(), XsltCheck.MaxWhens(), XsltCheck.MaxTemplates(), XsltCheck.MaxNesting(), XsltCheck.MaxVariables(), XsltCheck.MaxDescendantSteps()));
+        O.AppendLine(StrSubstNo(ChainLimitsLbl, XsltCheck.MaxChain(), Format(XsltCheck.MaxCalls(), 0, 9)));
+        O.AppendLine('');
+        O.AppendLine('**What remains:** a stylesheet that passes can still use much time and memory, for example with nested xsl:for-each over many elements or variables that double a text. Nobody can prove that every stylesheet that stops the service is refused. Use only stylesheets from people you trust, and test them on a sandbox first.');
+        O.AppendLine('');
     end;
 
     local procedure BuildStopGuide(var O: TextBuilder)
@@ -845,7 +909,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('');
         O.AppendLine('### What a Transform cannot do with the current operations');
         O.AppendLine('');
-        O.AppendLine('The operations are Copy, Constant, Negate, Replace Text, Parse JSON, Add, Subtract, Multiply, Divide, Round, Min, Max, Absolute, Sum, Count, Default, Join Lists, Calculate Date, Days Between, Trim, Upper Case, Lower Case, Substring, Regex Replace, Regex Extract, Regex Is Match, Regex Extract All, Format Number, Format Date, Lookup, Filter Text, Parse XML and Write XML. They map values already in the input or workspace; they cannot read a record themselves, and they have no power, root, logarithm, trigonometry or formula in text. Use the operations as follows:');
+        O.AppendLine('The operations are Copy, Constant, Negate, Replace Text, Parse JSON, Add, Subtract, Multiply, Divide, Round, Min, Max, Absolute, Sum, Count, Default, Join Lists, Calculate Date, Days Between, Trim, Upper Case, Lower Case, Substring, Regex Replace, Regex Extract, Regex Is Match, Regex Extract All, Format Number, Format Date, Lookup, Filter Text, Parse XML, Write XML and Transform XML. They map values already in the input or workspace; they cannot read a record themselves, and they have no power, root, logarithm, trigonometry or formula in text. Use the operations as follows:');
         O.AppendLine('');
         O.AppendLine('- **Calculate**: use Add, Subtract, Multiply, Divide, Round, Min, Max or Absolute for a value, Sum for a property of a list, and Count for its length. Use one operation per mapping and `@_row.<path>` for an earlier result. Copy a value Business Central has already calculated (for example Line Amount), or use `Data.Totals.Get` for record aggregates.');
         O.AppendLine('- **Calculate with dates**: use Calculate Date to move a date and Days Between to count calendar days; see "Percentages and dates" above.');
@@ -947,7 +1011,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('1. **Design the steps on paper.** For every step write down whether it is a *read* (`Data.Records.Get`), a *decision* (a `Check` step) or a *write* (`Data.Records.Set`, `*.Post`, `Orchestrator.Email.Send`, `Orchestrator.Telegram.Message`), and whether it runs once or once per record (a forEach). For every write that runs per record, name the decision step that gates it: the write needs `Skip If Step Failed` pointing at that step (see "Per-item decisions in a forEach").');
         O.AppendLine('2. **Check that everything you name exists.** Message types: `describe_message_type`, or `Help.Implementation.Get` with `subject = "<type>"`, and `Help.MessageTypes.Get` for the list; copy the exact name. Language model role codes (`roleCode` of `LLM.Prompt.Complete`): `Data.Records.Get` with `{"tableName":"Bifrost Language Model ori"}`; use a code that comes back, or leave `roleCode` out for the default model. `HAIKU` is only an example: a code that does not exist makes every call answer `RecordNotFound`. Tables and fields of a `tableView`: `Help.Tables.Get` and `Help.Fields.Get`. Primary-key fields are under `@_current.primaryKey.X` (for example `@_current.primaryKey.No_` for `No.`); other requested fields are under `@_current.fields.X` (for example `@_current.fields.Name`). Field names omit spaces and punctuation except `_`. Inspect the source answer before writing a reference.');
         O.AppendLine('3. **Create the header and the steps with every step `Disabled = true`.** Put `"Disabled": true` in the `Data.Records.Set` call that creates each step. A disabled step is skipped, so nothing can run while you are still building. Create the conditions and the Result Log Paths now too.');
-        O.AppendLine('4. **Run `Orchestrator.Playbook.Verify` and fix every finding.** It reads the playbook without running it, also while the steps are disabled. A finding has a `severity` (`error` or `warning`), the `stepNo`, a `code`, what is wrong (`message`) and what to do about it (`nextStep`). An error is always a mistake. A warning is a mistake unless you can say why this case is deliberate. Repeat until `findings` is empty.');
+        O.AppendLine('4. **Run `Orchestrator.Playbook.Verify` and fix every error and warning.** It reads the playbook without running it, also while the steps are disabled. A finding has a `severity` (`error`, `warning` or `info`), the `stepNo`, a `code`, what is wrong (`message`) and what to do about it (`nextStep`). An error is always a mistake. A warning is a mistake unless you can say why this case is deliberate. An `info` finding only tells what could not be checked, or how something will run: it needs no change and stays. Repeat until no `error` or unexplained `warning` is left.');
         O.AppendLine('5. **Run the read and decision steps only.** Enable the read steps and the `Check` steps and leave every write step disabled. Call `Orchestrator.Workspace.Preview` to see what `_sys`, `_who` and `_initial` hold, then `Orchestrator.Playbook.Run`, and read `Playbook Step Log ori` for the instance: request, response and the `Outcome Note` "Check answered no." for each record. Confirm that the decisions say yes and no for the records you expect. Verify again after every change.');
         O.AppendLine('6. **Enable the write steps one at a time**, starting with a filter that hits a single test record (for example `No.=CONST(10000)` in the read step). Run, read the step log, confirm that exactly that record changed, and verify again before you enable the next write step. Widen the filter last.');
         O.AppendLine('7. **Only then schedule the playbook** (`Orchestrator.Playbook.Schedule`, or the Schedule action on the Playbook Card). Scheduling verifies once more. It refuses a playbook with an error, and one with a warning unless the request says `"ignoreWarnings": true`; `ignoreWarnings` never waives an error.');
@@ -1971,7 +2035,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('## Rules for AI Agents');
         O.AppendLine('');
         O.AppendLine('1. **Build with every step disabled.** Create the playbook and its steps with `Disabled = true`, enable the read and decision steps first, and enable the write steps one at a time on a single test record. See "Building a playbook safely".');
-        O.AppendLine('2. **Verify before every run, and before every schedule.** Call `Orchestrator.Playbook.Verify` after every change and fix every finding. `Orchestrator.Playbook.Run` and `Orchestrator.Playbook.Schedule` verify again and refuse with `PreconditionFailed` when an enabled step has an error, or a warning unless `ignoreWarnings` is true. Never pass `ignoreWarnings` to get past a warning you do not understand.');
+        O.AppendLine('2. **Verify before every run, and before every schedule.** Call `Orchestrator.Playbook.Verify` after every change and fix every error and warning. `Orchestrator.Playbook.Run` and `Orchestrator.Playbook.Schedule` verify again and refuse with `PreconditionFailed` when an enabled step has an error, or a warning unless `ignoreWarnings` is true. Never pass `ignoreWarnings` to get past a warning you do not understand.');
         O.AppendLine('3. **Never write in a forEach without a per-record gate.** Every forEach write step that follows a forEach `Check` over the same array must set `Skip If Step Failed` to that `Check`. The Next Step edges apply once per step, not per item; without the gate the write runs for every item. See "Per-item decisions in a forEach" and the worked example "Per-record decision, then per-record write".');
         O.AppendLine('4. **Check that every message type and every role code you name exists.** `describe_message_type` or `Help.Implementation.Get` for a message type; `Data.Records.Get` on `Bifrost Language Model ori` for the `roleCode` of an `LLM.*` step. A code you remember or guess (`HAIKU`) may not exist in this company.');
         O.AppendLine('5. **Use Data.Records.Get/Set for all CRUD** — reading/writing playbooks, steps, templates');
