@@ -90,6 +90,7 @@ codeunit 10035629 "Sales Quote Pdf Msg ori" implements "Msg Interface ori", "Msg
     begin
         Parts.AddResponseField(Fields, 'binary', 'binary', 'The sales quote PDF. The success body is the file itself, with content type application/pdf, not JSON.');
         Parts.AddResponseField(Fields, 'datacontenttype', 'string', 'application/pdf with a quoted name parameter containing SalesQuote-<SystemId>.pdf. The SystemId is lowercase without braces; this stable filename contains no unsafe document-number characters. Playbooks expose the same MIME value as contentType.');
+        Parts.AddResponseField(Fields, 'status', 'string', 'Only with output staged: Success.');
         Parts.AddResponseField(Fields, 'staged', 'boolean', 'Only with output staged: true. The answer is JSON and carries no PDF content.');
         Parts.AddResponseField(Fields, 'stagingId', 'string', 'Only with output staged: the Blob Staging ID, a lowercase GUID without braces. Use @N.stagingId in a later playbook step.');
         Parts.AddResponseField(Fields, 'contentType', 'string', 'Only with output staged: application/pdf.');
@@ -154,7 +155,7 @@ codeunit 10035629 "Sales Quote Pdf Msg ori" implements "Msg Interface ori", "Msg
     var
         Parts: Codeunit "Orch B2 Contract Parts ori";
     begin
-        Parts.Example(Examples, 'Stage a sales quote', '{"type":"Sales.Quote.Pdf","data":{"quoteNo":"1001","output":"staged"}}', '{"staged":true,"stagingId":"<guid>","contentType":"application/pdf","byteSize":48211,"fileName":"SalesQuote-<systemId>.pdf"}');
+        Parts.Example(Examples, 'Stage a sales quote', '{"type":"Sales.Quote.Pdf","data":{"quoteNo":"1001","output":"staged"}}', '{"status":"Success","staged":true,"stagingId":"<guid>","contentType":"application/pdf","byteSize":48211,"fileName":"SalesQuote-<systemId>.pdf"}');
         exit(true);
     end;
 

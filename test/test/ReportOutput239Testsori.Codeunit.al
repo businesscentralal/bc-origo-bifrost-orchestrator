@@ -280,6 +280,39 @@ codeunit 96464 "Report Output 239 Tests ori"
         VerifyContract(1039, 'staged');
     end;
 
+    /// <summary>#607 AC1, AC2: the response chapter lists status for the staged answer only, and only the staged example has it.</summary>
+    [Test]
+    procedure Scenario607_SaveAsHelpListsStatusAndWarnings()
+    var
+        Contract: Interface "Msg Contract ori";
+        Response: JsonObject;
+        Examples: JsonArray;
+        Token: JsonToken;
+        ExampleToken: JsonToken;
+        StagedExamples: Integer;
+    begin
+        Contract := "Message Type ori"::"Orchestrator.Report.SaveAs";
+        Assert.IsTrue(Contract.GetResponse(Response), 'response');
+        Assert.IsTrue(Response.SelectToken('$.fields[?(@.name == ''status'')].type', Token), 'status is listed');
+        Assert.AreEqual('string', Token.AsValue().AsText(), 'status is a string');
+        Assert.IsTrue(Response.SelectToken('$.fields[?(@.name == ''status'')].description', Token), 'status has a description');
+        Assert.AreEqual('Success. Only present when the file was saved for later use (staged is true).', Token.AsValue().AsText(), 'The help says when status is present');
+        Assert.IsTrue(Response.SelectToken('$.fields[?(@.name == ''warnings'')].type', Token), 'warnings is listed');
+        Assert.AreEqual('array', Token.AsValue().AsText(), 'warnings is an array');
+        Assert.IsTrue(Response.SelectToken('$.fields[?(@.name == ''warnings'')].description', Token), 'warnings has a description');
+        Assert.IsTrue(Token.AsValue().AsText().StartsWith('Only present when the file was saved for later use'), 'The help says when warnings is present');
+        Assert.IsTrue(Contract.GetExamples(Examples), 'examples');
+        foreach ExampleToken in Examples do
+            if ExampleToken.SelectToken('$.response.staged', Token) then begin
+                StagedExamples += 1;
+                Assert.IsTrue(ExampleToken.SelectToken('$.response.status', Token), 'The staged example has status');
+                Assert.AreEqual('Success', Token.AsValue().AsText(), 'status in the staged example');
+                Assert.IsFalse(ExampleToken.SelectToken('$.response.warnings', Token), 'warnings is not in the example');
+            end else
+                Assert.IsFalse(ExampleToken.SelectToken('$.response.status', Token), 'An inline example has no status');
+        Assert.AreEqual(1, StagedExamples, 'One staged example');
+    end;
+
     /// <summary>#320 AC11: the roster row and decision-tree line name output = staged and stagingId.</summary>
     [Test]
     procedure HelpRosterMentionsStaged()

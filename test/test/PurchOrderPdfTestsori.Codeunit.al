@@ -587,6 +587,34 @@ codeunit 96480 "Purch Order Pdf Tests ori"
         Assert.IsTrue(Notes.Contains('@N.stagingId'), 'is-IS notes still name @N.stagingId');
     end;
 
+    /// <summary>#607 AC1, AC2: the response chapter lists status for the staged answer only, and only the staged example has it.</summary>
+    [Test]
+    procedure Scenario607_PurchHelpListsStatus()
+    var
+        Contract: Interface "Msg Contract ori";
+        Response: JsonObject;
+        Examples: JsonArray;
+        Token: JsonToken;
+        ExampleToken: JsonToken;
+        StagedExamples: Integer;
+    begin
+        Contract := "Message Type ori"::"Purchase.Order.Pdf";
+        Assert.IsTrue(Contract.GetResponse(Response), 'response');
+        Assert.IsTrue(Response.SelectToken('$.fields[?(@.name == ''status'')].type', Token), 'status is listed');
+        Assert.AreEqual('string', Token.AsValue().AsText(), 'status is a string');
+        Assert.IsTrue(Response.SelectToken('$.fields[?(@.name == ''status'')].description', Token), 'status has a description');
+        Assert.AreEqual('Only with output staged: Success.', Token.AsValue().AsText(), 'The help says when status is present');
+        Assert.IsTrue(Contract.GetExamples(Examples), 'examples');
+        foreach ExampleToken in Examples do
+            if ExampleToken.SelectToken('$.response.staged', Token) then begin
+                StagedExamples += 1;
+                Assert.IsTrue(ExampleToken.SelectToken('$.response.status', Token), 'The staged example has status');
+                Assert.AreEqual('Success', Token.AsValue().AsText(), 'status in the staged example');
+            end else
+                Assert.IsFalse(ExampleToken.SelectToken('$.response.status', Token), 'An inline example has no status');
+        Assert.AreEqual(1, StagedExamples, 'One staged example');
+    end;
+
     /// <summary>AC16: staged without read permission on Purchase Header is PermissionDenied and no report is rendered.</summary>
     [Test]
     [TestPermissions(TestPermissions::Restrictive)]
