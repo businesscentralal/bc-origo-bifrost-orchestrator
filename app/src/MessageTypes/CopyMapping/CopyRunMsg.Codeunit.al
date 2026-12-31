@@ -106,6 +106,7 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
 
     procedure GetErrors(var Errors: JsonArray): Boolean
     var
+        CopyCommon: Codeunit "Copy Msg Common ori";
         Parts: Codeunit "Orch B1 Contract Parts ori";
         AtomicErrorLbl: Label 'atomic: must be a boolean; nothing was written.', Locked = true;
         AtomicCauseLbl: Label 'atomic was sent with a value other than true or false, for example a text or null.', Locked = true;
@@ -127,6 +128,8 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, OnErrorErrorLbl, OnErrorCauseLbl, OnErrorFixLbl);
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, AtomicLimitErrorLbl, AtomicLimitCauseLbl, AtomicLimitFixLbl);
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::Retryable, 'RecordLocked: another session holds a lock on the same records. Nothing was written.', 'A deadlock or a lock timeout stopped the start checks or an atomic run, for example while another session saves a mapping or runs a copy.', 'Send the same call again after a moment.');
+        CopyCommon.AddLookupErrors(Errors);
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::MissingParameter, 'expectedCount or version is missing.', 'The confirmation from Preview is incomplete.', 'Preview the mapping and send its expectedCount and version.');
         exit(true);
     end;
 
