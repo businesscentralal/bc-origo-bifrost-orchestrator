@@ -7235,8 +7235,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 4254328002 - NamedType 1399848936" size-unit="char" translate="yes" xml:space="preserve">
           <source>You may not answer a run that another user started. The permission set Bifrost Confirm Prepared Runs is needed to confirm it.</source>
-          <target>Þú mátt ekki svara keyrslu sem annar notandi ræsti. Heimildasafnið Bifröst staðfesta tilbúnar keyrslur þarf til að staðfesta hana.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Þú mátt ekki svara keyrslu sem annar notandi ræsti. Heimildasafnið Bifröst staðfesta tilbúnar keyrslur þarf til að staðfesta hana.</note>
+          <target>Þú mátt ekki svara keyrslu sem annar notandi ræsti. Heimildasamstæðuna Bifröst staðfesta tilbúnar keyrslur þarf til að staðfesta hana.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þú mátt ekki svara keyrslu sem annar notandi ræsti. Heimildasamstæðuna Bifröst staðfesta tilbúnar keyrslur þarf til að staðfesta hana.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType NoRightErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 4254328002 - NamedType 584874079" size-unit="char" translate="yes" xml:space="preserve">
@@ -7283,8 +7283,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 4254328002 - NamedType 3991242208" size-unit="char" translate="yes" xml:space="preserve">
           <source>You may not change the lines of a run that another user started. The permission set Bifrost Confirm Prepared Runs is needed.</source>
-          <target>Þú mátt ekki breyta línum keyrslu sem annar notandi ræsti. Heimildasafnið Bifröst staðfesta tilbúnar keyrslur þarf til þess.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Þú mátt ekki breyta línum keyrslu sem annar notandi ræsti. Heimildasafnið Bifröst staðfesta tilbúnar keyrslur þarf til þess.</note>
+          <target>Þú mátt ekki breyta línum keyrslu sem annar notandi ræsti. Heimildasamstæðuna Bifröst staðfesta tilbúnar keyrslur þarf til þess.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þú mátt ekki breyta línum keyrslu sem annar notandi ræsti. Heimildasamstæðuna Bifröst staðfesta tilbúnar keyrslur þarf til þess.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType UpdateRightErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3226000223 - NamedType 1303806686" size-unit="char" translate="yes" xml:space="preserve">
