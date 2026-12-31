@@ -363,6 +363,7 @@ codeunit 96438 "Playbook Example Library ori"
     /// <summary>Builds CARD-CHARGE-RELEASE, which CARD-CHARGE-DAILY calls once per invoice line, under its delivered code.</summary>
     procedure BuildCardChargeRelease()
     var
+        PlaybookStep: Record "Playbook Step ori";
         PlaybookCode: Code[20];
     begin
         PlaybookCode := CardReleaseTok;
@@ -370,8 +371,12 @@ codeunit 96438 "Playbook Example Library ori"
         Lib.CreatePlaybook(PlaybookCode);
         CardStep(PlaybookCode, 10, "Message Type ori"::"Test.CardCharge.List", 0, '', 'total,lines');
         CardStep(PlaybookCode, 20, "Message Type ori"::"Test.CardCharge.Cancel", 0, '', '');
-        CardEdges(PlaybookCode, 10, 20, 0);
+        // Story #401, AC4: reread and release share one per-invoice transaction, in step-number order.
+        CardEdges(PlaybookCode, 10, 0, 0);
         CardEdges(PlaybookCode, 20, 0, 0);
+        PlaybookStep.Get(PlaybookCode, 10);
+        PlaybookStep.Validate("Commit After Step", false);
+        PlaybookStep.Modify(true);
         // Group 1: a Failed line. Group 2: a line with no tries left. A line that is no longer listed is skipped.
         GroupCondition(PlaybookCode, 1, 1, '10.total', "Playbook Cond. Operator ori"::Equals, '1');
         GroupCondition(PlaybookCode, 1, 2, '_initial.lineStatus', "Playbook Cond. Operator ori"::Equals, 'Failed');

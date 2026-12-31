@@ -253,6 +253,35 @@ codeunit 96444 "Playbook Ref 118 Tests ori"
         CleanupCards();
     end;
 
+    /// <summary>Story #401, AC4: the delivered helper rereads and releases in one per-invoice commit group.</summary>
+    [Test]
+    procedure AC401_ReleaseUsesOneCommitGroup()
+    var
+        Step: Record "Playbook Step ori";
+        CommitGroup: Codeunit "Playbook Effect Guard ori";
+        Fixture: Codeunit "Condition Response Msg ori";
+        Members: List of [Integer];
+    begin
+        InitializeCards();
+        Fixture.ScriptResponse(CardContractTok);
+        Examples.BuildCardChargeRelease();
+        Step.Get('CARD-CHARGE-RELEASE', 10);
+        Assert.IsFalse(Step."Commit After Step", 'The reread must share its transaction with Cancel');
+        Assert.AreEqual(0, Step."Next Step No. (Success)", 'The group follows step-number order');
+        Assert.AreEqual(0, Step."Next Step No. (Failure)", 'No explicit branch inside the group');
+        Assert.IsTrue(CommitGroup.CommitsWithNext(Step), 'The runner must enter the commit-group path');
+        CommitGroup.GetMembers(Step, Members);
+        Assert.AreEqual(2, Members.Count(), 'The group contains exactly the reread and Cancel');
+        Assert.AreEqual(10, Members.Get(1), 'Reread first');
+        Assert.AreEqual(20, Members.Get(2), 'Cancel last');
+        Assert.AreEqual('', CommitGroup.GetRunRefusal(Step), 'The group must be runnable');
+        Step.Get('CARD-CHARGE-RELEASE', 20);
+        Assert.IsTrue(Step."Commit After Step", 'Cancel ends the transaction group');
+        AssertVerified('CARD-CHARGE-RELEASE');
+        Fixture.ResetScript();
+        CleanupCards();
+    end;
+
     /// <summary>AC4: a Failed line is released with the payment method and due date of the parameters.</summary>
     [Test]
     procedure AC401_FailedIsReleased()

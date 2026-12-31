@@ -10,10 +10,12 @@ Paste each JSON file into the step's Request Template, **on one line**. Both ste
 
 | Step | Description (en-US / is-IS) | Message type | Template | Next success / failure |
 |---|---|---|---|---|
-| 10 | Read the line again / Lesa línuna aftur | `IcelandTreasury.CardCharge.List` | [step10.json](step10.json) | 20 / 0 |
+| 10 | Read the line again / Lesa línuna aftur | `IcelandTreasury.CardCharge.List` | [step10.json](step10.json) | 0 / 0 |
 | 20 | Release the invoice / Losa reikninginn | `IcelandTreasury.CardCharge.Cancel` | [step20.json](step20.json) | 0 / 0 |
 
 Step 10 needs **Result Log Paths** `total,lines`: the conditions of step 20 read them.
+
+Turn **Commit After Step** off on step 10 and leave it on on step 20. Leave both next-step fields at 0 on both steps: the commit group continues by step number from 10 to 20. The reread and release then run in one transaction for this invoice line, with one commit after the group succeeds; a failed release rolls the group back. Keep this group in the helper, outside DAILY's paged blocks.
 
 Step 20 has two groups of Start conditions. It runs when all conditions of one group hold:
 
@@ -31,5 +33,7 @@ A line that is already released is no longer listed. Step 20 is then skipped and
 **Búðu hana til á undan CARD-CHARGE-DAILY** með keðjukóðann `CARD-CHARGE-RELEASE`. Notandinn þarf sömu heimildir og fyrir CARD-CHARGE-DAILY.
 
 **Skref.** Skref 10 (Lesa línuna aftur) og skref 20 (Losa reikninginn) eru í töflunni að ofan. Skref 10 þarf **Result Log Paths** `total,lines`, því skilyrði skrefs 20 lesa þau. Límdu JSON-skrárnar í sniðmátin **í einni línu**. Upphafsskilyrði skrefs 20 eru í tveimur skilyrðahópum; skrefið keyrir þegar öll skilyrði annars hópsins standast.
+
+Slökktu á **Bóka eftir skref** (**Commit After Step**) í skrefi 10 og hafðu kveikt á því í skrefi 20. Hafðu báða reitina fyrir næsta skref 0 í báðum skrefum: hópurinn heldur áfram eftir skrefnúmeri úr 10 í 20. Endurlestur og losun fara þá fram í einni færslu fyrir þessa reikningslínu og breytingar eru bókaðar einu sinni þegar hópurinn tekst. Mistakist losun er breytingum hópsins bakkað. Hafðu hópinn í hjálparkeðjunni, utan síðuskiptra hluta DAILY.
 
 Lína sem þegar hefur verið losuð er ekki lengur á listanum. Skrefi 20 er þá sleppt og keðjan endar sem Completed. Sé losun hafnað endar hún sem Failed.
