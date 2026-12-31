@@ -778,7 +778,9 @@ codeunit 96444 "Playbook Ref 118 Tests ori"
     local procedure InitializeCards(): Guid
     var
         Card: Record "Card Charge Fixture ori";
+        Fixture: Codeunit "Condition Response Msg ori";
     begin
+        Fixture.ScriptResponse(CardContractTok);
         Card.ResetAll();
         exit(CreateGuid());
     end;
@@ -786,7 +788,9 @@ codeunit 96444 "Playbook Ref 118 Tests ori"
     local procedure CleanupCards()
     var
         Card: Record "Card Charge Fixture ori";
+        Fixture: Codeunit "Condition Response Msg ori";
     begin
+        Fixture.ResetScript();
         Card.ResetAll();
         Lib.Cleanup(MonthTok);
         Lib.Cleanup(DailyTok);
