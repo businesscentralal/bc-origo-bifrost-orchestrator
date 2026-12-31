@@ -1,3 +1,7 @@
+## Unreleased — #603 (document sending profile guidance)
+- The last Document Sent guide step now says to choose the sending profile on the customer or vendor and leave the send dialog options as they are, in English and Icelandic.
+- The refusal for a profile without an enabled event line says to send with the profile unchanged. Updated the event guide documentation and Icelandic translations. No behaviour changes or new object IDs.
+
 # Changelog
 
 ## Unreleased — #597 (ODBC-IMPORT README describes paging)

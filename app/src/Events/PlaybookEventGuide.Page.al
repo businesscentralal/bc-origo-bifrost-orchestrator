@@ -369,7 +369,7 @@ page 10035487 "Playbook Event Guide ori"
                 group(DocumentSentDone)
                 {
                     Caption = 'What is left', Comment = 'is-IS=Það sem er eftir';
-                    InstructionalText = 'Choose the document sending profile on the customer or vendor, or in the dialog when you send a document. The guide has not changed any customer or vendor.', Comment = 'is-IS=Veldu forstillingu skjalasendingar á viðskiptamanninum eða lánardrottninum, eða í glugganum þegar þú sendir skjal. Leiðbeiningarnar hafa ekki breytt neinum viðskiptamanni eða lánardrottni.';
+                    InstructionalText = 'Choose the document sending profile on the customer or vendor. When you send a document, leave the options in the send dialog as they are. The guide has not changed any customer or vendor.', Comment = 'is-IS=Veldu forstillingu skjalasendingar á viðskiptamanninum eða lánardrottninum. Þegar þú sendir skjal skaltu ekki breyta valkostunum í sendingarglugganum. Leiðbeiningarnar hafa ekki breytt neinum viðskiptamanni eða lánardrottni.';
                     Visible = IsDocumentSent;
 
                     field(DoneProfile; ProfileText)

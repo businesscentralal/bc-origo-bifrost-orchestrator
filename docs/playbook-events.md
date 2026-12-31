@@ -17,7 +17,7 @@ The action **Set Up Event** on **Bifrost Playbook Events** makes the lines step 
 - An event without settings gets no second line for the same playbook when there is one without a table filter. An event with settings (records, webhooks) can have several, so the existing ones are only named.
 - A line for another event than *Document Sent* is turned off, and the settings of the event open after **Finish** when it has any. Closing them leaves the line, turned off.
 - The code is the playbook code, shortened when needed, and the first free number, for example `READ-001`. Code and description can be changed on the page.
-- The last page says what is left: choose the profile on the customer or vendor, or in the dialog when sending. The guide changes no customer and no vendor.
+- The last page says what is left: choose the profile on the customer or vendor, and leave the options in the send dialog as they are. The guide changes no customer and no vendor.
 - `BIFROST EventAdm ori` gives the guide. It gives no right to document sending profiles: a user who can only read them can choose an existing one, and a user who cannot read them can only set up other events.
 
 ## Setting up
