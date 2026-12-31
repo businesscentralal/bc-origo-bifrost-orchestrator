@@ -1,0 +1,5 @@
+{
+  "provider": "@_initial.provider",
+  "tableView": "@_initial.tableView",
+  "output": "staged"
+}

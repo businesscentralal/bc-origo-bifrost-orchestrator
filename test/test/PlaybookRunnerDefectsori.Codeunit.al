@@ -27,6 +27,11 @@ codeunit 96485 "Playbook Runner Defects ori"
         ListTemplateTok: Label '{"mode":"list"}', Locked = true;
         WriteTemplateTok: Label '{"mode":"write","source":"%1","item":"@_current.n","failOn":"%2"}', Locked = true;
         SingleTemplateTok: Label '{"mode":"write","source":"%1","item":"0","failOn":"%2"}', Locked = true;
+        StartIgnoredCodeTok: Label 'CommitGroupStartConditionIgnored', Locked = true;
+        StartIgnoredMsgEnTok: Label 'Step 40 has Start conditions, but it is a later member of the commit group that starts at step 30. They are ignored: only the Start conditions of step 30 decide whether the group starts.', Locked = true;
+        StartIgnoredMsgIsTok: Label 'Skref 40 er með upphafsskilyrði en er síðara skref í bókunarhópnum sem byrjar í skrefi 30. Þau eru hunsuð: aðeins upphafsskilyrði í skrefi 30 ráða því hvort hópurinn fer af stað.', Locked = true;
+        StartIgnoredNextEnTok: Label 'Move the Start conditions to step 30 if they should decide for the whole group. When they do not hold, the group is skipped and the run ends there. Or take step 40 out of the group: on the enabled step before it, turn Commit After Step on and set Next Step No. (Success) to 40. If step 40 then fails, the steps before it are no longer rolled back.', Locked = true;
+        StartIgnoredNextIsTok: Label 'Færðu upphafsskilyrðin í skref 30 ef þau eiga að gilda fyrir allan hópinn. Ef þau standast ekki er hópnum sleppt og keyrslunni lýkur þar. Eða taktu skref 40 úr hópnum: í virka skrefinu á undan skaltu kveikja á Bóka eftir skref og stilla Næsta skref (árangur) á 40. Ef skref 40 mistekst er skrefunum á undan þá ekki lengur bakkað.', Locked = true;
         DeleteTemplate358Tok: Label '{"mode":"write","source":"CGD","item":"0","failOn":"%1","entryNo":"@30.entryNo"}', Locked = true;
 
     // ---- AC01: Exists ----------------------------------------------------------------------
@@ -510,7 +515,8 @@ codeunit 96485 "Playbook Runner Defects ori"
         OverviewText := Help.GetOverview();
         Expected.AddRange('CommitGroupNotMessage', 'CommitGroupLastStep', 'CommitGroupExplicitNextStep', 'CommitGroupIterationMismatch',
             'CommitGroupIrreversible', 'CommitGroupSelfCommitting', 'CommitGroupNoEffectContract', 'CommitGroupPaged',
-            'CommitGroupExternalNotLast', 'CommitGroupExternalTwice', 'CommitGroupProcessTrue', 'CommitGroupCopyNotAtomic', 'CommitGroupModeUnresolved');
+            'CommitGroupExternalNotLast', 'CommitGroupExternalTwice', 'CommitGroupProcessTrue', 'CommitGroupCopyNotAtomic', 'CommitGroupModeUnresolved',
+            'CommitGroupStartConditionIgnored');
         foreach FindingCode in Expected do
             Assert.IsTrue(OverviewText.Contains('| `' + FindingCode + '` |'), 'Help lists ' + FindingCode);
         Assert.IsTrue(OverviewText.Contains('| Commit After Step | CommitAfterStep | Boolean |'), 'Field table row');
@@ -1214,6 +1220,321 @@ codeunit 96485 "Playbook Runner Defects ori"
         LowerPermissions.SetOutsideO365Scope();
         Assert.IsTrue(Found, 'The Orchestrator role sees the finding');
         ImportCleanup358();
+    end;
+
+    // ---- Issue #626: Start conditions on a later member of a commit group are ignored by the run; Verify warns about them. ----
+
+    /// <summary>AC01: a second member with Start conditions gives one warning, on that step.</summary>
+    [Test]
+    procedure Scenario_AC01_LaterMemberStartConditionWarns()
+    var
+        Finding: JsonObject;
+    begin
+        BuildGroup626(false);
+        AddStartCondition626(40);
+
+        Assert.AreEqual(1, CountIgnored626(0), 'One finding in the playbook');
+        Assert.IsTrue(FindFinding359(StartIgnoredCodeTok, 40, Finding), 'The finding is on step 40');
+        Assert.AreEqual('warning', Finding.GetText('severity'), 'Severity');
+        Cleanup();
+    end;
+
+    /// <summary>AC02: in a group of three, Start conditions on members two and three give one finding on each.</summary>
+    [Test]
+    procedure Scenario_AC02_EveryLaterMemberIsReported()
+    begin
+        BuildGroup626(true);
+        AddStartCondition626(40);
+        AddStartCondition626(50);
+
+        Assert.AreEqual(1, CountIgnored626(40), 'One finding on step 40');
+        Assert.AreEqual(1, CountIgnored626(50), 'One finding on step 50');
+        Assert.AreEqual(2, CountIgnored626(0), 'No other finding');
+        Cleanup();
+    end;
+
+    /// <summary>AC03: Start conditions on the first member decide for the group and are not reported.</summary>
+    [Test]
+    procedure Scenario_AC03_FirstMemberStartConditionIsValid()
+    begin
+        BuildGroup626(false);
+        AddStartCondition626(30);
+
+        Assert.AreEqual(0, CountIgnored626(0), 'The first member is valid');
+        Cleanup();
+    end;
+
+    /// <summary>AC04: Start conditions on an ordinary step (it and the step before it commit on their own) are not reported.</summary>
+    [Test]
+    procedure Scenario_AC04_OrdinaryStepIsNotReported()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        BuildSingle('');
+        AddStartCondition626(40);
+        Step.Get(CommitGroupCodeTok, 30);
+        Assert.IsTrue(Step."Commit After Step", 'Step 30 commits on its own');
+        Step.Get(CommitGroupCodeTok, 40);
+        Assert.IsTrue(Step."Commit After Step", 'Step 40 commits on its own');
+
+        Assert.AreEqual(0, CountIgnored626(0), 'An ordinary step reads its own Start conditions');
+        Cleanup();
+    end;
+
+    /// <summary>AC05: a disabled step opens no group and is no member: disabled before the group, disabled between two members, and every step disabled.</summary>
+    [Test]
+    procedure Scenario_AC05_DisabledStepOpensNoGroup()
+    var
+        Finding: JsonObject;
+    begin
+        // The only step before step 40 is disabled with Commit After Step off.
+        BuildGroup626(false);
+        AddStartCondition626(40);
+        Lib.SetStepDisabled(CommitGroupCodeTok, 30, true);
+        Assert.AreEqual(0, CountIgnored626(0), 'A disabled step opens no group');
+
+        // A disabled step between two members is not reported; the next enabled member names the first one.
+        BuildGroup626(true);
+        AddStartCondition626(40);
+        AddStartCondition626(50);
+        Lib.SetStepDisabled(CommitGroupCodeTok, 40, true);
+        Assert.AreEqual(1, CountIgnored626(0), 'Only the enabled later member');
+        Assert.IsTrue(FindFinding359(StartIgnoredCodeTok, 50, Finding), 'The finding is on step 50');
+        Assert.IsTrue(Finding.GetText('message').Contains('50'), 'Names the later member: ' + Finding.GetText('message'));
+        Assert.IsTrue(Finding.GetText('message').Contains('30'), 'Names the first member: ' + Finding.GetText('message'));
+
+        // Every step disabled: there is no group yet.
+        Lib.SetStepDisabled(CommitGroupCodeTok, 30, true);
+        Lib.SetStepDisabled(CommitGroupCodeTok, 50, true);
+        Assert.AreEqual(0, CountIgnored626(0), 'No enabled step, no group');
+        Cleanup();
+    end;
+
+    /// <summary>AC06: a later member with a Success condition and no Start condition is not reported.</summary>
+    [Test]
+    procedure Scenario_AC06_OtherConditionTypesAreNotReported()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        BuildGroup626(false);
+        Step.Get(CommitGroupCodeTok, 40);
+        Assert.IsTrue(Step.HasConditions("Playbook Cond. Type ori"::Success), 'Step 40 has a Success condition');
+
+        Assert.AreEqual(0, CountIgnored626(0), 'Only Start conditions are reported');
+        Cleanup();
+    end;
+
+    /// <summary>AC07: the message and the next step in en-US, with both step numbers.</summary>
+    [Test]
+    procedure Scenario_AC07_FindingText1033()
+    begin
+        AssertText626(1033, StartIgnoredMsgEnTok, StartIgnoredNextEnTok);
+    end;
+
+    /// <summary>AC08: the message and the next step in is-IS, with both step numbers.</summary>
+    [Test]
+    procedure Scenario_AC08_FindingText1039()
+    begin
+        AssertText626(1039, StartIgnoredMsgIsTok, StartIgnoredNextIsTok);
+    end;
+
+    /// <summary>AC09: the run is unchanged: a later member whose Start condition does not hold still runs, and the run completes.</summary>
+    [Test]
+    procedure Scenario_AC09_RuntimeStillIgnoresLaterStartCondition()
+    var
+        InstanceId: Guid;
+    begin
+        BuildSingle('');
+        SetFlag(30);
+        AddStartCondition626(40);
+
+        Lib.RunPlaybook(CommitGroupCodeTok, InstanceId);
+
+        AssertInstanceStatus(InstanceId, "Playbook Inst. Status ori"::Completed);
+        AssertMarkers('CGA0|CGB0');
+        Cleanup();
+    end;
+
+    /// <summary>AC10: Run without ignoreWarnings refuses the playbook because of this warning alone, and starts nothing.</summary>
+    [Test]
+    procedure Scenario_AC10_RunRefusesWithoutIgnoreWarnings()
+    var
+        Instance: Record "Playbook Instance ori";
+        Response: JsonObject;
+        Findings: JsonArray;
+        Finding: JsonToken;
+    begin
+        BuildGroup626(false);
+        AddStartCondition626(40);
+        AssertOnlyIgnored626();
+
+        Response := Run626(false);
+
+        Assert.AreEqual('Error', Response.GetText('status'), 'Status');
+        Assert.AreEqual('PreconditionFailed', Response.GetText('code'), 'Code');
+        Assert.AreEqual('playbookCode', Response.GetText('parameter'), 'Parameter');
+        Findings := Response.GetArray('findings');
+        Assert.AreEqual(1, Findings.Count(), 'One blocking finding');
+        Findings.Get(0, Finding);
+        Assert.AreEqual(StartIgnoredCodeTok, Finding.AsObject().GetText('code'), 'The blocking finding');
+        Instance.SetRange("Playbook Code", CommitGroupCodeTok);
+        Assert.RecordIsEmpty(Instance);
+        AssertMarkers('');
+        Cleanup();
+    end;
+
+    /// <summary>AC11: Run with ignoreWarnings true starts the same playbook, and every member runs.</summary>
+    [Test]
+    procedure Scenario_AC11_RunStartsWithIgnoreWarnings()
+    var
+        Response: JsonObject;
+        InstanceId: Guid;
+    begin
+        BuildGroup626(false);
+        AddStartCondition626(40);
+        AssertOnlyIgnored626();
+
+        Response := Run626(true);
+
+        Assert.AreEqual('Success', Response.GetText('status'), 'Status');
+        Evaluate(InstanceId, Response.GetText('instanceId'));
+        AssertInstanceStatus(InstanceId, "Playbook Inst. Status ori"::Completed);
+        AssertMarkers('CGA0|CGB0');
+        Cleanup();
+    end;
+
+    /// <summary>AC12: the finding table of the commit-group help lists the code as a warning, and the text above it no longer calls every finding an error.</summary>
+    [Test]
+    procedure Scenario_AC12_HelpListsTheWarning()
+    var
+        Help: Codeunit "Help ori";
+        OverviewText: Text;
+    begin
+        OverviewText := Help.GetOverview();
+        Assert.IsTrue(OverviewText.Contains('| `' + StartIgnoredCodeTok + '` | A warning (severity warning)'), 'Table row');
+        Assert.IsTrue(OverviewText.Contains('`' + StartIgnoredCodeTok + '` is a warning'), 'Severity text above the table');
+        Assert.IsFalse(OverviewText.Contains('All are errors;'), 'Old sentence replaced');
+    end;
+
+    /// <summary>AC13: the notes of Verify list the code under Warnings.</summary>
+    [Test]
+    procedure Scenario_AC13_VerifyNotesListTheWarning()
+    var
+        VerifyMsg: Codeunit "Playbook Verify Msg ori";
+        Notes: Text;
+        WarningsAt: Integer;
+        CodeAt: Integer;
+        NextParagraphAt: Integer;
+    begin
+        Assert.IsTrue(VerifyMsg.GetNotes(Notes), 'Verify has notes');
+        WarningsAt := Notes.IndexOf(' Warnings: ');
+        CodeAt := Notes.IndexOf(StartIgnoredCodeTok);
+        NextParagraphAt := Notes.IndexOf(' A write-type message type is one');
+        Assert.IsTrue((WarningsAt > 0) and (CodeAt > WarningsAt) and (CodeAt < NextParagraphAt), 'Listed under Warnings');
+    end;
+
+    /// <summary>A user with only the API and Orchestrator roles gets the warning: the check needs no other permission.</summary>
+    [Test]
+    procedure Scenario626_OrchestratorRole_GetsTheWarning()
+    var
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Found: Boolean;
+    begin
+        BuildGroup626(false);
+        AddStartCondition626(40);
+        Commit();
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetExactPermissionSet('BIFROST API ori');
+        LowerPermissions.AddPermissionSet('BIFROST Orchestr ori');
+        Found := HasFinding359(StartIgnoredCodeTok, 40);
+        LowerPermissions.StopLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        Assert.IsTrue(Found, 'The Orchestrator role sees the warning');
+        Cleanup();
+    end;
+
+    /// <summary>A valid commit group of steps 30 and 40, or 30, 40 and 50, each with the Success condition status Equals Success, so that Verify has no finding.</summary>
+    local procedure BuildGroup626(ThreeMembers: Boolean)
+    begin
+        BuildSingle('');
+        if ThreeMembers then begin
+            Lib.AddStep(CommitGroupCodeTok, 50, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.CommitGroupWrite",
+                StrSubstNo(SingleTemplateTok, 'CGC', ''), 0, '', 0);
+            Lib.AddStatusSuccessCondition(CommitGroupCodeTok, 50);
+            SetFlag(40);
+        end;
+        Lib.AddStatusSuccessCondition(CommitGroupCodeTok, 30);
+        Lib.AddStatusSuccessCondition(CommitGroupCodeTok, 40);
+        SetFlag(30);
+    end;
+
+    /// <summary>Adds a Start condition that never holds.</summary>
+    local procedure AddStartCondition626(StepNo: Integer)
+    begin
+        Lib.AddCondition(CommitGroupCodeTok, StepNo, "Playbook Cond. Type ori"::Start, 10000, 'neverSent', "Playbook Cond. Operator ori"::Equals, 'yes');
+    end;
+
+    /// <summary>Counts the findings of #626 on a step; step 0 counts the whole playbook.</summary>
+    local procedure CountIgnored626(StepNo: Integer) Result: Integer
+    var
+        Verify: Codeunit "Playbook Verify ori";
+        Findings: JsonArray;
+        Finding: JsonToken;
+    begin
+        Verify.GetFindings(CommitGroupCodeTok, Findings);
+        foreach Finding in Findings do
+            if Finding.AsObject().GetText('code') = StartIgnoredCodeTok then
+                if (StepNo = 0) or (Finding.AsObject().GetInteger('stepNo') = StepNo) then
+                    Result += 1;
+    end;
+
+    /// <summary>Verify gives exactly one finding of any kind, and it is the one of #626.</summary>
+    local procedure AssertOnlyIgnored626()
+    var
+        Verify: Codeunit "Playbook Verify ori";
+        Findings: JsonArray;
+        FindingsText: Text;
+    begin
+        Verify.GetFindings(CommitGroupCodeTok, Findings);
+        Findings.WriteTo(FindingsText);
+        Assert.AreEqual(1, Findings.Count(), 'One finding in all: ' + FindingsText);
+        Assert.AreEqual(1, CountIgnored626(40), 'It is the ignored Start condition: ' + FindingsText);
+    end;
+
+    local procedure AssertText626(LanguageId: Integer; ExpectedMessage: Text; ExpectedNextStep: Text)
+    var
+        Finding: JsonObject;
+        Saved: Integer;
+        Found: Boolean;
+    begin
+        BuildGroup626(false);
+        AddStartCondition626(40);
+        Saved := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+        Found := FindFinding359(StartIgnoredCodeTok, 40, Finding);
+        GlobalLanguage(Saved);
+        Assert.IsTrue(Found, 'The finding is on step 40');
+        Assert.AreEqual(ExpectedMessage, Finding.GetText('message'), 'Message');
+        Assert.AreEqual(ExpectedNextStep, Finding.GetText('nextStep'), 'Next step');
+        Cleanup();
+    end;
+
+    /// <summary>Calls Orchestrator.Playbook.Run on the playbook and returns the answer.</summary>
+    local procedure Run626(IgnoreWarnings: Boolean): JsonObject
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Playbook Msg Handler ori";
+        Request: JsonObject;
+    begin
+        TempArgument.Init();
+        TempArgument.Insert();
+        Request.Add('playbookCode', CommitGroupCodeTok);
+        if IgnoreWarnings then
+            Request.Add('ignoreWarnings', true);
+        TempArgument.SetRequestJson(Request);
+        Commit();
+        Handler.ExecuteRun(TempArgument);
+        exit(TempArgument.GetResponseJson());
     end;
 
     local procedure BuildOdbcTemplate359(RequestValues: Text)
