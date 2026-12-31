@@ -1641,4 +1641,121 @@ codeunit 96424 "Data Copy Run Tests ori"
         Assert.AreEqual(WouldModify, CopyLib.MsgGetCount(Response, 'wouldModify'), Level + ' wouldModify');
         Assert.AreEqual(WouldSkip, CopyLib.MsgGetCount(Response, 'wouldSkip'), Level + ' wouldSkip');
     end;
+
+    /// <summary>#506 (ruling 27.12.2026 points 1-4): a wrong id is refused as id, a missing key names code and id, a code wins over an id. Restricted permission sets, 1033 and 1039.</summary>
+    [Test]
+    procedure AC506_MappingLookupKeys()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Request: JsonObject;
+        Response: JsonObject;
+        MessageType: Enum "Message Type ori";
+        SavedLanguage: Integer;
+        LanguageId: Integer;
+        UnknownId: Text;
+    begin
+        SavedLanguage := GlobalLanguage();
+        CopyLib.MsgSetup(Mapping, 2);
+        Commit();
+        UnknownId := Format(CreateGuid(), 0, 4);
+        foreach LanguageId in Languages496() do
+            foreach MessageType in LookupTypes506() do begin
+                GlobalLanguage(LanguageId);
+                LowerPermissions.SetExactPermissionSet('BIFROST Full ori');
+                LowerPermissions.AddPermissionSet('BIFROST API ori');
+                LowerPermissions.AddPermissionSet('BIFROST Orchestr ori');
+                LowerPermissions.AddPermissionSet('BIFROST CopyExec ori');
+
+                // Not a GUID
+                Clear(Request);
+                Request.Add('id', 'abc');
+                AssertRefusal506(MessageType, Request, 'InvalidParameter', 'id', 'abc', LanguageId);
+
+                // Neither key, both empty, both null
+                Clear(Request);
+                Response := AssertRefusal506(MessageType, Request, 'MissingParameter', 'code', '', LanguageId);
+                Assert.AreEqual(MessageType = "Message Type ori"::"Orchestrator.CopyRun.Get", CopyLib.MsgGetText(Response, 'nextStep').Contains('data.jobQueueEntryId'), 'Only CopyRun.Get names a run');
+                Assert.IsTrue(CopyLib.MsgGetText(Response, 'nextStep').Contains('data.id'), 'nextStep names id');
+                Request.Add('code', '');
+                Request.Add('id', '');
+                AssertRefusal506(MessageType, Request, 'MissingParameter', 'code', '', LanguageId);
+                Request.ReadFrom('{"code":null,"id":null}');
+                AssertRefusal506(MessageType, Request, 'MissingParameter', 'code', '', LanguageId);
+
+                // A GUID of no mapping, also the empty GUID
+                Clear(Request);
+                Request.Add('id', UnknownId);
+                AssertRefusal506(MessageType, Request, 'RecordNotFound', 'id', UnknownId, LanguageId);
+                Clear(Request);
+                Request.Add('id', '00000000-0000-0000-0000-000000000000');
+                AssertRefusal506(MessageType, Request, 'RecordNotFound', 'id', '00000000-0000-0000-0000-000000000000', LanguageId);
+
+                // A code wins: id is not read
+                Clear(Request);
+                Request.Add('code', 'NO-SUCH-506');
+                Request.Add('id', 'abc');
+                AssertRefusal506(MessageType, Request, 'RecordNotFound', 'code', '', LanguageId);
+                LowerPermissions.SetOutsideO365Scope();
+                GlobalLanguage(SavedLanguage);
+            end;
+        CopyLib.MsgCleanup();
+    end;
+
+    /// <summary>#506 (ruling point 5): the help of the four lookup types lists every code the lookup returns.</summary>
+    [Test]
+    procedure AC506_HelpListsLookupCodes()
+    var
+        Preview: Codeunit "Copy Preview Msg ori";
+        RunMsg: Codeunit "Copy Run Msg ori";
+        Enqueue: Codeunit "Copy Enqueue Msg ori";
+        RunGet: Codeunit "Copy Run Get Msg ori";
+        Errors: JsonArray;
+    begin
+        Preview.GetErrors(Errors);
+        AssertLists506(Errors, 'Preview');
+        Clear(Errors);
+        RunMsg.GetErrors(Errors);
+        AssertLists506(Errors, 'Run');
+        Clear(Errors);
+        Enqueue.GetErrors(Errors);
+        AssertLists506(Errors, 'Enqueue');
+        Clear(Errors);
+        RunGet.GetErrors(Errors);
+        AssertLists506(Errors, 'CopyRun.Get');
+    end;
+
+    local procedure AssertLists506(Errors: JsonArray; TypeName: Text)
+    var
+        Written: Text;
+    begin
+        Errors.WriteTo(Written);
+        Assert.IsTrue(Written.Contains('MissingParameter'), TypeName + ' MissingParameter: ' + Written);
+        Assert.IsTrue(Written.Contains('id: not a GUID.'), TypeName + ' InvalidParameter id: ' + Written);
+        Assert.IsTrue(Written.Contains('RecordNotFound'), TypeName + ' RecordNotFound: ' + Written);
+    end;
+
+    local procedure LookupTypes506() Types: List of [Enum "Message Type ori"]
+    begin
+        Types.Add("Message Type ori"::"Orchestrator.CopyMapping.Preview");
+        Types.Add("Message Type ori"::"Orchestrator.CopyMapping.Run");
+        Types.Add("Message Type ori"::"Orchestrator.CopyMapping.Enqueue");
+        Types.Add("Message Type ori"::"Orchestrator.CopyRun.Get");
+    end;
+
+    local procedure AssertRefusal506(MessageType: Enum "Message Type ori"; Request: JsonObject; ErrorCode: Text; ParameterName: Text; Received: Text; LanguageId: Integer) Response: JsonObject
+    var
+        Token: JsonToken;
+        Written: Text;
+    begin
+        Response := CopyLib.MsgDispatch(MessageType, Request);
+        Response.WriteTo(Written);
+        Assert.AreEqual(ErrorCode, CopyLib.MsgGetText(Response, 'code'), Written);
+        Assert.AreEqual(ParameterName, CopyLib.MsgGetText(Response, 'parameter'), Written);
+        if Received <> '' then
+            Assert.AreEqual(Received, CopyLib.MsgGetText(Response, 'received'), Written);
+        Assert.IsTrue(Response.Get('nextStep', Token), Written);
+        if ErrorCode <> 'RecordNotFound' then
+            Assert.AreEqual(LanguageId = 1039, Token.AsValue().AsText().StartsWith('Sendu'), Written);
+    end;
 }
