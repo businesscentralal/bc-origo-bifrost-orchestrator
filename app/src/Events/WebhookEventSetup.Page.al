@@ -7,6 +7,7 @@ page 10035503 "Webhook Event Setup ori"
     ApplicationArea = All;
     ContextSensitiveHelpPage = 'playbooks';
     SourceTable = "Webhook Event Setup ori";
+    UsageCategory = None;
     Caption = 'Bifrost Webhook Event Setup', Comment = 'is-IS=Vefkróksuppsetning Bifrastar';
     InsertAllowed = false;
     DeleteAllowed = false;

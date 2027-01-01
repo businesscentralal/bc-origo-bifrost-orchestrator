@@ -13,6 +13,7 @@ page 96400 "Orch Test Event ori"
     DeleteAllowed = false;
     ModifyAllowed = false;
     SourceTable = Customer;
+    UsageCategory = None;
 
     layout
     {
