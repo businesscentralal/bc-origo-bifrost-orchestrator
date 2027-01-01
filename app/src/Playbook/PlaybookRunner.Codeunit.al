@@ -1732,7 +1732,7 @@ codeunit 10035547 "Playbook Runner ori"
                 ChildStopped := false;
                 if ItemSuccess then
                     if PlaybookStep."Step Kind" = PlaybookStep."Step Kind"::Transform then
-                        ItemSuccess := Transform.Execute(PlaybookStep, ElementObj, ResponseText, ErrorText)
+                        ItemSuccess := ExecuteTransform(Transform, PlaybookStep, ElementObj, ResponseText, ErrorText)
                     else
                         ExecuteStepKind(PlaybookStep, RequestJson, RequestText, PreviewMode, ResponseText, ItemSuccess, ErrorText, ConfirmationNote, ChildStopped);
                 StepDuration := CurrentDateTime() - StartTime;
@@ -2148,7 +2148,7 @@ codeunit 10035547 "Playbook Runner ori"
         AnyStepDispatched := true;
         case Step."Step Kind" of
             Step."Step Kind"::Transform:
-                Success := Transform.Execute(Step, Input, ResponseText, ErrorText);
+                Success := ExecuteTransform(Transform, Step, Input, ResponseText, ErrorText);
             Step."Step Kind"::Message:
                 DispatchMessage(Step, PreviewMode, RequestText, ResponseText, Success, ErrorText, ConfirmationNote, ChildStopped);
             else begin
@@ -2156,6 +2156,16 @@ codeunit 10035547 "Playbook Runner ori"
                 ErrorText := UnsupportedKindErr;
             end;
         end;
+    end;
+
+    /// <summary>Maps one row and, when that fails, keeps whether a lock was the reason (#612).</summary>
+    local procedure ExecuteTransform(var Transform: Codeunit "Playbook Transform Exec ori"; Step: Record "Playbook Step ori"; Input: JsonObject; var ResponseText: Text; var ErrorText: Text): Boolean
+    begin
+        if Transform.Execute(Step, Input, ResponseText, ErrorText) then
+            exit(true);
+        CallRaised := true;
+        CallLocked := JsonHelper.IsLockAnswer(Step."Message Type", ResponseText, Transform.GetPlatformErrorCode(), CallRaised);
+        exit(false);
     end;
 
     /// <summary>

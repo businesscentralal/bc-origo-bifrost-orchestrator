@@ -44,6 +44,7 @@ codeunit 96455 "Data Copy Playbook Tests ori"
         Update612Tok: Label '{"tableName":"Copy Marker Target ori","data":[{"primaryKey":{"No_":%1},"fields":{"Value":"L612"}}]}', Locked = true;
         RawLock612Tok: Label '{"mode":"write","source":"L612-RAW","item":"1","lock":"true"}', Locked = true;
         Outside612Tok: Label '{"mode":"write","source":"L612-OUT","item":"1"}', Locked = true;
+        Read612Tok: Label '{"tableName":"Copy Marker Target ori","tableView":"WHERE(No.=FILTER(612001..612002))"}', Locked = true;
         List612Tok: Label '{"mode":"list"}', Locked = true;
         Fail612Tok: Label '{"mode":"write","source":"L612-ERR","item":"1","failOn":"1"}', Locked = true;
         Restart612EnTxt: Label 'Nothing from this run was saved and no step that ran reaches outside Business Central. You can start the whole run again.', Locked = true;
@@ -1746,6 +1747,98 @@ codeunit 96455 "Data Copy Playbook Tests ori"
     end;
 
     /// <summary>Adds step 10 with "expectedCount": "@preview" and Max Count 5.</summary>
+    /// <summary>AC1, AC2: a Transform that meets a lock on its mapping rows gives the lock code and, with nothing saved, the restart text.</summary>
+    [Test]
+    procedure Lock612_TransformLock_CanStartAgain()
+    begin
+        Init612();
+        AddTransformStep612(10, 0, '', "Transform Operation ori"::Constant, '');
+        AssertTransformLocked612(10, Restart612EnTxt, 1033);
+        AssertTransformLocked612(10, Restart612IsTxt, 1039);
+        Cleanup612();
+    end;
+
+    /// <summary>AC2: the same lock after a saved step gives the careful text.</summary>
+    [Test]
+    procedure Lock612_TransformLockAfterSavedStep_Careful()
+    begin
+        Init612();
+        AddStep612(Lock612Tok, 10, "Message Type ori"::"Data.Records.Set", Insert612(), true);
+        AddTransformStep612(20, 0, '', "Transform Operation ori"::Constant, '');
+        AssertTransformLocked612(20, StrSubstNo(Check612EnTxt, 20), 1033);
+        AssertTransformLocked612(20, StrSubstNo(Check612IsTxt, 20), 1039);
+        Cleanup612();
+    end;
+
+    /// <summary>AC1, AC2: a repeating Transform takes another path in the runner and gives the same answer.</summary>
+    [Test]
+    procedure Lock612_ForEachTransformLock_CanStartAgain()
+    begin
+        Init612();
+        AddStep612(Lock612Tok, 10, "Message Type ori"::"Data.Records.Get", Read612Tok, true);
+        AddTransformStep612(20, 10, 'result', "Transform Operation ori"::Constant, '');
+        AssertTransformLocked612(20, Restart612EnTxt, 1033);
+        AssertTransformLocked612(20, Restart612IsTxt, 1039);
+        Cleanup612();
+    end;
+
+    /// <summary>AC5: a Transform that fails on its data is not a lock.</summary>
+    [Test]
+    procedure Lock612_TransformDataError_NoNewFields()
+    var
+        Response: JsonObject;
+        ResponseText: Text;
+        LanguageId: Integer;
+    begin
+        Init612();
+        AddStep612(Lock612Tok, 10, "Message Type ori"::"Data.Records.Get", Read612Tok, true);
+        AddTransformStep612(20, 10, 'result', "Transform Operation ori"::Copy, 'missing612');
+        foreach LanguageId in Languages612() do begin
+            Response := Run612(LanguageId);
+            Response.WriteTo(ResponseText);
+            Assert.AreEqual('Failed', TextOf501(Response, 'playbookStatus'), ResponseText);
+            Assert.AreEqual('20', TextOf501(Response, 'failedStepNo'), ResponseText);
+            Assert.IsFalse(Response.Contains('errorCode'), ResponseText);
+            Assert.IsFalse(Response.Contains('nextStep'), ResponseText);
+        end;
+        Cleanup612();
+    end;
+
+    local procedure AddTransformStep612(StepNo: Integer; SourceStepNo: Integer; ArrayPath: Text[250]; Operation: Enum "Transform Operation ori"; SourcePath: Text[250])
+    var
+        Step: Record "Playbook Step ori";
+        Transform: Record "Playbook Transform ori";
+    begin
+        PlaybookLib.AddStep(Lock612Tok, StepNo, "Playbook Step Type ori"::Action, Enum::"Message Type ori".FromInteger(0), '', SourceStepNo, ArrayPath, 0);
+        Step.Get(Lock612Tok, StepNo);
+        Step."Step Kind" := Step."Step Kind"::Transform;
+        Step.Modify(true);
+        Transform.Init();
+        Transform."Playbook Code" := Lock612Tok;
+        Transform."Step No." := StepNo;
+        Transform."Line No." := 10000;
+        Transform."Target Path" := 'value';
+        Transform."Source Path" := SourcePath;
+        Transform.Operation := Operation;
+        if Operation = Operation::Constant then
+            Transform."Argument 1" := 'L612';
+        Transform.Insert(true);
+    end;
+
+    local procedure AssertTransformLocked612(FailedStepNo: Integer; NextStep: Text; LanguageId: Integer)
+    var
+        NoMapping: Record "Copy Table Mapping ori";
+        Holder: Codeunit "Ok Sample";
+        Response: JsonObject;
+    begin
+        Holder.HookTransform612();
+        BindSubscription(Holder);
+        Response := Run612(LanguageId);
+        UnbindSubscription(Holder);
+        Holder.StopHolder(NoMapping.ID);
+        AssertLockAnswer612(Response, FailedStepNo, NextStep);
+    end;
+
     local procedure AddPreviewStep612(MessageType: Enum "Message Type ori"; Template: Text)
     var
         Step: Record "Playbook Step ori";
@@ -1869,12 +1962,18 @@ codeunit 96455 "Data Copy Playbook Tests ori"
         NoMapping: Record "Copy Table Mapping ori";
         Holder: Codeunit "Ok Sample";
         Response: JsonObject;
-        ResponseText: Text;
     begin
         Holder.StartHolder(NoMapping, 'TARGET', 60);
         Database.LockTimeoutDuration(1);
         Response := Run612(LanguageId);
         Holder.StopHolder(NoMapping.ID);
+        AssertLockAnswer612(Response, FailedStepNo, NextStep);
+    end;
+
+    local procedure AssertLockAnswer612(Response: JsonObject; FailedStepNo: Integer; NextStep: Text)
+    var
+        ResponseText: Text;
+    begin
         Response.WriteTo(ResponseText);
         Assert.AreEqual('Success', TextOf501(Response, 'status'), ResponseText);
         Assert.AreEqual('Failed', TextOf501(Response, 'playbookStatus'), ResponseText);
