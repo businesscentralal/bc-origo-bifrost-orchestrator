@@ -31,6 +31,8 @@ codeunit 10035116 "Playbook Confirmation ori"
         UpdateChangedErr: Label 'The playbook changed while waiting, so the run cannot be confirmed and its lines cannot be changed. Reject the run or let it expire.', Comment = 'is-IS=Keðjan breyttist meðan beðið var. Því er hvorki hægt að staðfesta keyrsluna né breyta línum hennar. Hafnaðu keyrslunni eða láttu hana renna út.';
         UpdateRightErr: Label 'You may not change the lines of a run that another user started. The permission set Bifrost Confirm Prepared Runs is needed.', Comment = 'is-IS=Þú mátt ekki breyta línum keyrslu sem annar notandi ræsti. Heimildasamstæðuna Bifröst staðfesta tilbúnar keyrslur þarf til þess.';
         NoLinesToShowErr: Label 'This run has no prepared lines that you can change.', Comment = 'is-IS=Þessi keyrsla er ekki með tilbúnar línur sem þú getur breytt.';
+        NewerLinesTxt: Label 'Someone else changed the lines while the page was open, so nothing was saved. The page now shows the newest saved lines with your changes on top. Check the lines and choose OK again.', Comment = 'is-IS=Annar notandi breytti línunum meðan síðan var opin og því var ekkert vistað. Síðan sýnir nú nýjustu vistuðu línurnar með þínum breytingum ofan á. Yfirfarðu línurnar og veldu aftur Í lagi.';
+        SharedChangesTxt: Label '%1 You both changed these values: %2. Your values are shown and replace the other ones when you choose OK.', Comment = '%1 = the sentences about the newest lines, %2 = the lines with the names of the properties, is-IS=%1 Þið breyttuð bæði þessum gildum: %2. Þín gildi sjást og koma í stað hinna þegar þú velur Í lagi.';
         ConfirmedNoteTxt: Label 'Confirmed by %1 at %2. The run was started by %3.', Comment = '%1 = confirming user, %2 = time, %3 = starting user, is-IS=Staðfest af %1 %2. Keyrslan var ræst af %3.';
 
     var
@@ -496,17 +498,19 @@ codeunit 10035116 "Playbook Confirmation ori"
     /// Shows the prepared lines before a confirmation. OK saves the edits as one update, and the run is then confirmed at the
     /// version the page showed. False when the user cancels. A run without an editable list, or one that cannot be
     /// confirmed now, shows nothing: Answer then gives the reason.
+    /// When someone else saved the lines while the page was open, it opens again with the newest lines and the edits on top.
     /// </summary>
     local procedure ReviewLines(InstanceId: Guid): Boolean
     var
         Wait: Record "Playbook Wait ori";
         WaitMgt: Codeunit "Playbook Wait Mgt ori";
-        PreparedLines: Page "Playbook Prepared Lines ori";
         State: JsonObject;
         Changes: JsonArray;
         NewVersion: Integer;
         ChangedLines: Integer;
+        Notice: Text;
         Refusal: Text;
+        Saved: Boolean;
     begin
         if not CanConfirmNow(InstanceId, Wait) then
             exit(true);
@@ -517,18 +521,59 @@ codeunit 10035116 "Playbook Confirmation ori"
             exit(true);
         // The lines belong to this step, also when the page did not say which step it showed.
         ShownPreparedAt := Wait."First Attempt At";
-        PreparedLines.SetList(Wait."Confirmation Title", EditLines.GetPageList(State));
+        repeat
+            if not ShowLines(Wait."Confirmation Title", State, Notice, Changes) then
+                exit(false);
+            NewVersion := EditLines.GetVersion(State);
+            EditLines.SetVersion(NewVersion);
+            Saved := Changes.Count() = 0;
+            if not Saved then
+                Saved := UpdateLines(InstanceId, Changes.AsToken(), true, NewVersion, ChangedLines, Refusal);
+            if not Saved then begin
+                // Only newer lines can be corrected on the page. After the other refusals nothing can be saved any more.
+                if not EditLines.IsVersionRefusal() then
+                    Error(Refusal);
+                Notice := ReadNewerLines(InstanceId, Changes, State);
+            end;
+        until Saved;
+        EditLines.SetVersion(NewVersion);
+        exit(true);
+    end;
+
+    /// <summary>Opens the page. Changes are the edits to put on top of the saved lines, and receives the edits after OK. False on Cancel.</summary>
+    local procedure ShowLines(Title: Text; State: JsonObject; Notice: Text; var Changes: JsonArray): Boolean
+    var
+        PreparedLines: Page "Playbook Prepared Lines ori";
+    begin
+        PreparedLines.SetList(Title, EditLines.GetPageList(State));
+        if Notice <> '' then
+            PreparedLines.SetEdits(Changes, Notice);
         PreparedLines.LookupMode(true);
         if PreparedLines.RunModal() <> Action::LookupOK then
             exit(false);
-        NewVersion := EditLines.GetVersion(State);
-        EditLines.SetVersion(NewVersion);
         Changes := PreparedLines.GetChanges();
-        if Changes.Count() > 0 then
-            if not UpdateLines(InstanceId, Changes.AsToken(), true, NewVersion, ChangedLines, Refusal) then
-                Error(Refusal);
-        EditLines.SetVersion(NewVersion);
         exit(true);
+    end;
+
+    /// <summary>
+    /// Replaces State with the newest saved state after UpdateLines refused the version, and gives the notice for the page.
+    /// UpdateLines still holds the row lock, so this is the state it refused. The lock is released here, before the page opens.
+    /// </summary>
+    local procedure ReadNewerLines(InstanceId: Guid; Changes: JsonArray; var State: JsonObject): Text
+    var
+        Wait: Record "Playbook Wait ori";
+        ShownState: JsonObject;
+        SharedChanges: Text;
+    begin
+        ShownState := State;
+        Wait.ReadIsolation := IsolationLevel::UpdLock;
+        Wait.Get(InstanceId);
+        State := Wait.GetState();
+        Commit();
+        SharedChanges := EditLines.GetSharedChanges(ShownState, State, Changes);
+        if SharedChanges = '' then
+            exit(NewerLinesTxt);
+        exit(StrSubstNo(SharedChangesTxt, NewerLinesTxt, SharedChanges));
     end;
 
     /// <summary>True when the signed-in user can open the prepared lines of the run now.</summary>
@@ -546,10 +591,16 @@ codeunit 10035116 "Playbook Confirmation ori"
     /// <param name="InstanceId">The run.</param>
     /// <param name="PreparedAt">When the step the page shows was prepared.</param>
     internal procedure OpenLines(InstanceId: Guid; PreparedAt: DateTime)
+    var
+        Wait: Record "Playbook Wait ori";
+        WaitMgt: Codeunit "Playbook Wait Mgt ori";
     begin
         ShownPreparedAt := PreparedAt;
         if not CanOpenLines(InstanceId) then
             Error(NoLinesToShowErr);
+        Wait.Get(InstanceId);
+        if Wait.Fingerprint <> WaitMgt.GetFingerprint(Wait."Playbook Code") then
+            Error(UpdateChangedErr);
         ReviewLines(InstanceId);
     end;
 

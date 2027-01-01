@@ -33,7 +33,7 @@ page 10035552 "Playbook Step Logs Sub. ori"
                 field("Step Kind"; Rec."Step Kind")
                 {
                     ApplicationArea = All;
-                    ToolTip = 'Shows whether this log records a message or a local transform.', Comment = 'is-IS=Sýnir hvort færslan skráir skilaboð eða staðbundna umbreytingu.';
+                    ToolTip = 'Specifies the kind of step: a message, a local transform, a stop with an error, or a wait for confirmation.', Comment = 'is-IS=Tilgreinir gerð skrefsins: skilaboð, staðbundin umbreyting, stöðvun með villu eða bið eftir staðfestingu.';
                 }
                 field(MessageTypeText; MessageTypeText)
                 {
