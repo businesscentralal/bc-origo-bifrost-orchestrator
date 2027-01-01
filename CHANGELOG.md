@@ -1,3 +1,6 @@
+## Unreleased — #630 (Schedule Now writes to the Activity Log)
+- With **Log Job Queue Activity** on, scheduling an entry by hand (Schedule Now, the API page, `Orchestrator.Entry.Schedule` and `Orchestrator.Entry.Restart` of an entry on hold) now writes **Task Scheduled** to the activity log of the entry. Before, only the management job wrote it. The Emit Telemetry setting is read for these callers too.
+- Limit: a user without the right to write table Activity Log still schedules, but no line is written. No permission set changes, no new objects or labels. Tests `T630_*` in 96411.
 ## Unreleased — #600 (Playbook Execution Log: the list first, the confirmation in FactBoxes)
 - The page **Playbook Execution Log** now shows only the list. The title, the text and the expiry of the confirmation, and the prepared files, are in two FactBoxes. They are shown only when the selected run waits for confirmation, and they follow the selected line.
 - When a filter or a search empties the list, nothing of the earlier run stays in the FactBoxes. Only their captions can remain.
