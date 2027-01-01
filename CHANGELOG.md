@@ -1,10 +1,17 @@
-## Unreleased — #623 and #612
+## Unreleased — #644 (Transform XML and prepared lines: silent cases and wrong texts)
+- **Transform XML**: a row that has both a stylesheet and a path in Argument 1 now stops the run with the reason Verify gives. Before, the run used the path and ignored the stylesheet without a word. **A playbook that has both and runs today stops after the update: remove one of them.** `Orchestrator.Playbook.Verify` finds such rows.
+- **Prepared Lines**: when someone else changes the lines while the page is open, the page opens again with the newest lines and your edits on top, and names the values that both of you changed. Choose OK again to save. Before, the page closed and the edits were lost. The other refusals close the page with their reason, as before.
+- **Prepared Lines** says why it cannot open when the playbook changed while the run waited. Before, the action did nothing.
+- The help says which white space a stylesheet writes, and the help and the refusal say that `xsl:with-param` counts towards the limit of variables and parameters. The limit is the same.
+- Corrected the caption of enum 10035539 (Playbook Instance Status) and the tooltip of Step Kind in the step log. Texts in English and Icelandic; the help is in English.
+- No new objects, message types, parameters or permissions. Tests `L644_*` in 96407 and `Scenario_644_*` in 96468.
 
-### #623 (Telegram setup refusals)
+## Unreleased — #623 (Telegram setup refusals)
+
 - `Orchestrator.Telegram.Message` returns `PreconditionFailed` with a next step in the call language when HTTP requests are disabled, the bot token is absent, or the calling user has no Telegram Chat ID. A missing Bifrost User Setup record returns the same refusal as an empty Chat ID. Existing error texts and permission errors are preserved.
 - The English help errors chapter lists the three setup refusals. Tests in 96422 cover all four states in 1033 and 1039; 96452 checks the complete help chapter. Test permission set 96435 `Orch T AppSet ori` supplies only direct NAV App Setting read to the restricted caller; product permissions stay unchanged.
 
-### #612 (a playbook run that a lock ended says whether it can be started again)
+## Unreleased — #612 (a playbook run that a lock ended says whether it can be started again)
 - `Orchestrator.Playbook.Run`: when the step named by `failedStepNo` failed on a deadlock or a lock timeout, the answer adds `errorCode` `RecordLocked` and `nextStep`. The text says that the whole run can be started again only when nothing from the run was saved and no step that ran reaches outside Business Central; otherwise it says that part of the run may be done and names the first step that did not complete. The run is never repeated automatically. Other failures answer as before. The help names every message type that counts as inside Business Central; all others, such as `Help.Apps.Get`, do not. The same holds for a step that sends `"expectedCount": "@preview"` and for a Transform step that meets a lock. No new object, parameter or message type.
 - No new product objects. Test permission set 96434 `Orch T Lock612 ori`; tests `Lock612_*` in 96455.
 
