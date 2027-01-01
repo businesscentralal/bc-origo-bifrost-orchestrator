@@ -98,6 +98,9 @@ codeunit 96462 "Effect Contract Fixture ori" implements "Msg Interface ori", "Ms
             Marker.Init();
             Marker.Source := CopyStr(GetText(Request, 'source') + Item, 1, MaxStrLen(Marker.Source));
             Marker.Insert();
+            // #612: "lock": "true" meets the lock that another session holds on the marker target, and raises it.
+            if GetText(Request, 'lock') = 'true' then
+                LockMarkerTarget();
             if (Item <> '') and (Item = GetText(Request, 'failOn')) then
                 Error(ForcedFailureErr, Marker.Source);
             // Issue #359: the write member can also stand in for ODBC.Query.Run; "rowsLeftOut" makes the result truncated.
@@ -116,6 +119,14 @@ codeunit 96462 "Effect Contract Fixture ori" implements "Msg Interface ori", "Ms
         end;
         Clear(Argument);
         Error('The effect-contract fixture must never dispatch.');
+    end;
+
+    local procedure LockMarkerTarget()
+    var
+        Target: Record "Copy Marker Target ori";
+    begin
+        Target.ReadIsolation := IsolationLevel::UpdLock;
+        Target.Get(612001);
     end;
 
     local procedure OdbcAnswer(Request: JsonObject) Response: JsonObject
@@ -171,7 +182,7 @@ codeunit 96462 "Effect Contract Fixture ori" implements "Msg Interface ori", "Ms
     begin
         Clear(Parameters);
         if CommitGroupMode then begin
-            Parameters.ReadFrom('[{"name":"mode","type":"string"},{"name":"source","type":"string"},{"name":"item","type":"string"},{"name":"failOn","type":"string"},{"name":"exchDef","type":"string"},{"name":"entryNo","type":"string"},{"name":"stagingId","type":"string"},{"name":"output","type":"string"},{"name":"failOnTruncate","type":"boolean"},{"name":"rowsLeftOut","type":"boolean"}]');
+            Parameters.ReadFrom('[{"name":"mode","type":"string"},{"name":"source","type":"string"},{"name":"item","type":"string"},{"name":"failOn","type":"string"},{"name":"lock","type":"string"},{"name":"exchDef","type":"string"},{"name":"entryNo","type":"string"},{"name":"stagingId","type":"string"},{"name":"output","type":"string"},{"name":"failOnTruncate","type":"boolean"},{"name":"rowsLeftOut","type":"boolean"}]');
             exit(true);
         end;
         exit(false);

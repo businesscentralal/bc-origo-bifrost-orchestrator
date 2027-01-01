@@ -78,13 +78,22 @@ codeunit 10035128 "Playbook XSLT ori"
         SourceText: Text;
         Levels: Integer;
     begin
-        if not TryReadContent(Source, MaxSourceLength(), SourceText) then
+        Clear(SourceErrorCode);
+        if not TryReadContent(Source, MaxSourceLength(), SourceText) then begin
+            SourceErrorCode := GetLastErrorCode();
             Error(ErrorInfo.Create(GetLastErrorText()));
+        end;
         Levels := CheckSource(SourceText);
         LoadStylesheet(StylesheetText, Levels, XslTransform);
         if not TryRun(XslTransform, SourceText, TempResult) then
             Refuse(StrSubstNo(RunTxt, HideContent(ErrorReason())));
         ResultText := ReadResult(TempResult);
+    end;
+
+    /// <summary>#612: the platform error code when the last TryTransform could not read its source; else empty.</summary>
+    internal procedure GetSourceErrorCode(): Text
+    begin
+        exit(SourceErrorCode);
     end;
 
     /// <summary>Makes every check that can be made without the XML, and lets .NET load the stylesheet.</summary>
@@ -397,6 +406,7 @@ codeunit 10035128 "Playbook XSLT ori"
     end;
 
     var
+        SourceErrorCode: Text;
         DotNetTypeTok: Label 'System.Xml', Locked = true;
         DeclarationStartTok: Label '^<\?xml\s', Locked = true;
         EncodingTok: Label '\sencoding\s*=\s*["'']([^"'']*)["'']', Locked = true;
