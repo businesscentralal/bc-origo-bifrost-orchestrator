@@ -8949,6 +8949,24 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Síðari síður voru ekki lesnar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType LaterPagesNotReadTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3386553435 - NamedType 1378789826" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Part of the run may be done, and some items of step %1 may be done. Step %1 is the first step that did not complete. Check what was saved or sent before you start the run again.</source>
+          <target>Hluta keyrslunnar gæti verið lokið og sumum hlutum í skrefi %1 gæti verið lokið. Skref %1 er fyrsta skrefið sem kláraðist ekki. Athugaðu hvað var vistað eða sent áður en þú ræsir keyrsluna aftur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Hluta keyrslunnar gæti verið lokið og sumum hlutum í skrefi %1 gæti verið lokið. Skref %1 er fyrsta skrefið sem kláraðist ekki. Athugaðu hvað var vistað eða sent áður en þú ræsir keyrsluna aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType LockCheckItemsNextStepTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3386553435 - NamedType 3286748588" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Part of the run may be done. The first step that did not complete is step %1. Check what was saved or sent before you start the run again.</source>
+          <target>Hluta keyrslunnar gæti verið lokið. Fyrsta skrefið sem kláraðist ekki er skref %1. Athugaðu hvað var vistað eða sent áður en þú ræsir keyrsluna aftur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Hluta keyrslunnar gæti verið lokið. Fyrsta skrefið sem kláraðist ekki er skref %1. Athugaðu hvað var vistað eða sent áður en þú ræsir keyrsluna aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType LockCheckNextStepTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3386553435 - NamedType 1082452827" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Nothing from this run was saved and no step that ran reaches outside Business Central. You can start the whole run again.</source>
+          <target>Ekkert úr þessari keyrslu var vistað og ekkert skref sem keyrði nær út fyrir Business Central. Hægt er að ræsa alla keyrsluna aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekkert úr þessari keyrslu var vistað og ekkert skref sem keyrði nær út fyrir Business Central. Hægt er að ræsa alla keyrsluna aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType LockRestartNextStepTok</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3386553435 - NamedType 1018720751" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1 exceeded max iterations (%2).</source>
           <target>Skref %1 fór yfir hámarksfjölda ítrana (%2).</target>
