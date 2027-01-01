@@ -1,5 +1,6 @@
 namespace Origo.Bifrost.Orchestrator.Test;
 
+using Microsoft.Sales.Customer;
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
 using System.Reflection;
@@ -636,5 +637,40 @@ codeunit 96416 "Report Msg Tests"
         if GlobalLanguage() = 1039 then
             exit(IcelandicText);
         exit(EnglishText);
+    end;
+
+    [Test]
+    procedure M19_ReportGet_Refused()
+    var
+        Refusal: Codeunit "Orch Dispatch Helper ori";
+    begin
+        // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
+        DeletePreset(Report::"Test Process Report");
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Report.Get", '{"reportId":96450}', Database::"Report Request Preset ori", false, 'Orch T Preset ori', '{"reportId":96450}');
+        DeletePreset(Report::"Test Process Report");
+    end;
+
+    [Test]
+    procedure M19_ReportRun_Refused()
+    var
+        Marker: Record "Test Run Marker";
+        Refusal: Codeunit "Orch Dispatch Helper ori";
+    begin
+        // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
+        // The type catches the error of the report: it answers with the status Error and the platform text, it does not raise it.
+        Marker.DeleteAll();
+        Refusal.ExpectReturnedError();
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Report.Run", '{"reportId":96450}', Database::"Test Run Marker", false, 'Orch T Marker ori', '{"reportId":96450}');
+        Marker.DeleteAll();
+    end;
+
+    [Test]
+    procedure M19_ReportSaveAs_Refused()
+    var
+        Refusal: Codeunit "Orch Dispatch Helper ori";
+    begin
+        // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
+        // Report 101 reads more tables than Customer: the control gets past Customer and stops at the report's next table.
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Report.SaveAs", '{"reportId":101,"format":"PDF"}', Database::Customer, false, 'Orch T Customer ori', '{"reportId":101,"format":"PDF"}', 'TableData ');
     end;
 }

@@ -468,4 +468,84 @@ codeunit 96422 "Misc Msg Smoke Tests"
             exit(IcelandicText);
         exit(EnglishText);
     end;
+
+    [Test]
+    procedure M19_TelegramMessage_Refused()
+    var
+        AppSetting: Record "NAV App Setting";
+        Saved: Record "NAV App Setting";
+        UserSetup: Record "User Setup ori";
+        Refusal: Codeunit "Orch Dispatch Helper ori";
+        Secrets: Codeunit "Secrets ori";
+        ModuleInfo529: ModuleInfo;
+        HadSetting: Boolean;
+        HadSetup: Boolean;
+        HadToken: Boolean;
+        SavedChatId: Text;
+        TokenText: Text;
+        SavedToken: SecretText;
+        Token: SecretText;
+    begin
+        // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
+        // A dummy token and an empty chat ID: the control call stops before it can send, also when the test user has a chat ID.
+        NavApp.GetModuleInfo('7da3f512-5c19-47cd-bbe4-4c2bc713f1db', ModuleInfo529);
+        HadSetting := AppSetting.Get(ModuleInfo529.Id());
+        Saved := AppSetting;
+        AppSetting."App ID" := ModuleInfo529.Id();
+        AppSetting."Allow HttpClient Requests" := true;
+        if HadSetting then
+            AppSetting.Modify()
+        else
+            AppSetting.Insert();
+        TokenText := 'orch529-dummy';
+        Token := TokenText;
+        Secrets.RegisterAll();
+        HadToken := Secrets.IsTelegramBotTokenSet();
+        if HadToken then
+            SavedToken := Secrets.GetTelegramBotToken();
+        Secrets.SetSecret(Secrets.TelegramBotTokenCode(), Token);
+        HadSetup := UserSetup.Get(UserSecurityId());
+        if not HadSetup then begin
+            UserSetup.Init();
+            UserSetup."User Security ID" := UserSecurityId();
+            UserSetup.Insert();
+        end;
+        SavedChatId := UserSetup."Telegram Chat ID ori";
+        UserSetup."Telegram Chat ID ori" := '';
+        UserSetup.Modify();
+        Refusal.ProtectValue(TokenText);
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Telegram.Message", '{"message":"Orch 529"}', Database::"User Setup ori", false, 'Orch T UserSet ori', '{"message":"Orch 529"}', 'No Telegram Chat ID configured');
+        if HadToken then
+            Secrets.SetSecret(Secrets.TelegramBotTokenCode(), SavedToken)
+        else
+            Secrets.ClearTelegramBotToken();
+        if HadSetup then begin
+            UserSetup."Telegram Chat ID ori" := CopyStr(SavedChatId, 1, MaxStrLen(UserSetup."Telegram Chat ID ori"));
+            UserSetup.Modify();
+        end else
+            UserSetup.Delete();
+        if HadSetting then
+            Saved.Modify()
+        else
+            AppSetting.Delete();
+    end;
+
+    [Test]
+    procedure M19_WorkspacePreview_Refused()
+    var
+        Playbook: Record "Playbook ori";
+        Refusal: Codeunit "Orch Dispatch Helper ori";
+    begin
+        // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
+        if not Playbook.Get('ORCH529') then begin
+            Playbook.Init();
+            Playbook.Code := 'ORCH529';
+            Playbook.Description := 'Protected 529';
+            Playbook.Insert(true);
+        end;
+        Refusal.ProtectValue('Protected 529');
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Workspace.Preview", '{"playbookCode":"ORCH529"}', Database::"Playbook ori", false, 'Orch T Playbook ori', '{"playbookCode":"ORCH529-NONE"}', 'No playbook has the code ORCH529-NONE');
+        Playbook.Get('ORCH529');
+        Playbook.Delete(true);
+    end;
 }
