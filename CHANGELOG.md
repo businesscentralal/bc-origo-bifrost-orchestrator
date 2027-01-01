@@ -6,6 +6,10 @@
 - Corrected the caption of enum 10035539 (Playbook Instance Status) and the tooltip of Step Kind in the step log. Texts in English and Icelandic; the help is in English.
 - No new objects, message types, parameters or permissions. Tests `L644_*` in 96407 and `Scenario_644_*` in 96468.
 
+## Unreleased — #612 (a playbook run that a lock ended says whether it can be started again)
+- `Orchestrator.Playbook.Run`: when the step named by `failedStepNo` failed on a deadlock or a lock timeout, the answer adds `errorCode` `RecordLocked` and `nextStep`. The text says that the whole run can be started again only when nothing from the run was saved and no step that ran reaches outside Business Central; otherwise it says that part of the run may be done and names the first step that did not complete. The run is never repeated automatically. Other failures answer as before. The help names every message type that counts as inside Business Central; all others, such as `Help.Apps.Get`, do not. The same holds for a step that sends `"expectedCount": "@preview"` and for a Transform step that meets a lock. No new object, parameter or message type.
+- No new product objects. Test permission set 96434 `Orch T Lock612 ori`; tests `Lock612_*` in 96455.
+
 ## Unreleased — #633 (next steps for refused copy runs)
 - `Orchestrator.CopyMapping.Run` now explains whether to wait for an active run or which batch runs can be resumed, in English and Icelandic. The `PreconditionFailed` code and `Blocked` name stay the same. A blocked mapping keeps its existing next step.
 - Refusal causes survive nested engine calls and are cleared for each operation. No new objects or permission changes. Changes in codeunits 10035488, 10035489 and 10035624; bilingual dispatcher tests in 96424.

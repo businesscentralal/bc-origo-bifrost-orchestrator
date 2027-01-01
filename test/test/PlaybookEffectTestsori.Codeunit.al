@@ -17,6 +17,7 @@ codeunit 96461 "Playbook Effect Tests ori"
         LicenceEnTxt: Label 'This operation requires a valid license.', Locked = true;
         LicenceIsTxt: Label 'Þessi aðgerð krefst gilds leyfis.', Locked = true;
         FixtureNeverDispatchTxt: Label 'The effect-contract fixture must never dispatch.', Locked = true;
+        CommitsRefusalTxt: Label 'Playbook %1 step %2 cannot run %3 in a Commit After Step group: the type commits when it runs, so it cannot be rolled back with the group. Turn Commit After Step on for step %2 and for the step before it.', Locked = true;
         StrictValidationTxt: Label 'Strict request validation could not be completed', Locked = true;
 
     /// <summary>Real read and write contracts are accepted without dispatch.</summary>
@@ -276,10 +277,8 @@ codeunit 96461 "Playbook Effect Tests ori"
     end;
 
     local procedure CommitsRefusal(PlaybookCode: Text; StepNo: Integer; TypeName: Text): Text
-    var
-        RefusalTok: Label 'Playbook %1 step %2 cannot run %3 in a Commit After Step group: the type commits when it runs, so it cannot be rolled back with the group. Turn Commit After Step on for step %2 and for the step before it.', Locked = true;
     begin
-        exit(StrSubstNo(RefusalTok, PlaybookCode, StepNo, TypeName));
+        exit(StrSubstNo(CommitsRefusalTxt, PlaybookCode, StepNo, TypeName));
     end;
 
     local procedure AssertCommittingRefused(MessageType: Enum "Message Type ori")
