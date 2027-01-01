@@ -146,6 +146,7 @@ codeunit 96424 "Data Copy Run Tests ori"
                 Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLib.MsgConfirm(Mapping, 5));
                 CopyLib.MsgAssertSuccess(Response);
                 Evaluate(RunId, CopyLib.MsgGetText(Response, 'runId'));
+                Mapping.Get(Mapping.ID);
                 Mapping.Atomic := false;
                 SetBlocked496(Mapping, false);
             end else begin
@@ -155,6 +156,7 @@ codeunit 96424 "Data Copy Run Tests ori"
                 if Scenario in [3, 11] then
                     CopyLib.MsgAssertSuccess(CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Resume496(Mapping, RunId)));
             end;
+            Mapping.Get(Mapping.ID);
             if Scenario in [1, 2, 10, 12] then begin
                 CopyRun.Get(RunId);
                 StoreRunning499(CopyRun, true);
@@ -166,7 +168,7 @@ codeunit 96424 "Data Copy Run Tests ori"
             Request := Resume496(Mapping, RunId);
             if Scenario in [1, 2, 8, 10] then
                 Request.Remove('resume');
-            if Scenario = 5 then
+            if Scenario in [5, 7] then
                 Request.Remove('atomic');
             if Scenario = 6 then
                 Request.Replace('atomic', true);
@@ -198,6 +200,7 @@ codeunit 96424 "Data Copy Run Tests ori"
             Assert.AreEqual(TargetsBefore, Targets633(), 'TargetRows: refusal preserves every target row');
             if Scenario in [10, 11] then begin
                 // [WHEN] The very next call in this session is refused by a Blocked mapping.
+                Mapping.Get(Mapping.ID);
                 SetBlocked496(Mapping, true);
                 // [THEN] The first cause, asserted above, cannot leak into this refusal.
                 AssertBlocked633(CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Request), 0, LanguageId);
