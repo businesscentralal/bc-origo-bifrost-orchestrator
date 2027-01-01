@@ -240,6 +240,12 @@ edit a secret — they show **Set** / **Not set** and offer *Set …* / *Clear �
 Telegram notifications additionally need a **Telegram Chat ID** on the recipient's
 `User Setup ori` record (Bifröst User Setup), added by this app's table and page extensions.
 
+`Orchestrator.Telegram.Message` refuses missing setup with `PreconditionFailed` and a translated
+`nextStep` naming who changes the setting and how to retry. This covers disabled HTTP requests,
+a missing bot token, and an empty Telegram Chat ID or absent Bifrost User Setup record.
+The error texts and permission errors are unchanged. The help errors chapter lists these setup
+refusals in English in both call languages. A valid request is refused before any Telegram request.
+
 ---
 
 ## Example Scenario
@@ -878,7 +884,7 @@ joined groups in Argument 2, as a list of objects with the property `value`; no 
 
 **Transform XML** converts XML with an XSLT 1.0 stylesheet into XML, text or HTML. The stylesheet is on the
 row (**Edit Stylesheet**, **Import Stylesheet**, **Export Stylesheet**), or Argument 1 points to a staging id, XML
-text or base64 from an earlier step. A stylesheet that could run without end is refused before it runs, because it
+text or base64 from an earlier step. A row that has both is refused. A stylesheet that could run without end is refused before it runs, because it
 would stop the whole service. See [docs/transform-555-xslt.md](docs/transform-555-xslt.md).
 
 **Format Number** and **Format Date** write a number or a date as text. Argument 1 is a .NET format

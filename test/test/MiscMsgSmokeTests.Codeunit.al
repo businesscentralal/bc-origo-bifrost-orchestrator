@@ -3,6 +3,9 @@ namespace Origo.Bifrost.Orchestrator.Test;
 using System.Environment.Configuration;
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
+using System.Apps;
+using System.Environment.Configuration;
+using System.TestLibraries.Utilities;
 
 /// <summary>Checks the help overview, workspace preview and unlicensed direct-call boundaries.</summary>
 codeunit 96422 "Misc Msg Smoke Tests"
@@ -14,6 +17,191 @@ codeunit 96422 "Misc Msg Smoke Tests"
         DispatchHelper: Codeunit "Orch Dispatch Helper ori";
         Assert: Codeunit Assert;
         IsInitialized: Boolean;
+
+    /// <summary>Issue #623 AC01: HttpOff refuses before sending, in both languages.</summary>
+    [Test]
+    procedure Scenario623_AC01_HttpOff()
+    begin
+        // Time: independent of Today/WorkDate | Risk: settings restored before assertions; dummy token only.
+        VerifyTelegramSetupRefusal(1, 1033);
+        VerifyTelegramSetupRefusal(1, 1039);
+    end;
+
+    /// <summary>Issue #623 AC01: NoToken refuses before sending, in both languages.</summary>
+    [Test]
+    procedure Scenario623_AC01_NoToken()
+    begin
+        // Time: independent of Today/WorkDate | Risk: settings restored before assertions; dummy token only.
+        VerifyTelegramSetupRefusal(2, 1033);
+        VerifyTelegramSetupRefusal(2, 1039);
+    end;
+
+    /// <summary>Issue #623 AC01: EmptyChatId refuses before sending, in both languages.</summary>
+    [Test]
+    procedure Scenario623_AC01_EmptyChatId()
+    begin
+        // Time: independent of Today/WorkDate | Risk: settings restored before assertions; dummy token only.
+        VerifyTelegramSetupRefusal(3, 1033);
+        VerifyTelegramSetupRefusal(3, 1039);
+    end;
+
+    /// <summary>Issue #623 AC02: MissingUserSetup refuses before sending, in both languages.</summary>
+    [Test]
+    procedure Scenario623_AC02_MissingUserSetup()
+    begin
+        // Time: independent of Today/WorkDate | Risk: settings restored before assertions; dummy token only.
+        VerifyTelegramSetupRefusal(4, 1033);
+        VerifyTelegramSetupRefusal(4, 1039);
+    end;
+
+    [NonDebuggable]
+    local procedure VerifyTelegramSetupRefusal(Scenario: Integer; LanguageId: Integer)
+    var
+        UserSetup: Record "User Setup ori";
+        SavedUserSetup: Record "User Setup ori";
+        AppSetting: Record "NAV App Setting";
+        SavedAppSetting: Record "NAV App Setting";
+        TempArgument: Record "Message Argument ori" temporary;
+        Secrets: Codeunit "Secrets ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Request: JsonObject;
+        Response: JsonObject;
+        Entry: JsonObject;
+        SavedToken: SecretText;
+        DummyToken: SecretText;
+        HadUserSetup: Boolean;
+        HadAppSetting: Boolean;
+        HadToken: Boolean;
+        PreviousLanguage: Integer;
+        DummyTokenText: Text;
+        ExpectedError: Text;
+        ExpectedNextStep: Text;
+    begin
+        // [GIVEN] All other prerequisites are set; no fixture can address a real Telegram chat.
+        PreviousLanguage := GlobalLanguage();
+        HadUserSetup := SavedUserSetup.Get(UserSecurityId());
+        HadAppSetting := SavedAppSetting.Get(Secrets.GetAppId());
+        HadToken := Secrets.TryGetSecret(Secrets.TelegramBotTokenCode(), SavedToken);
+        if HadAppSetting then
+            AppSetting := SavedAppSetting
+        else begin
+            AppSetting.Init();
+            AppSetting."App ID" := Secrets.GetAppId();
+            AppSetting.Insert();
+        end;
+        AppSetting."Allow HttpClient Requests" := Scenario <> 1;
+        AppSetting.Modify();
+        DummyTokenText := 'X623-DUMMY-NOT-A-TELEGRAM-TOKEN';
+        DummyToken := DummyTokenText;
+        if Scenario = 2 then
+            Secrets.ClearTelegramBotToken()
+        else
+            Secrets.SetSecret(Secrets.TelegramBotTokenCode(), DummyToken);
+        if UserSetup.Get(UserSecurityId()) then
+            UserSetup.Delete(false);
+        if Scenario <> 4 then begin
+            UserSetup.Init();
+            UserSetup."User Security ID" := UserSecurityId();
+            if Scenario < 3 then
+                UserSetup."Telegram Chat ID ori" := 'X623-NOT-A-CHAT';
+            UserSetup.Insert(false);
+        end;
+        Commit();
+        TempArgument.Init();
+        TempArgument.Insert();
+        Request.Add('message', 'X623 setup refusal');
+        TempArgument.SetRequestJson(Request);
+
+        // [WHEN] The public dispatcher runs a valid request in the requested language.
+        if Scenario = 3 then begin
+            LowerPermissions.StartLoggingNAVPermissions();
+            LowerPermissions.SetExactPermissionSet('LOGIN');
+            LowerPermissions.AddPermissionSet('BIFROST API ori');
+            LowerPermissions.AddPermissionSet('BIFROST Orchestr ori');
+            LowerPermissions.AddPermissionSet('Orch T Execute ori');
+            LowerPermissions.AddPermissionSet('Orch T AppSet ori');
+        end;
+        asserterror DispatchHelper.ExecuteInLanguage("Message Type ori"::"Orchestrator.Telegram.Message", TempArgument, LanguageId);
+        TempArgument.RespondWithLastError();
+        if Scenario = 3 then begin
+            LowerPermissions.StopLoggingNAVPermissions();
+            LowerPermissions.SetExactPermissionSet('SUPER');
+        end;
+        Response := TempArgument.GetResponseJson();
+        GlobalLanguage(PreviousLanguage);
+
+        // Restore all fixtures before checking the answer, including when the implementation regresses.
+        if UserSetup.Get(UserSecurityId()) then
+            UserSetup.Delete(false);
+        if HadUserSetup then begin
+            UserSetup := SavedUserSetup;
+            UserSetup.Insert(false);
+        end;
+        if HadToken then
+            Secrets.SetSecret(Secrets.TelegramBotTokenCode(), SavedToken)
+        else
+            Secrets.ClearTelegramBotToken();
+        AppSetting.Get(Secrets.GetAppId());
+        if HadAppSetting then begin
+            AppSetting."Allow HttpClient Requests" := SavedAppSetting."Allow HttpClient Requests";
+            AppSetting.Modify();
+        end else
+            AppSetting.Delete();
+        Commit();
+
+        // [THEN] One exact structured refusal proves execution stopped before the only send call.
+        GetTelegramSetupExpectation(Scenario, LanguageId, ExpectedError, ExpectedNextStep);
+        Assert.AreEqual('Error', Response.GetText('status'), 'Setup must refuse');
+        Assert.AreEqual('PreconditionFailed', Response.GetText('code'), Response.GetText('error'));
+        Assert.IsFalse(Response.Contains('errors'), 'One refusal is at the top level');
+        Entry := Response;
+        Assert.AreEqual('PreconditionFailed', Entry.GetText('code'), 'Collected setup code');
+        Assert.AreEqual(ExpectedError, Entry.GetText('error'), 'Existing error text is preserved');
+        Assert.AreEqual(ExpectedNextStep, Entry.GetText('nextStep'), 'Translated page, action, actor and retry instruction');
+        Assert.IsFalse(Entry.Contains('parameter'), 'No parameter is at fault');
+        Assert.IsFalse(Entry.Contains('received'), 'No received value');
+        Assert.IsFalse(Entry.Contains('expected'), 'No expected value');
+    end;
+
+    local procedure GetTelegramSetupExpectation(Scenario: Integer; LanguageId: Integer; var ExpectedError: Text; var ExpectedNextStep: Text)
+    begin
+        if LanguageId = 1033 then
+            case Scenario of
+                1:
+                    begin
+                        ExpectedError := 'HTTP client requests are not enabled for this extension. Enable Allow HttpClient Requests in Extension Settings before sending Telegram messages.';
+                        ExpectedNextStep := 'Ask an administrator to turn on Allow HttpClient Requests for Bifrost Orchestrator in Extension Settings. Then send the same call again.';
+                    end;
+                2:
+                    begin
+                        ExpectedError := 'Telegram Bot Token is not configured in Orchestrator Setup.';
+                        ExpectedNextStep := 'Ask an administrator to open Bifrost Orchestrator Setup and choose Set Telegram Bot Token. Then send the same call again.';
+                    end;
+                3, 4:
+                    begin
+                        ExpectedError := 'No Telegram Chat ID configured for the current user. Set it in Bifrost User Setup.';
+                        ExpectedNextStep := 'Enter the Telegram Chat ID of the calling user in Bifrost User Setup, or ask a Bifrost administrator to do it. Then send the same call again.';
+                    end;
+            end
+        else
+            case Scenario of
+                1:
+                    begin
+                        ExpectedError := 'HTTP-biðlarabeiðnir eru ekki virkar fyrir þessa viðbót. Virkjaðu Leyfa HttpClient-beiðnir í stillingum viðbótar áður en Telegram-skilaboð eru send.';
+                        ExpectedNextStep := 'Biddu stjórnanda um að kveikja á Leyfa HttpClient-beiðnir fyrir Bifröst stjórnanda í Stillingum viðbótar. Sendu síðan sömu beiðni aftur.';
+                    end;
+                2:
+                    begin
+                        ExpectedError := 'Telegram-vélmennislykill er ekki stilltur í uppsetningu vinnsluraðara.';
+                        ExpectedNextStep := 'Biddu stjórnanda um að opna Uppsetningu Bifröst stjórnanda og velja Skrá Telegram-vélmennislykil. Sendu síðan sömu beiðni aftur.';
+                    end;
+                3, 4:
+                    begin
+                        ExpectedError := 'Ekkert Telegram-spjallauðkenni stillt fyrir núverandi notanda. Stilltu það í uppsetningu Bifröst notanda.';
+                        ExpectedNextStep := 'Skráðu Telegram-spjallauðkenni notandans sem sendir beiðnina í Uppsetningu notanda Bifröst eða biddu kerfisstjóra Bifröst um að gera það. Sendu síðan sömu beiðni aftur.';
+                    end;
+            end;
+    end;
 
     local procedure Initialize()
     begin

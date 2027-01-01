@@ -149,6 +149,272 @@ codeunit 96496 "Playbook Missing Step Tests"
         Lib.Cleanup(PlaybookCodeTok);
     end;
 
+    /// <summary>#652 AC1: a Status filter that leaves out Running closes nothing; one that includes it closes the old run.</summary>
+    [Test]
+    procedure Close652_StatusFilterIsKept()
+    var
+        Instance: Record "Playbook Instance ori";
+        LogMgt: Codeunit "Playbook Log Mgt ori";
+        OldId: Guid;
+    begin
+        Lib.CreatePlaybook(PlaybookCodeTok);
+        OldId := InsertInstance("Playbook Inst. Status ori"::Running, HoursAgo(48));
+        InsertInstance("Playbook Inst. Status ori"::Failed, HoursAgo(48));
+
+        Instance.SetRange("Playbook Code", PlaybookCodeTok);
+        Instance.SetRange(Status, Instance.Status::Failed);
+        Assert.AreEqual(0, LogMgt.CloseAbandonedInstances(Instance, 24), 'A list of failed runs has nothing to close');
+        AssertStatus(OldId, "Playbook Inst. Status ori"::Running, 'The run outside the Status filter');
+
+        Instance.SetFilter(Status, '%1|%2', Instance.Status::Failed, Instance.Status::Running);
+        Assert.AreEqual(1, LogMgt.CloseAbandonedInstances(Instance, 24), 'A filter that includes Running closes the old run');
+        AssertStatus(OldId, "Playbook Inst. Status ori"::Failed, 'The run inside the Status filter');
+        Lib.Cleanup(PlaybookCodeTok);
+    end;
+
+    /// <summary>#652 AC2: only runs inside the Started At filter that are also older than 24 hours are closed.</summary>
+    [Test]
+    procedure Close652_StartedAtFilterIsKept()
+    var
+        Instance: Record "Playbook Instance ori";
+        LogMgt: Codeunit "Playbook Log Mgt ori";
+        OldestId: Guid;
+        OldId: Guid;
+        RecentId: Guid;
+    begin
+        Lib.CreatePlaybook(PlaybookCodeTok);
+        OldestId := InsertInstance("Playbook Inst. Status ori"::Running, HoursAgo(48));
+        OldId := InsertInstance("Playbook Inst. Status ori"::Running, HoursAgo(30));
+        RecentId := InsertInstance("Playbook Inst. Status ori"::Running, HoursAgo(1));
+        Instance.SetRange("Playbook Code", PlaybookCodeTok);
+
+        Instance.SetFilter("Started At", '>%1', HoursAgo(24));
+        Assert.AreEqual(0, LogMgt.CloseAbandonedInstances(Instance, 24), 'The last 24 hours hold no abandoned run');
+
+        Instance.SetFilter("Started At", '>%1', HoursAgo(36));
+        Assert.AreEqual(1, LogMgt.CloseAbandonedInstances(Instance, 24), 'One run is inside the filter and old enough');
+        AssertStatus(OldestId, "Playbook Inst. Status ori"::Running, 'The run before the filter');
+        AssertStatus(OldId, "Playbook Inst. Status ori"::Failed, 'The run inside the filter');
+        AssertStatus(RecentId, "Playbook Inst. Status ori"::Running, 'The recent run inside the filter');
+        Lib.Cleanup(PlaybookCodeTok);
+    end;
+
+    /// <summary>#652 AC3: in a list limited by marks only the marked runs are looked at; no mark means nothing to close.</summary>
+    [Test]
+    procedure Close652_MarksAreKept()
+    var
+        Instance: Record "Playbook Instance ori";
+        LogMgt: Codeunit "Playbook Log Mgt ori";
+        MarkedId: Guid;
+        MarkedRecentId: Guid;
+        UnmarkedId: Guid;
+    begin
+        Lib.CreatePlaybook(PlaybookCodeTok);
+        MarkedId := InsertInstance("Playbook Inst. Status ori"::Running, HoursAgo(48));
+        UnmarkedId := InsertInstance("Playbook Inst. Status ori"::Running, HoursAgo(48));
+        MarkedRecentId := InsertInstance("Playbook Inst. Status ori"::Running, HoursAgo(1));
+        Instance.SetRange("Playbook Code", PlaybookCodeTok);
+
+        Instance.MarkedOnly(true);
+        Assert.AreEqual(0, LogMgt.CloseAbandonedInstances(Instance, 24), 'An empty marked list has nothing to close');
+
+        MarkRun(Instance, MarkedId);
+        MarkRun(Instance, MarkedRecentId);
+        Assert.AreEqual(1, LogMgt.CloseAbandonedInstances(Instance, 24), 'One marked run is old enough');
+        AssertStatus(MarkedId, "Playbook Inst. Status ori"::Failed, 'The old marked run');
+        AssertStatus(UnmarkedId, "Playbook Inst. Status ori"::Running, 'The unmarked run');
+        AssertStatus(MarkedRecentId, "Playbook Inst. Status ori"::Running, 'The recent marked run');
+        Lib.Cleanup(PlaybookCodeTok);
+    end;
+
+    /// <summary>#652 AC4: an old run that a live session works on is left alone; it is closed once that session is gone.</summary>
+    [Test]
+    procedure Close652_RunHeldByLiveSessionIsLeftAlone()
+    var
+        Instance: Record "Playbook Instance ori";
+        Wait: Record "Playbook Wait ori";
+        LogMgt: Codeunit "Playbook Log Mgt ori";
+        WaitMgt: Codeunit "Playbook Wait Mgt ori";
+        HeldId: Guid;
+    begin
+        Lib.CreatePlaybook(PlaybookCodeTok);
+        HeldId := InsertInstance("Playbook Inst. Status ori"::Running, HoursAgo(48));
+        Wait.Init();
+        Wait."Instance ID" := HeldId;
+        Wait."Playbook Code" := PlaybookCodeTok;
+        WaitMgt.SetClaim(Wait);
+        Wait.Insert();
+        Assert.IsFalse(IsNullGuid(Wait."Claim Session Unique ID"), 'The claim names this session');
+        Instance.SetRange("Playbook Code", PlaybookCodeTok);
+
+        Assert.AreEqual(0, LogMgt.CloseAbandonedInstances(Instance, 24), 'A run held by a live session is not counted');
+        AssertStatus(HeldId, "Playbook Inst. Status ori"::Running, 'The held run');
+
+        Wait."Claim Session Unique ID" := CreateGuid();
+        Wait.Modify();
+        Assert.AreEqual(1, LogMgt.CloseAbandonedInstances(Instance, 24), 'The session is gone');
+        AssertStatus(HeldId, "Playbook Inst. Status ori"::Failed, 'The run whose session is gone');
+        Assert.IsFalse(Wait.Get(HeldId), 'The saved wait is released');
+        Lib.Cleanup(PlaybookCodeTok);
+    end;
+
+    /// <summary>#652 AC1, AC2: the action on the list keeps the filters the user set.</summary>
+    [Test]
+    [HandlerFunctions('Close652Confirm,Close652Message')]
+    procedure Close652_ActionKeepsListFilters()
+    var
+        Runs: TestPage "Playbook Instances ori";
+        OldestId: Guid;
+        OldId: Guid;
+    begin
+        Lib.CreatePlaybook(PlaybookCodeTok);
+        OldestId := InsertInstance("Playbook Inst. Status ori"::Running, HoursAgo(48));
+        OldId := InsertInstance("Playbook Inst. Status ori"::Running, HoursAgo(30));
+        Commit();
+
+        Runs.OpenView();
+        Runs.Filter.SetFilter("Playbook Code", PlaybookCodeTok);
+        Runs.Filter.SetFilter(Status, Format("Playbook Inst. Status ori"::Failed));
+        Runs.CloseAbandoned.Invoke();
+        AssertStatus(OldestId, "Playbook Inst. Status ori"::Running, 'Oldest run, list of failed runs');
+        AssertStatus(OldId, "Playbook Inst. Status ori"::Running, 'Old run, list of failed runs');
+
+        Runs.Filter.SetFilter(Status, '');
+        Runs.Filter.SetFilter("Started At", '>' + Format(HoursAgo(36)));
+        Runs.CloseAbandoned.Invoke();
+        Runs.Close();
+        AssertStatus(OldestId, "Playbook Inst. Status ori"::Running, 'Oldest run, before the Started At filter');
+        AssertStatus(OldId, "Playbook Inst. Status ori"::Failed, 'Old run, inside the Started At filter');
+        Lib.Cleanup(PlaybookCodeTok);
+    end;
+
+    /// <summary>#652 AC3: the action on a list opened with marks, as from Runs to Confirm, closes only marked runs.</summary>
+    [Test]
+    [HandlerFunctions('Close652Confirm,Close652Message')]
+    procedure Close652_ActionKeepsMarks()
+    var
+        Instance: Record "Playbook Instance ori";
+        Runs: TestPage "Playbook Instances ori";
+        MarkedId: Guid;
+        UnmarkedId: Guid;
+    begin
+        Lib.CreatePlaybook(PlaybookCodeTok);
+        MarkedId := InsertInstance("Playbook Inst. Status ori"::Running, HoursAgo(48));
+        UnmarkedId := InsertInstance("Playbook Inst. Status ori"::Running, HoursAgo(48));
+        Commit();
+        MarkRun(Instance, MarkedId);
+        Instance.MarkedOnly(true);
+
+        Runs.Trap();
+        Page.Run(Page::"Playbook Instances ori", Instance);
+        Runs.CloseAbandoned.Invoke();
+        Runs.Close();
+        AssertStatus(MarkedId, "Playbook Inst. Status ori"::Failed, 'The marked run');
+        AssertStatus(UnmarkedId, "Playbook Inst. Status ori"::Running, 'The run the list does not show');
+        Lib.Cleanup(PlaybookCodeTok);
+    end;
+
+    /// <summary>#652 AC5: a viewer gets neither Stop Waiting Run nor Close Abandoned Runs; the playbook administrator gets both and can close.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    [HandlerFunctions('Close652Confirm,Close652Message')]
+    procedure Close652_ActionNeedsModifyRight()
+    var
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Runs: TestPage "Playbook Instances ori";
+        OldId: Guid;
+    begin
+        LowerPermissions.SetOutsideO365Scope();
+        Lib.CreatePlaybook(PlaybookCodeTok);
+        OldId := InsertInstance("Playbook Inst. Status ori"::Running, HoursAgo(48));
+        Commit();
+
+        LowerTo652(LowerPermissions, 'BIFROST PlaybVw ori');
+        Runs.OpenView();
+        Assert.IsFalse(IsStopShown(Runs), 'Viewer: Stop Waiting Run');
+        Assert.IsFalse(IsCloseShown(Runs), 'Viewer: Close Abandoned Runs');
+        Runs.Close();
+
+        LowerTo652(LowerPermissions, 'BIFROST PlaybAdm ori');
+        Runs.OpenView();
+        Assert.IsTrue(IsStopShown(Runs), 'Administrator: Stop Waiting Run');
+        Assert.IsTrue(IsCloseShown(Runs), 'Administrator: Close Abandoned Runs');
+        Runs.Filter.SetFilter("Playbook Code", PlaybookCodeTok);
+        Runs.CloseAbandoned.Invoke();
+        Runs.Close();
+        AssertStatus(OldId, "Playbook Inst. Status ori"::Failed, 'The administrator closes the old run');
+
+        LowerPermissions.SetOutsideO365Scope();
+        LowerPermissions.StopLoggingNAVPermissions();
+        Lib.Cleanup(PlaybookCodeTok);
+    end;
+
+    [ConfirmHandler]
+    procedure Close652Confirm(Question: Text[1024]; var Reply: Boolean)
+    begin
+        Reply := true;
+    end;
+
+    [MessageHandler]
+    procedure Close652Message(MessageText: Text[1024])
+    begin
+        Assert.AreNotEqual('', MessageText, 'The action says how many runs were closed');
+    end;
+
+    local procedure LowerTo652(var LowerPermissions: Codeunit "Library - Lower Permissions"; PermissionSetId: Code[20])
+    begin
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetExactPermissionSet(PermissionSetId);
+        // Test-only table execute rights, as in Delete Disabled AC6; no data rights.
+        LowerPermissions.AddPermissionSet('Cleanup ReadOnly ori');
+        LowerPermissions.AddPermissionSet('LOGIN');
+        Assert.IsTrue(LowerPermissions.HasChangedPermissions(), 'Permissions are lowered.');
+    end;
+
+    local procedure IsStopShown(var Runs: TestPage "Playbook Instances ori") Shown: Boolean
+    begin
+        // An action removed by AccessByPermission cannot be read.
+        if not TryReadStop(Runs, Shown) then
+            exit(false);
+    end;
+
+    local procedure IsCloseShown(var Runs: TestPage "Playbook Instances ori") Shown: Boolean
+    begin
+        if not TryReadClose(Runs, Shown) then
+            exit(false);
+    end;
+
+    [TryFunction]
+    local procedure TryReadStop(var Runs: TestPage "Playbook Instances ori"; var Shown: Boolean)
+    begin
+        Shown := Runs.StopRun.Visible();
+    end;
+
+    [TryFunction]
+    local procedure TryReadClose(var Runs: TestPage "Playbook Instances ori"; var Shown: Boolean)
+    begin
+        Shown := Runs.CloseAbandoned.Visible();
+    end;
+
+    local procedure HoursAgo(Hours: Integer): DateTime
+    begin
+        exit(CurrentDateTime() - Hours * 3600000L);
+    end;
+
+    local procedure MarkRun(var Instance: Record "Playbook Instance ori"; InstanceId: Guid)
+    begin
+        Instance.Get(InstanceId);
+        Instance.Mark(true);
+    end;
+
+    local procedure AssertStatus(InstanceId: Guid; Expected: Enum "Playbook Inst. Status ori"; Which: Text)
+    var
+        Instance: Record "Playbook Instance ori";
+    begin
+        Instance.Get(InstanceId);
+        Assert.AreEqual(Expected, Instance.Status, Which);
+    end;
+
     /// <summary>AC02: the platform must not rerun a failed playbook run (4 instances per attempt); other entries keep 3 attempts.</summary>
     [Test]
     procedure ScheduledPlaybookEntry_JobQueueEntryHasNoPlatformRetries()

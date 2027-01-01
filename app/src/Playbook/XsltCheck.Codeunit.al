@@ -960,5 +960,5 @@ codeunit 10035129 "XSLT Check ori"
         TemplatesTxt: Label 'the stylesheet has more than %1 templates; every part of a match with | between counts. The first one over the limit is %2.', Comment = '%1 = largest number, %2 = template, is-IS=XSLT-skjalið hefur fleiri en %1 sniðmát; hver hluti af match með | á milli er talinn. Það fyrsta yfir mörkunum er %2.';
         GlobalsTxt: Label 'the stylesheet has more than %1 global variables, parameters and attribute sets. The first one over the limit is %2.', Comment = '%1 = largest number, %2 = element, is-IS=XSLT-skjalið hefur fleiri en %1 altækar breytur, færibreytur og eigindasöfn. Það fyrsta yfir mörkunum er %2.';
         NestingTxt: Label 'the elements in %1 are nested deeper than %2 levels.', Comment = '%1 = template, %2 = largest number, is-IS=einingarnar í %1 eru hreiðraðar dýpra en %2 stig.';
-        VariablesTxt: Label '%1 has more than %2 variables and parameters.', Comment = '%1 = template, %2 = largest number, is-IS=%1 hefur fleiri en %2 breytur og færibreytur.';
+        VariablesTxt: Label '%1 has more than %2 variables, parameters and passed parameters (xsl:with-param).', Comment = '%1 = template, %2 = largest number, is-IS=%1 hefur fleiri en %2 breytur, færibreytur og sendar færibreytur (xsl:with-param).';
 }

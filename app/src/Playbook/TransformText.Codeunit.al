@@ -268,8 +268,8 @@ codeunit 10035509 "Transform Text ori"
     [TryFunction]
     internal procedure TryExtract(var Regex: Codeunit Regex; Value: Text; GroupName: Text; var Found: Boolean; var Result: Text)
     var
-        TempMatches: Record Matches;
-        TempGroups: Record Groups;
+        TempMatches: Record Matches temporary;
+        TempGroups: Record Groups temporary;
     begin
         Clear(Found);
         Clear(Result);
@@ -304,8 +304,8 @@ codeunit 10035509 "Transform Text ori"
     [TryFunction]
     internal procedure TryExtractAll(var Regex: Codeunit Regex; Value: Text; Groups: Text; KeepDuplicates: Boolean; var Result: JsonArray; var TooMany: Boolean)
     var
-        TempMatches: Record Matches;
-        TempGroups: Record Groups;
+        TempMatches: Record Matches temporary;
+        TempGroups: Record Groups temporary;
         Seen: Dictionary of [Text, Boolean];
         GroupNames: List of [Text];
         Item: JsonObject;
@@ -421,7 +421,7 @@ codeunit 10035509 "Transform Text ori"
     [TryFunction]
     local procedure TryCompile(Pattern: Text; var Regex: Codeunit Regex)
     var
-        TempRegexOptions: Record "Regex Options";
+        TempRegexOptions: Record "Regex Options" temporary;
     begin
         TempRegexOptions.CultureInvariant := true;
         TempRegexOptions.MatchTimeoutInMs := TimeLimit();

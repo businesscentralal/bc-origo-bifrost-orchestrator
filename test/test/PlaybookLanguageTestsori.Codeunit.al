@@ -5440,6 +5440,7 @@ codeunit 96407 "Playbook Language Tests ori"
     // ---- #560: editable lines ----
 
     var
+        Confirmation644: Codeunit "Playbook Confirmation ori";
         LCodeTok: Label 'XL560', Locked = true;
         ThreeLinesTok: Label '[{"lineNo":10000,"accountNo":"8110","dimensionCode":null,"description":"Paper","quantity":2.5,"blocked":false,"amount":120},{"lineNo":20000,"accountNo":"8120","dimensionCode":"SALES","description":"Ink","quantity":1,"blocked":true,"amount":80,"note":{"a":1}},{"lineNo":"X3","accountNo":"8130","dimensionCode":"PROD","description":"[redacted]","quantity":3,"blocked":false,"amount":50,"apiKey":"hush"}]', Locked = true;
         PropertiesLbl: Label 'accountNo, dimensionCode ,description,quantity,blocked,extra', Locked = true;
@@ -5589,12 +5590,17 @@ codeunit 96407 "Playbook Language Tests ori"
         CleanLines();
     end;
 
-    /// <summary>AC2, rule 7: when somebody else changed the lines while the page was open, OK is refused and nothing is confirmed.</summary>
+    /// <summary>
+    /// AC2, rule 7: when somebody else changed the lines while the page was open, OK without an edit is refused and nothing is
+    /// confirmed. With an edit the page opens again (#644), and the run is confirmed with both changes.
+    /// </summary>
     [Test]
     [HandlerFunctions('PreparedLinesDialog')]
     procedure L560_AC2_StalePageIsRefused()
     var
+        Log: Record "Playbook Step Log ori";
         Confirmation: Codeunit "Playbook Confirmation ori";
+        Line: JsonToken;
         Id: Guid;
     begin
         BuildLines(ThreeLinesTok, Id);
@@ -5605,10 +5611,265 @@ codeunit 96407 "Playbook Language Tests ori"
         AssertStillWaiting(Id);
         Assert.AreEqual(2, GetRun(Id).GetObject('editable').GetInteger('version'), 'Only the other update was saved.');
         LinesMode := 'staleedit';
-        asserterror Confirmation.AnswerFromPage(Id, 'confirm', 0DT);
-        AssertHasText(GetLastErrorText(), 'not version 2', 'ekki útgáfu 2');
+        LinesOpened := 0;
+        Confirmation.AnswerFromPage(Id, 'confirm', 0DT);
+        Assert.AreEqual(2, LinesOpened, 'The page opened again once.');
+        RunWaitJob(Id);
+        AssertLinesReachSteps(Id, '9001', '8120');
+        Log.Get(Id, 20, 0);
+        ReadArray(Log.GetRequestSent(), 'lines').Get(2, Line);
+        Assert.AreEqual('7778', Line.AsObject().GetText('accountNo'), 'The change of the other user is kept.');
+        CleanLines();
+    end;
+
+    /// <summary>#644 AC5: a playbook that changed while the run waits gives the reason instead of an action that does nothing.</summary>
+    [Test]
+    [HandlerFunctions('PreparedLinesDialog')]
+    procedure L644_AC5_ChangedPlaybookSaysWhy()
+    var
+        Step: Record "Playbook Step ori";
+        Card: TestPage "Playbook Instance Card ori";
+        Runs: TestPage "Playbook Instances ori";
+        Expected: Text;
+        Before: Text;
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+        Id: Guid;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in GetLanguages() do begin
+            GlobalLanguage(LanguageId);
+            BuildLines(ThreeLinesTok, Id);
+            LinesMode := 'untouched';
+            Confirmation644.OpenLines(Id, 0DT);
+            Assert.AreEqual(1, LinesOpened, 'The page opens before the playbook changes.');
+            Before := Snapshot(Id);
+            Step.Get(LCodeTok, 20);
+            Step.Description := 'Changed';
+            Step.Modify();
+            Commit();
+            Expected := Pick(LanguageId,
+                'The playbook changed while waiting, so the run cannot be confirmed and its lines cannot be changed. Reject the run or let it expire.',
+                'Keðjan breyttist meðan beðið var. Því er hvorki hægt að staðfesta keyrsluna né breyta línum hennar. Hafnaðu keyrslunni eða láttu hana renna út.');
+
+            Card.OpenView();
+            Card.GoToKey(Id);
+            asserterror Card.PreparedLines.Invoke();
+            Assert.AreEqual(Expected, GetLastErrorText(), 'The run card says why.');
+            Card.Close();
+            Runs.OpenView();
+            Runs.GoToKey(Id);
+            asserterror Runs.PreparedLines.Invoke();
+            Assert.AreEqual(Expected, GetLastErrorText(), 'The list says why.');
+            Runs.Close();
+            Assert.AreEqual(1, LinesOpened, 'The page did not open again.');
+            AssertStillWaiting(Id);
+            Assert.AreEqual(Before, Snapshot(Id), 'Nothing changed.');
+        end;
+        GlobalLanguage(PreviousLanguage);
+        CleanLines();
+    end;
+
+    /// <summary>#644 AC6: the page opens again with the newest lines and the edits on top, in both languages and as often as needed.</summary>
+    [Test]
+    [HandlerFunctions('PreparedLinesDialog')]
+    procedure L644_AC6_EditsAreKeptAfterAConflict()
+    var
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+        Id: Guid;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in GetLanguages() do begin
+            GlobalLanguage(LanguageId);
+            BuildLines(ThreeLinesTok, Id);
+            StaleRunId := Id;
+            LinesMode := 'conflict1';
+            Confirmation644.OpenLines(Id, 0DT);
+            Assert.AreEqual(3, LinesOpened, 'The page opened again after each conflict.');
+            AssertStillWaiting(Id);
+            Assert.AreEqual(4, VersionOf(Id), 'Two updates of the other user and one from the page.');
+            AssertLine(Id, 0, 'accountNo', '9001');
+            AssertLine(Id, 0, 'description', 'Mine');
+            AssertLine(Id, 0, 'dimensionCode', 'THEIRS');
+            AssertLine(Id, 0, 'extra', '6110');
+            AssertLine(Id, 1, 'accountNo', '7002');
+            AssertLine(Id, 2, 'accountNo', '7003');
+        end;
+        GlobalLanguage(PreviousLanguage);
+        CleanLines();
+    end;
+
+    /// <summary>#644 AC6: Cancel after a conflict saves nothing, and another refusal still closes the page with its reason.</summary>
+    [Test]
+    [HandlerFunctions('PreparedLinesDialog')]
+    procedure L644_AC6_CancelAndOtherRefusals()
+    var
+        Step: Record "Playbook Step ori";
+        Id: Guid;
+    begin
+        BuildLines(ThreeLinesTok, Id);
+        StaleRunId := Id;
+        LinesMode := 'conflictcancel';
+        Confirmation644.AnswerFromPage(Id, 'confirm', 0DT);
+        Assert.AreEqual(2, LinesOpened, 'The page opened again.');
+        AssertStillWaiting(Id);
+        Assert.AreEqual(2, VersionOf(Id), 'Only the other update was saved.');
+        AssertLine(Id, 0, 'accountNo', '7001');
+
+        // The same value from both leaves nothing to save.
+        LinesMode := 'conflictsame';
+        LinesOpened := 0;
+        Confirmation644.OpenLines(Id, 0DT);
+        Assert.AreEqual(2, LinesOpened, 'The page opened again.');
+        Assert.AreEqual(3, VersionOf(Id), 'No update without a difference.');
+
+        LinesMode := 'conflictchanged';
+        LinesOpened := 0;
+        asserterror Confirmation644.OpenLines(Id, 0DT);
+        AssertHasText(GetLastErrorText(), 'The playbook changed while waiting', 'Keðjan breyttist meðan beðið var');
+        Assert.AreEqual(1, LinesOpened, 'The page did not open again.');
+        Assert.AreEqual(4, VersionOf(Id), 'The edit was not saved.');
+        Step.Get(LCodeTok, 20);
+        Assert.AreEqual('Changed', Step.Description, 'The playbook changed while the page was open.');
         AssertStillWaiting(Id);
         CleanLines();
+    end;
+
+    /// <summary>#644 AC6: the confirm right alone is enough for the page to open again and save.</summary>
+    [Test]
+    [HandlerFunctions('PreparedLinesDialog')]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure L644_AC6_ConfirmRightIsEnough()
+    var
+        Lower: Codeunit "Library - Lower Permissions";
+        Id: Guid;
+    begin
+        Lower.SetOutsideO365Scope();
+        BuildLines(ThreeLinesTok, Id);
+        MakeForeign(Id);
+        StaleRunId := Id;
+        SetRunRole(Lower, 'BIFROST PlaybCnf ori');
+        LinesMode := 'conflictrights';
+        Confirmation644.OpenLines(Id, 0DT);
+        Lower.SetOutsideO365Scope();
+        Assert.AreEqual(2, LinesOpened, 'The page opened again.');
+        Assert.AreEqual(3, VersionOf(Id), 'Both updates were saved.');
+        AssertLine(Id, 0, 'accountNo', '9001');
+        AssertLine(Id, 2, 'accountNo', '7003');
+        CleanLines();
+    end;
+
+    local procedure AssertLine(Id: Guid; Index: Integer; Name: Text; Expected: Text)
+    var
+        Wait: Record "Playbook Wait ori";
+        Line: JsonToken;
+    begin
+        Wait.Get(Id);
+        Wait.GetState().GetObject('editable').GetArray('lines').Get(Index, Line);
+        Assert.AreEqual(Expected, Line.AsObject().GetText(Name), Name + ' of line ' + Format(Index + 1));
+    end;
+
+    /// <summary>Another session saves a change while the page is open.</summary>
+    local procedure OtherUpdate(Version: Integer; LinesJson: Text)
+    var
+        OtherConfirmation: Codeunit "Playbook Confirmation ori";
+        VersionToken: JsonToken;
+        Changes: JsonToken;
+        Refusal: Text;
+        NewVersion: Integer;
+        ChangedLines: Integer;
+    begin
+        VersionToken.ReadFrom(Format(Version, 0, 9));
+        Changes.ReadFrom(LinesJson);
+        OtherConfirmation.SetVersion(VersionToken);
+        Assert.IsTrue(OtherConfirmation.UpdateLines(StaleRunId, Changes, true, NewVersion, ChangedLines, Refusal), Refusal);
+    end;
+
+    local procedure AssertNotice(var LinesPage: TestPage "Playbook Prepared Lines ori"; SharedChanges: Text)
+    var
+        English: Text;
+        Icelandic: Text;
+    begin
+        English := 'Someone else changed the lines while the page was open, so nothing was saved. The page now shows the newest saved lines with your changes on top. Check the lines and choose OK again.';
+        Icelandic := 'Annar notandi breytti línunum meðan síðan var opin og því var ekkert vistað. Síðan sýnir nú nýjustu vistuðu línurnar með þínum breytingum ofan á. Yfirfarðu línurnar og veldu aftur Í lagi.';
+        if SharedChanges <> '' then begin
+            English += ' You both changed these values: ' + SharedChanges + '. Your values are shown and replace the other ones when you choose OK.';
+            Icelandic += ' Þið breyttuð bæði þessum gildum: ' + SharedChanges + '. Þín gildi sjást og koma í stað hinna þegar þú velur Í lagi.';
+        end;
+        Assert.IsTrue(LinesPage.Notice.Visible(), 'The notice is shown.');
+        Assert.AreEqual(Pick(GlobalLanguage(), English, Icelandic), LinesPage.Notice.Value(), 'The notice.');
+    end;
+
+    local procedure ConflictStep(var LinesPage: TestPage "Playbook Prepared Lines ori")
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        LinesPage.First();
+        case LinesMode of
+            'untouched':
+                Assert.IsFalse(LinesPage.Notice.Visible(), 'No notice the first time.');
+            'conflict1':
+                begin
+                    Assert.IsFalse(LinesPage.Notice.Visible(), 'No notice the first time.');
+                    LinesPage.Column1.SetValue('9001');
+                    LinesPage.Column3.SetValue('Mine');
+                    OtherUpdate(1, '[{"lineNo":10000,"accountNo":"7001","dimensionCode":"THEIRS"},{"lineNo":20000,"accountNo":"7002"}]');
+                    LinesMode := 'conflict2';
+                end;
+            'conflict2':
+                begin
+                    // The property only one of them changed is not named.
+                    AssertNotice(LinesPage, 'lineNo 10000 (accountNo)');
+                    Assert.AreEqual('9001', LinesPage.Column1.Value(), 'The edit is on top.');
+                    Assert.AreEqual('THEIRS', LinesPage.Column2.Value(), 'The newest value of the other user.');
+                    Assert.AreEqual('Mine', LinesPage.Column3.Value(), 'The second edit is on top.');
+                    LinesPage.Column6.SetValue('6110');
+                    LinesPage.Next();
+                    Assert.AreEqual('7002', LinesPage.Column1.Value(), 'The newest value of another line.');
+                    OtherUpdate(2, '[{"lineNo":"X3","accountNo":"7003"}]');
+                    LinesMode := 'conflict3';
+                end;
+            'conflict3':
+                begin
+                    AssertNotice(LinesPage, '');
+                    Assert.AreEqual('9001', LinesPage.Column1.Value(), 'The edit is still on top.');
+                    Assert.AreEqual('6110', LinesPage.Column6.Value(), 'The edit from the second time is on top.');
+                end;
+            'conflictcancel':
+                begin
+                    LinesPage.Column1.SetValue('9001');
+                    OtherUpdate(1, '[{"lineNo":10000,"accountNo":"7001"}]');
+                    LinesMode := 'cancelagain';
+                end;
+            'cancelagain':
+                AssertNotice(LinesPage, 'lineNo 10000 (accountNo)');
+            'conflictsame':
+                begin
+                    LinesPage.Column1.SetValue('7009');
+                    OtherUpdate(2, '[{"lineNo":10000,"accountNo":"7009"}]');
+                    LinesMode := 'sameagain';
+                end;
+            'sameagain':
+                AssertNotice(LinesPage, 'lineNo 10000 (accountNo)');
+            'conflictchanged':
+                begin
+                    LinesPage.Column1.SetValue('9001');
+                    OtherUpdate(3, '[{"lineNo":10000,"accountNo":"7001"}]');
+                    Step.Get(LCodeTok, 20);
+                    Step.Description := 'Changed';
+                    Step.Modify();
+                    Commit();
+                end;
+            'conflictrights':
+                begin
+                    LinesPage.Column1.SetValue('9001');
+                    OtherUpdate(1, '[{"lineNo":"X3","accountNo":"7003"}]');
+                    LinesMode := 'rightsagain';
+                end;
+            'rightsagain':
+                AssertNotice(LinesPage, '');
+        end;
     end;
 
     /// <summary>Ruling 1: fourteen properties. Next Columns shows the rest, and edits in hidden columns are kept.</summary>
@@ -6236,8 +6497,11 @@ codeunit 96407 "Playbook Language Tests ori"
 
     [ModalPageHandler]
     procedure PreparedLinesDialog(var LinesPage: TestPage "Playbook Prepared Lines ori")
+    var
+        CancelPage: Boolean;
     begin
         LinesOpened += 1;
+        CancelPage := LinesMode in ['cancel', 'cancelagain'];
         case LinesMode of
             '628hidden', '628shown':
                 InspectC628Columns(LinesPage);
@@ -6256,11 +6520,16 @@ codeunit 96407 "Playbook Language Tests ori"
                     AssertUpdated(Update(StaleRunId, 2, '[{"lineNo":"X3","accountNo":"7778"}]'), 3, 1);
                     LinesPage.First();
                     LinesPage.Column1.SetValue('9001');
+                    LinesMode := 'reopened';
                 end;
+            'reopened':
+                AssertNotice(LinesPage, '');
             'many':
                 EditManyColumns(LinesPage);
+            else
+                ConflictStep(LinesPage);
         end;
-        if LinesMode = 'cancel' then
+        if CancelPage then
             LinesPage.Cancel().Invoke()
         else
             LinesPage.OK().Invoke();

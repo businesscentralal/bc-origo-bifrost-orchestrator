@@ -20,8 +20,10 @@ Tests: 96400-96499 (moved 2026-09-05 from the originally proposed 96300-96399: t
   96300-96399 on bc28-is/bc28-w1. Legacy Orchestrator test range was 93000-93099.)
 
 ### Object IDs in use / free
+- #623: test permission set 96435 `Orch T AppSet ori` grants only direct NAV App Setting read for the restricted Telegram setup-refusal caller. Tests extend 96422 and 96452.
 - #600: page 10035111 `Playbook Confirm Details ori`. Tests `AC600_*` extend 96407 (no free test codeunit ID).
 - #529: no product objects; test permission sets 96410-96422 and 96424-96427, tests `M19_*` in the existing codeunits, shared caller in 96457.
+- #624: no new object IDs; internal event `OnBeforeSendRequest` on `Telegram Send ori` (10035586). Tests `T624_*` extend 96403 (now a manual subscriber with `TestHttpRequestPolicy = BlockOutboundRequests`).
 - #560: codeunits 10035131 `Playbook Edit Lines ori`, 10035132 `Playbook Edit Verify ori` and 10035133 `Playbook UpdateRun Msg ori`, page 10035108 `Playbook Prepared Lines ori`, message type value 10035133, fields 181–183 on `Playbook Step ori`, field 114 on `Playbook Instance ori` (10035128 and 10035129 are used by PR #593). Tests `L560_*` extend 96407.
 - #401: no product objects; test table 96407 `Card Charge Fixture ori`, enumextension 96449 `Card Charge Test Types ori`, message type values 96492-96496. Tests `AC401_*` in 96444 (no free test codeunit ID).
 - #573: pages 10035487 `Playbook Event Guide ori` and 10035488 `Playbook Event Choices ori`, codeunit 10035125 `Playbook Event Guide ori`; test permission sets 96432 `Orch T SendPrf ori` and 96433 `Orch T Assert ori`. Tests `Guide573_*` in 96414 (no free test codeunit ID).
@@ -29,6 +31,7 @@ Tests: 96400-96499 (moved 2026-09-05 from the originally proposed 96300-96399: t
 - #512: no product objects; test permission set 96409 `Guard Caller ori`, tests `AC512_*` in 96428.
 - #559: codeunits 10035126 `Playbook Question ori` and 10035127 `Playbook Question Verify ori`, pages 10035106 `Playbook Answer ori` and 10035109 `Playbook Answer Choices ori`, fields 174–180 on `Playbook Step ori`, field 36 on `JQ Parameter ori` (10035125 is used by PR #585). Tests `Q559_*` extend 96407.
 - #536: permission set 10035109 `BIFROST EmailSnd ori`; test permission set 96431 `Orch Mock Email ori`. Tests extend 96436 and 96452.
+- #612: test permission set 96434 `Orch T Lock612 ori`; no product object IDs. Tests `Lock612_*` in 96455; `Ok Sample` (96410) holds the locks (action `TARGET`).
 - #498: no new object IDs; `Copy Issue Code ori` value 28 `RecordLocked`. Tests `AC498_*` in 96408; the second session that holds the locks is `Ok Sample` (96410) with a `LOCK498|` parameter (no free test codeunit ID).
 - #533: table 10035108 `Playbook Log Read Right ori`, permission set 10035108 `BIFROST PlaybLog ori`, codeunit 10035124 `Playbook Log Access ori` (10035107 table and permission set are used by PR #539). Tests extend 96495; test permission set 96430 `Orch T Execute ori`.
 - #469: tables 10035105/10035106, page 10035105, permission sets 10035105/10035106, codeunits 10035116–10035122 and enumextension 10035106. Confirmation scenarios extend 96407 (`Confirm469_*`); its former free listing below was stale (already allocated by #426).

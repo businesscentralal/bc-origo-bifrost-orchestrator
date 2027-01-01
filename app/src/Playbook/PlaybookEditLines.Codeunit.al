@@ -27,6 +27,7 @@ codeunit 10035131 "Playbook Edit Lines ori"
         LineTok: Label 'line', Locked = true;
         PropertyTok: Label 'property', Locked = true;
         CellTok: Label '%1/%2', Locked = true, Comment = '%1 = position of the line, %2 = property name.';
+        SharedChangeTok: Label '%1 %2 (%3)', Locked = true, Comment = '%1 = line key property, %2 = its value, %3 = property names.';
         PathInvalidErr: Label 'Editable List of step %1 is %2. Use one workspace path that starts with @, for example @50.result.', Comment = '%1 = step number, %2 = path, is-IS=Breytanlegur listi í skrefi %1 er %2. Notaðu eina vinnusvæðisslóð sem byrjar á @, til dæmis @50.result.';
         KeyInvalidErr: Label 'Line Key of step %1 is "%2". Use the name of one property of a line, without dots.', Comment = '%1 = step number, %2 = property name, is-IS=Lykill línu í skrefi %1 er „%2“. Notaðu heiti einnar eigindar línu, án punkta.';
         PropertiesEmptyErr: Label 'Editable Properties of step %1 is empty or has an empty name. Write the names of the properties that may change, separated by commas.', Comment = '%1 = step number, is-IS=Breytanlegar eigindir í skrefi %1 eru auðar eða með autt heiti. Skrifaðu heiti þeirra eiginda sem má breyta, aðskilin með kommum.';
@@ -804,6 +805,57 @@ codeunit 10035131 "Playbook Edit Lines ori"
     internal procedure ClearRefusal()
     begin
         ListRefused := false;
+    end;
+
+    /// <summary>True when the last check refused because the lines have another version than the one that was sent.</summary>
+    internal procedure IsVersionRefusal(): Boolean
+    begin
+        exit(ListRefused and (RefusedParameter = VersionTok));
+    end;
+
+    /// <summary>
+    /// The lines and properties in Changes that also have another value in the newer state than in the older one, for example
+    /// "lineNo 10000 (accountNo, description); lineNo 20000 (accountNo)". Empty when nobody else changed them.
+    /// </summary>
+    /// <param name="OlderState">The saved state the changes were made in.</param>
+    /// <param name="NewerState">The saved state now.</param>
+    /// <param name="Changes">The changed lines, each with the line key and the changed properties.</param>
+    internal procedure GetSharedChanges(OlderState: JsonObject; NewerState: JsonObject; Changes: JsonArray) Result: Text
+    var
+        Older: JsonObject;
+        Newer: JsonObject;
+        Change: JsonToken;
+        OlderLine: JsonToken;
+        NewerLine: JsonToken;
+        Positions: Dictionary of [Text, Integer];
+        KeyName: Text;
+        KeyText: Text;
+        Name: Text;
+        Names: Text;
+    begin
+        Older := OlderState.GetObject(EditableTok);
+        Newer := NewerState.GetObject(EditableTok);
+        KeyName := Newer.GetText(LineKeyTok);
+        // Lines are never added, removed or moved, so a position is the same in both states.
+        GetPositions(Newer, Positions);
+        foreach Change in Changes do
+            if ReadKey(Change.AsObject(), KeyName, KeyText) then
+                if Positions.ContainsKey(KeyText) then begin
+                    Older.GetArray(LinesTok).Get(Positions.Get(KeyText), OlderLine);
+                    Newer.GetArray(LinesTok).Get(Positions.Get(KeyText), NewerLine);
+                    Names := '';
+                    foreach Name in Change.AsObject().Keys() do
+                        if (Name <> KeyName) and not IsSameInBoth(OlderLine.AsObject(), NewerLine.AsObject(), Name) then begin
+                            if Names <> '' then
+                                Names += ', ';
+                            Names += Name;
+                        end;
+                    if Names <> '' then begin
+                        if Result <> '' then
+                            Result += '; ';
+                        Result += StrSubstNo(SharedChangeTok, KeyName, KeyText, Names);
+                    end;
+                end;
     end;
 
     /// <summary>True when the last check refused the version or the lines; then the parameter, what was expected and what to do next.</summary>
