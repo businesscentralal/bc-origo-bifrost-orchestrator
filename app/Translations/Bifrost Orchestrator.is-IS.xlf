@@ -14523,6 +14523,48 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Gildið sem borið er saman við.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cond. Subpage ori - Control Value - Property ToolTip</note>
         </trans-unit>
+        <trans-unit id="Page 986854507 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Confirmation</source>
+          <target>Staðfesting</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staðfesting</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Confirm Details ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 986854507 - Control 2887878908 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Shows when the answer expires.</source>
+          <target>Sýnir hvenær svarfrestur rennur út.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir hvenær svarfrestur rennur út.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Confirm Details ori - Control ConfirmationExpiry - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 986854507 - Control 2887878908 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Expires At</source>
+          <target>Rennur út</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Rennur út</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Confirm Details ori - Control ConfirmationExpiry - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 986854507 - Control 2036358118 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Shows the explanation prepared by the playbook.</source>
+          <target>Sýnir skýringu sem keðjan undirbjó.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir skýringu sem keðjan undirbjó.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Confirm Details ori - Control ConfirmationText - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 986854507 - Control 2036358118 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Text</source>
+          <target>Texti</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Texti</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Confirm Details ori - Control ConfirmationText - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 986854507 - Control 169805097 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Shows the prepared confirmation title.</source>
+          <target>Sýnir titil staðfestingar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir titil staðfestingar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Confirm Details ori - Control ConfirmationTitle - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 986854507 - Control 169805097 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Title</source>
+          <target>Titill</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Titill</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Confirm Details ori - Control ConfirmationTitle - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Page 3382709410 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Prepared Files</source>
           <target>Tilbúnar skrár</target>
@@ -15812,72 +15854,6 @@
           <target>Tilgreinir heildartíma keyrslu.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir heildartíma keyrslu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Control Total Duration - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 726155029 - Control 70330504 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Confirmation</source>
-          <target>Staðfesting</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Staðfesting</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Control PreparedRun - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 726155029 - Control 2887878908 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Shows when the answer expires.</source>
-          <target>Sýnir hvenær svarfrestur rennur út.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir hvenær svarfrestur rennur út.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Control ConfirmationExpiry - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 726155029 - Control 2887878908 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Expires At</source>
-          <target>Rennur út</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Rennur út</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Control ConfirmationExpiry - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 726155029 - Control 2036358118 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Shows the explanation prepared by the playbook.</source>
-          <target>Sýnir skýringu sem keðjan undirbjó.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir skýringu sem keðjan undirbjó.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Control ConfirmationText - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 726155029 - Control 2036358118 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Text</source>
-          <target>Texti</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Texti</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Control ConfirmationText - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 726155029 - Control 169805097 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Shows the prepared confirmation title.</source>
-          <target>Sýnir titil staðfestingar.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir titil staðfestingar.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Control ConfirmationTitle - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 726155029 - Control 169805097 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Title</source>
-          <target>Titill</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Titill</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Control ConfirmationTitle - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 726155029 - Control 1889895462 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Shows the masked workspace to the user who started the run and to users who may confirm it.</source>
-          <target>Sýnir hulið vinnusvæði þeim sem ræsti keyrsluna og notendum sem mega staðfesta hana.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir hulið vinnusvæði þeim sem ræsti keyrsluna og notendum sem mega staðfesta hana.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Control ConfirmationWorkspace - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 726155029 - Control 1889895462 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Workspace</source>
-          <target>Vinnusvæði</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Vinnusvæði</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Control ConfirmationWorkspace - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 726155029 - Control 3195849300 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Shows the number of runs waiting for confirmation in this playbook view.</source>
-          <target>Sýnir fjölda keyrslna sem bíða staðfestingar í þessari keðjusýn.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir fjölda keyrslna sem bíða staðfestingar í þessari keðjusýn.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Control WaitingCount - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 726155029 - Control 3195849300 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Waiting Runs</source>
-          <target>Keyrslur sem bíða</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Keyrslur sem bíða</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Control WaitingCount - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 726155029 - Action 2783573250 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Marks the runs in this list that have been Running for more than 24 hours as Failed, with an error text and a completion time. Nothing is deleted and the step log stays.</source>
