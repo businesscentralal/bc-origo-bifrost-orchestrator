@@ -15,11 +15,13 @@ codeunit 96488 "Preview Count Fixture Msg ori" implements "Msg Interface ori"
     var
         PreviewText: Text;
         AnswersWithoutConfirmation: Boolean;
+        AnswersLocked: Boolean;
         ExecutedCalls: Integer;
         PreviewCalls: Integer;
         LastConfirmedCount: Integer;
         ConfirmationFormatTok: Label '{"status":"Error","code":"ConfirmationRequired","error":"This call cannot be undone and was not run. Nothing was changed.","parameter":"expectedCount","expected":%1,"nextStep":"Send the same request again with expectedCount."}', Locked = true;
         ConfirmationNoCountTok: Label '{"status":"Error","code":"ConfirmationRequired","error":"This call cannot be undone and was not run. Nothing was changed.","parameter":"expectedCount","nextStep":"Send the same request again with expectedCount."}', Locked = true;
+        LockedTok: Label '{"status":"Error","code":"Retryable","error":"Another session holds a lock on the same records.","received":"RecordLocked"}', Locked = true;
         MismatchTok: Label '{"status":"Error","code":"ConfirmationMismatch","error":"expectedCount does not match the count of this call. Nothing was changed.","parameter":"expectedCount"}', Locked = true;
 
     /// <summary>Sets the answer for the next calls and clears the counters.</summary>
@@ -29,9 +31,16 @@ codeunit 96488 "Preview Count Fixture Msg ori" implements "Msg Interface ori"
     begin
         PreviewText := NewPreview;
         AnswersWithoutConfirmation := NewAnswersWithoutConfirmation;
+        AnswersLocked := false;
         ExecutedCalls := 0;
         PreviewCalls := 0;
         LastConfirmedCount := -1;
+    end;
+
+    /// <summary>#612: the confirmed call answers that a lock stopped it, until the next Configure.</summary>
+    procedure AnswerLocked()
+    begin
+        AnswersLocked := true;
     end;
 
     /// <summary>The number of times the irreversible part ran.</summary>
@@ -90,6 +99,10 @@ codeunit 96488 "Preview Count Fixture Msg ori" implements "Msg Interface ori"
                     exit;
                 end;
                 LastConfirmedCount := Sent;
+            end;
+            if AnswersLocked then begin
+                Argument.SetResponseText(LockedTok);
+                exit;
             end;
             ExecutedCalls += 1;
             Argument.SetResponseText('{"status":"Success","executed":true}');

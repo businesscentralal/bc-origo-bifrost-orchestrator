@@ -39,6 +39,8 @@ codeunit 10035552 "Playbook Msg Handler ori"
         FailedStepNo: Integer;
         RefusalText: Text;
         NextStepText: Text;
+        LockNextStepText: Text;
+        RecordLockedTok: Label 'RecordLocked', Locked = true;
     begin
         RequestJson := Argument.GetRequestJson();
         GetPlaybook(Argument, RequestJson, Playbook);
@@ -67,6 +69,7 @@ codeunit 10035552 "Playbook Msg Handler ori"
         if Database.IsInWriteTransaction() then begin
             Runner.Run(Playbook.Code, InitialRequest, FinalResponse, InstanceId);
             FailedStepNo := Runner.GetRunFailedStepNo();
+            LockNextStepText := Runner.GetLockNextStep();
         end else begin
             RunScope.SetRun(Playbook.Code, InitialRequest);
             if not RunScope.Run() then begin
@@ -75,6 +78,7 @@ codeunit 10035552 "Playbook Msg Handler ori"
             end;
             InstanceId := RunScope.GetInstanceId();
             FailedStepNo := RunScope.GetFailedStepNo();
+            LockNextStepText := RunScope.GetLockNextStep();
         end;
 
         Instance.SetLoadFields(Status, "Steps Executed", "Steps Failed", "Items Processed", "Attempt No.", "Next Attempt At", "Authored Stop", "Error Text");
@@ -100,6 +104,10 @@ codeunit 10035552 "Playbook Msg Handler ori"
             if (Instance.Status = Instance.Status::Failed) and (FailedStepNo <> 0) then begin
                 ResponseJson.Add('failedStepNo', FailedStepNo);
                 ResponseJson.Add('error', Instance."Error Text");
+                if LockNextStepText <> '' then begin
+                    ResponseJson.Add('errorCode', RecordLockedTok);
+                    ResponseJson.Add('nextStep', LockNextStepText);
+                end;
             end;
         Argument.SetResponseJson(ResponseJson);
     end;

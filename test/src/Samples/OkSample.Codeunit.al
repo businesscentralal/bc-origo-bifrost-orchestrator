@@ -50,6 +50,7 @@ codeunit 96410 "Ok Sample"
         DeleteTok: Label 'DELETE616|', Locked = true;
         RolledBackErr: Label 'X616 rolled back', Locked = true;
         HeldTok: Label 'X498-HELD', Locked = true;
+        Playbook612Tok: Label 'BIFT-612', Locked = true;
 
     local procedure HoldLock(Job: Record "Job Queue Entry")
     var
@@ -111,6 +112,12 @@ codeunit 96410 "Ok Sample"
             'TARGET':
                 begin
                     HoldTarget(Target);
+                    Sleep(Seconds * 1000);
+                    Error('');
+                end;
+            'TRANSFORM612':
+                begin
+                    HoldTransform612();
                     Sleep(Seconds * 1000);
                     Error('');
                 end;
@@ -248,7 +255,44 @@ codeunit 96410 "Ok Sample"
         Target.ModifyAll(Value, HeldTok, false);
     end;
 
-    /// <summary>Starts the holder session and returns when it has the lock. Actions: MAPPING, BADVIEW, VERSION, TARGET, DEADLOCK.</summary>
+    local procedure HoldTransform612()
+    var
+        Transform: Record "Playbook Transform ori";
+    begin
+        Transform.LockTable();
+        Transform.SetRange("Playbook Code", Playbook612Tok);
+        Transform.ModifyAll("Argument 2", HeldTok, false);
+    end;
+
+    local procedure IsTransformHeld612(): Boolean
+    var
+        Transform: Record "Playbook Transform ori";
+    begin
+        Transform.ReadIsolation := IsolationLevel::ReadUncommitted;
+        Transform.SetRange("Playbook Code", Playbook612Tok);
+        Transform.SetRange("Argument 2", HeldTok);
+        exit(not Transform.IsEmpty());
+    end;
+
+    /// <summary>#612: the next playbook run meets a lock on its Transform rows. The lock starts with the run, after the playbook was verified.</summary>
+    internal procedure HookTransform612()
+    begin
+        HookAction := 'TRANSFORM612';
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Playbook Instance ori", 'OnAfterInsertEvent', '', false, false)]
+    local procedure HoldTransformOfRun612()
+    var
+        NoMapping: Record "Copy Table Mapping ori";
+    begin
+        if HookAction <> 'TRANSFORM612' then
+            exit;
+        HookAction := '';
+        StartHolder(NoMapping, 'TRANSFORM612', 60);
+        Database.LockTimeoutDuration(1);
+    end;
+
+    /// <summary>Starts the holder session and returns when it has the lock. Actions: MAPPING, BADVIEW, VERSION, TARGET, TRANSFORM612, DEADLOCK.</summary>
     internal procedure StartHolder(Mapping: Record "Copy Table Mapping ori"; NewAction: Text; Seconds: Integer)
     var
         TempJob: Record "Job Queue Entry" temporary;
@@ -309,7 +353,7 @@ codeunit 96410 "Ok Sample"
         Mapping.SetRange(Description, HeldTok);
         Target.ReadIsolation := IsolationLevel::ReadUncommitted;
         Target.SetRange(Value, HeldTok);
-        exit(not Mapping.IsEmpty() or not Target.IsEmpty());
+        exit(not Mapping.IsEmpty() or not Target.IsEmpty() or IsTransformHeld612());
     end;
 
     /// <summary>Starts the holder after the first committed batch of the mapping.</summary>
