@@ -10020,6 +10020,40 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     end;
 
     [Test]
+    procedure M19_PlaybookEnqueue_Refused()
+    var
+        Playbook: Record "Playbook ori";
+        Refusal: Codeunit "Orch Dispatch Helper ori";
+    begin
+        // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
+        if not Playbook.Get('ORCH529') then begin
+            Playbook.Init();
+            Playbook.Code := 'ORCH529';
+            Playbook.Description := 'Protected 529';
+            Playbook.Insert(true);
+        end;
+        Refusal.ProtectValue('Protected 529');
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Playbook.Enqueue", '{"playbookCode":"ORCH529"}', Database::"Playbook ori", false, 'Orch T Playbook ori', '{"playbookCode":"ORCH529-NONE"}', 'No playbook has the code ORCH529-NONE');
+        Playbook.Get('ORCH529');
+        Playbook.Delete(true);
+    end;
+
+    [Test]
+    procedure M19_EventPreview_Refused()
+    var
+        Customer: Record Customer;
+        Refusal: Codeunit "Orch Dispatch Helper ori";
+        LibrarySales529: Codeunit "Library - Sales";
+    begin
+        // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
+        Initialize438();
+        LibrarySales529.CreateCustomer(Customer);
+        Send438("Message Type ori"::"Orchestrator.EventSetup.Set", ShipmentLine438('E529P', Customer."No."));
+        Refusal.ProtectValue(Customer."No.");
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Event.Preview", '{"code":"E529P"}', Database::"Sales Shipment Header", true, 'Orch T Shipment ori', '{"code":"E529P"}');
+    end;
+
+    [Test]
     procedure Guide573_AC1_NewProfileInvoiceAndOrderInTheBackground()
     begin
         // [SCENARIO #573 AC1] From an empty setup the guide makes all that is needed, and sending both documents starts the playbook
