@@ -44,6 +44,8 @@
 - When a step runs another playbook, that playbook fails and the Success condition of the step does not hold, Error Text now shows the condition and then the error of the called playbook. Before, it showed only the condition, so you had to open the other run to find the cause. The same text is shown on the calling run and for each item of a repeating step.
 - A long text is cut at the end of the called error. When the called playbook gives no error text, the step says so. Steps that do not run another playbook, checks that answer no, and playbooks stopped by Stop with error show the same text as before.
 - The tooltips of Error Text and Outcome in the step log say what the fields hold, in English and Icelandic, and so do the help of `Orchestrator.Playbook.GetRun` and the playbook guide. No new objects, fields or parameters. Tests `Called639_*` in 96430.
+## Unreleased — #636 (maintenance: CodeCop and UICop in the build)
+- The build runs CodeCop and UICop for the app and the test app, and their warnings are fixed. Copy Plan Card, Webhook Event Setup, Playbook Event Params and Playbook Event Doc now state explicitly that they are not searchable; they were not found by search before either, and they open from the same pages as before. No new objects, texts or behaviour changes.
 
 ## Unreleased — #628 (what can be reviewed on prepared lines)
 - The help now says that **Prepared Lines** shows the line key and the properties that may be changed. Other values, such as the amount, stay unchanged and can be read in **Workspace** on the run. It advises including a description or explaining the lines in the confirmation text, without making a property editable just to show it.
