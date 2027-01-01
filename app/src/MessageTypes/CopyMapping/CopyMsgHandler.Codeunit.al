@@ -427,7 +427,7 @@ codeunit 10035489 "Copy Msg Handler ori"
         NoResumeId: Guid;
     begin
         if Common.ReadText(RequestJson, 'resume') <> '' then begin
-            Common.RespondCode(Argument, 'Blocked');
+            Common.RespondResumeBlocked(Argument);
             exit;
         end;
         if Confirmed then begin
