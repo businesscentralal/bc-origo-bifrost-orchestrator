@@ -32,6 +32,9 @@
 ## Unreleased — #633 (next steps for refused copy runs)
 - `Orchestrator.CopyMapping.Run` now explains whether to wait for an active run or which batch runs can be resumed, in English and Icelandic. The `PreconditionFailed` code and `Blocked` name stay the same. A blocked mapping keeps its existing next step.
 - Refusal causes survive nested engine calls and are cleared for each operation. No new objects or permission changes. Changes in codeunits 10035488, 10035489 and 10035624; bilingual dispatcher tests in 96424.
+## Unreleased — #624 (tests that send a Telegram message)
+- Tests only, no change for users: `T624_*` in 96403 run `Orchestrator.Telegram.Message` past the setup checks. They answer the request themselves and check the POST, the answer, the error in English and Icelandic, and that the bot token is in no answer or error text.
+- `Telegram Send ori` (10035586) has a new internal event, `OnBeforeSendRequest`, that only the test app can subscribe to. It never carries the bot token or the address. No new objects or labels.
 
 ## Unreleased — #630 (Schedule Now writes to the Activity Log)
 - With **Log Job Queue Activity** on, scheduling an entry by hand (Schedule Now, the API page, `Orchestrator.Entry.Schedule` and `Orchestrator.Entry.Restart` of an entry on hold) now writes **Task Scheduled** to the activity log of the entry. Before, only the management job wrote it. The Emit Telemetry setting is read for these callers too.

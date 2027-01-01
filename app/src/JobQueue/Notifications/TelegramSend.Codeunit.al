@@ -22,6 +22,8 @@ codeunit 10035586 "Telegram Send ori"
         HttpRequestMessage: HttpRequestMessage;
         HttpResponse: HttpResponseMessage;
         HttpHeaders: HttpHeaders;
+        IsHandled: Boolean;
+        HttpStatusCode: Integer;
         RequestJson: JsonObject;
         RequestText: Text;
         ResponseText: Text;
@@ -39,6 +41,12 @@ codeunit 10035586 "Telegram Send ori"
         HttpRequestMessage.Method('POST');
         HttpRequestMessage.SetSecretRequestUri(SecretStrSubstNo(ApiUrlTok, BotToken));
         HttpRequestMessage.Content(HttpContent);
+
+        OnBeforeSendRequest(HttpRequestMessage.Method(), RequestText, not BotToken.IsEmpty(), HttpStatusCode, ResponseText, IsHandled);
+        if IsHandled then begin
+            LastResponseText := ResponseText;
+            exit(HttpStatusCode in [200 .. 299]);
+        end;
 
         if not HttpClient.Send(HttpRequestMessage, HttpResponse) then begin
             LastResponseText := GetLastErrorText();
@@ -59,6 +67,21 @@ codeunit 10035586 "Telegram Send ori"
     procedure GetLastResponse(): Text
     begin
         exit(LastResponseText);
+    end;
+
+    /// <summary>
+    /// Raised just before the request is sent, so the test app can answer it instead of Telegram (#624).
+    /// It never carries the bot token or the address, which contains the token.
+    /// </summary>
+    /// <param name="RequestMethod">The HTTP method of the request.</param>
+    /// <param name="RequestBody">The JSON body of the request.</param>
+    /// <param name="HasBotToken">True when the request has a bot token.</param>
+    /// <param name="HttpStatusCode">The HTTP status of the answer, when handled.</param>
+    /// <param name="ResponseBody">The body of the answer, when handled.</param>
+    /// <param name="IsHandled">Set to true to answer the request; nothing is then sent.</param>
+    [InternalEvent(false)]
+    local procedure OnBeforeSendRequest(RequestMethod: Text; RequestBody: Text; HasBotToken: Boolean; var HttpStatusCode: Integer; var ResponseBody: Text; var IsHandled: Boolean)
+    begin
     end;
 
     var

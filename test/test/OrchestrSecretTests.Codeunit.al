@@ -11,11 +11,14 @@ using System.TestLibraries.Utilities;
 /// Covers the move of the Bifrost Orchestrator secrets into the Bifröst Foundation secret store:
 /// the composed secret codes, the registration done by install and upgrade, the set / is-set /
 /// clear round trip of the Telegram bot token, and the Bifröst Setup page extension.
+/// The T624 tests send a Telegram message and answer the request themselves; no request may leave the tenant.
 /// </summary>
 codeunit 96403 "Orchestr Secret Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
+    EventSubscriberInstance = Manual;
+    TestHttpRequestPolicy = BlockOutboundRequests;
 
     var
         Assert: Codeunit Assert;
@@ -33,6 +36,19 @@ codeunit 96403 "Orchestr Secret Tests"
         SecondSecretCodeTok: Label 'CREDENTIAL-BIFT350-B-CLIENT-SECRET', Locked = true;
         FakeValueTok: Label 'bift350-fake-value', Locked = true;
         ConfiguredUserTok: Label 'BIFT350USER', Locked = true;
+        CallerChatTok: Label '6240001', Locked = true;
+        OtherChatTok: Label '6240002', Locked = true;
+        TelegramOkTok: Label '{"ok":true,"result":{"message_id":624}}', Locked = true;
+        TelegramRefusedTok: Label '{"ok":false,"error_code":400,"description":"Bad Request: chat not found"}', Locked = true;
+        SendFailedEnuTok: Label 'Failed to send Telegram message to Chat ID %1. Response: %2', Locked = true, Comment = '%1 = chat id, %2 = API response';
+        SendFailedIslTok: Label 'Ekki tókst að senda Telegram-skilaboð á spjallauðkenni %1. Svar: %2', Locked = true, Comment = '%1 = chat id, %2 = API response';
+        AnsweredTok: Label 'T624-ANSWERED', Locked = true;
+        TelegramStatus: Integer;
+        TelegramAnswer: Text;
+        TelegramRequests: Integer;
+        SentMethod: Text;
+        SentBody: Text;
+        SentWithToken: Boolean;
 
     local procedure Initialize()
     begin
@@ -349,9 +365,244 @@ codeunit 96403 "Orchestr Secret Tests"
         PlaybookInstances.Close();
     end;
 
+    // ---------- Telegram send (#624) ----------
+
+    /// <summary>AC1, AC2, AC4: a sent message is one POST with the caller's chat, and the answer has two fields.</summary>
+    [Test]
+    procedure T624_SuccessSendsOnePostToTheCallersChat()
+    begin
+        // [SCENARIO] The caller sends a message with HTML, quotes and Icelandic letters, and Telegram accepts it
+        AssertSuccessfulSend('Næturkeyrslu <b>lokið</b>: 12 línur & "engin villa" \ 100%1', false);
+    end;
+
+    /// <summary>AC2: a user with only the Orchestrator and API permission sets can send.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure T624_SuccessWithRestrictedPermissions()
+    begin
+        // [SCENARIO] The same send under lowered permissions
+        AssertSuccessfulSend('Job completed.', true);
+    end;
+
+    /// <summary>AC1, AC3, AC4: a refusal from Telegram gives the documented error in English.</summary>
+    [Test]
+    procedure T624_RefusalGivesTheErrorInEnglish()
+    begin
+        // [SCENARIO] Telegram answers HTTP 400 and the message runs in English
+        AssertRefusedSend(1033, 400, StrSubstNo(SendFailedEnuTok, CallerChatTok, TelegramRefusedTok));
+    end;
+
+    /// <summary>AC1, AC3, AC4: a refusal from Telegram gives the documented error in Icelandic.</summary>
+    [Test]
+    procedure T624_RefusalGivesTheErrorInIcelandic()
+    begin
+        // [SCENARIO] Telegram answers HTTP 400 and the message runs in Icelandic
+        AssertRefusedSend(1039, 400, StrSubstNo(SendFailedIslTok, CallerChatTok, TelegramRefusedTok));
+    end;
+
+    /// <summary>AC3: only a status from 200 to 299 is a success.</summary>
+    [Test]
+    procedure T624_StatusOutside2xxIsAFailure()
+    begin
+        // [SCENARIO] The statuses next to the success range are failures
+        AssertRefusedSend(1033, 199, StrSubstNo(SendFailedEnuTok, CallerChatTok, TelegramRefusedTok));
+        AssertRefusedSend(1033, 300, StrSubstNo(SendFailedEnuTok, CallerChatTok, TelegramRefusedTok));
+    end;
+
+    /// <summary>AC1: a message that is refused before the send raises no request.</summary>
+    [Test]
+    procedure T624_EmptyMessageSendsNoRequest()
+    var
+        ErrorText: Text;
+        Response: JsonObject;
+    begin
+        // [SCENARIO] An empty message is refused and nothing is sent
+        ErrorText := SendTelegram('', 1033, 200, TelegramOkTok, false, Response);
+
+        Assert.AreEqual(0, TelegramRequests, 'An empty message must not be sent');
+        Assert.IsTrue(ErrorText.StartsWith('"message" is required in the request data.'), ErrorText);
+    end;
+
+    local procedure AssertSuccessfulSend(MessageText: Text; Restricted: Boolean)
+    var
+        ErrorText: Text;
+        Body: JsonObject;
+        Response: JsonObject;
+    begin
+        // [GIVEN] the caller and another user with a chat ID each, and a fake bot token
+        // [WHEN] the caller sends the message and Telegram answers HTTP 200
+        ErrorText := SendTelegram(MessageText, 1033, 200, TelegramOkTok, Restricted, Response);
+
+        Assert.AreEqual(AnsweredTok, ErrorText, 'The send must be answered without an error');
+        // [THEN] one POST with the three documented fields was made
+        AssertOneRequest();
+        Body.ReadFrom(SentBody);
+        Assert.AreEqual(3, Body.Keys().Count(), 'The request must have three fields');
+        Assert.AreEqual(CallerChatTok, Body.GetText('chat_id'), 'The message must go to the chat of the calling user');
+        Assert.AreEqual(MessageText, Body.GetText('text'), 'The text must be the message, unchanged');
+        Assert.AreEqual('HTML', Body.GetText('parse_mode'), 'The parse mode must be HTML');
+
+        // [THEN] the answer is exactly status and chatId
+        Assert.AreEqual(2, Response.Keys().Count(), 'The answer must have two fields');
+        Assert.AreEqual('Success', Response.GetText('status'), 'The send must succeed');
+        Assert.AreEqual(CallerChatTok, Response.GetText('chatId'), 'The answer must name the chat of the calling user');
+    end;
+
+    local procedure AssertRefusedSend(LanguageId: Integer; HttpStatus: Integer; ExpectedError: Text)
+    var
+        Response: JsonObject;
+        ErrorText: Text;
+    begin
+        // [GIVEN] the caller with a chat ID and a fake bot token
+        // [WHEN] the caller sends a message and Telegram refuses it
+        ErrorText := SendTelegram('Job completed.', LanguageId, HttpStatus, TelegramRefusedTok, false, Response);
+
+        // [THEN] one request was made, and the answer is the documented error with the chat ID and the response
+        AssertOneRequest();
+        Assert.AreEqual(ExpectedError, ErrorText, 'The answer must be the documented error');
+    end;
+
+    local procedure AssertOneRequest()
+    begin
+        Assert.AreEqual(1, TelegramRequests, 'Exactly one request must be raised and answered by the test');
+        Assert.AreEqual('POST', SentMethod, 'The request must be a POST');
+        Assert.IsTrue(SentWithToken, 'The request must have the bot token');
+    end;
+
+    /// <summary>
+    /// Sends one message through the Foundation dispatcher with the given answer from Telegram, puts the setup back
+    /// and checks that the bot token is in no output. Foundation raises a refusal of this type, so the raised text is
+    /// the answer: it is returned, or AnsweredTok when the message was answered without an error.
+    /// </summary>
+    local procedure SendTelegram(MessageText: Text; LanguageId: Integer; HttpStatus: Integer; AnswerBody: Text; Restricted: Boolean; var Response: JsonObject) ErrorText: Text
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        NavAppSetting: Record "NAV App Setting";
+        OtherUserSetup: Record "User Setup ori";
+        UserSetup: Record "User Setup ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        HadAppSetting: Boolean;
+        HadToken: Boolean;
+        HadUserSetup: Boolean;
+        OldAllowHttp: Boolean;
+        OldToken: SecretText;
+        Request: JsonObject;
+        FakeToken: Text;
+        OldChatId: Text;
+        ResponseText: Text;
+    begin
+        LowerPermissions.SetOutsideO365Scope();
+        HadToken := Secrets.IsTelegramBotTokenSet();
+        if HadToken then
+            OldToken := Secrets.GetTelegramBotToken();
+        HadUserSetup := UserSetup.Get(UserSecurityId());
+        OldChatId := UserSetup."Telegram Chat ID ori";
+        HadAppSetting := NavAppSetting.Get(Secrets.GetAppId());
+        OldAllowHttp := NavAppSetting."Allow HttpClient Requests";
+
+        FakeToken := 'T624-' + DelChr(CreateGuid(), '=', '{}');
+        Secrets.RegisterTelegramBotToken();
+        Secrets.SetSecret(Secrets.TelegramBotTokenCode(), FakeToken);
+        SetChatId(UserSecurityId(), CallerChatTok);
+        OtherUserSetup."User Security ID" := CreateGuid();
+        SetChatId(OtherUserSetup."User Security ID", OtherChatTok);
+        SetHttpClientRequests(Secrets.GetAppId(), true);
+
+        TelegramStatus := HttpStatus;
+        TelegramAnswer := AnswerBody;
+        TelegramRequests := 0;
+        Clear(SentMethod);
+        Clear(SentBody);
+        Clear(SentWithToken);
+        Request.Add('message', MessageText);
+        TempArgument.Init();
+        TempArgument.SetRequestJson(Request);
+        TempArgument.Insert();
+
+        if Restricted then begin
+            LowerPermissions.SetO365Basic();
+            LowerPermissions.AddPermissionSet('BIFROST API ori');
+            LowerPermissions.AddPermissionSet('BIFROST Orchestr ori');
+        end;
+        ClearLastError();
+        BindSubscription(this);
+        asserterror DispatchAndStop(TempArgument, LanguageId);
+        ErrorText := GetLastErrorText();
+        UnbindSubscription(this);
+        if ErrorText = AnsweredTok then begin
+            Response := TempArgument.GetResponseJson();
+            Response.WriteTo(ResponseText);
+        end;
+
+        // Everything is put back before the first assertion, because the dispatcher commits.
+        LowerPermissions.SetOutsideO365Scope();
+        if HadToken then
+            Secrets.SetSecret(Secrets.TelegramBotTokenCode(), OldToken)
+        else
+            Secrets.ClearTelegramBotToken();
+        if HadUserSetup then
+            SetChatId(UserSecurityId(), OldChatId)
+        else begin
+            UserSetup.Get(UserSecurityId());
+            UserSetup.Delete();
+        end;
+        OtherUserSetup.Get(OtherUserSetup."User Security ID");
+        OtherUserSetup.Delete();
+        SetHttpClientRequests(Secrets.GetAppId(), OldAllowHttp);
+        if not HadAppSetting then begin
+            NavAppSetting.Get(Secrets.GetAppId());
+            NavAppSetting.Delete();
+        end;
+
+        // AC4: the bot token is in no answer and no error text.
+        Assert.IsFalse(ResponseText.Contains(FakeToken), 'The bot token must not be in the answer');
+        Assert.IsFalse(ErrorText.Contains(FakeToken), 'The bot token must not be in the error text');
+        Assert.IsFalse(SentBody.Contains(FakeToken), 'The bot token must not be in the request body');
+    end;
+
+    /// <summary>Always ends in an error, so the caller can put the setup back after every outcome.</summary>
+    local procedure DispatchAndStop(var TempArgument: Record "Message Argument ori" temporary; LanguageId: Integer)
+    var
+        DispatchHelper: Codeunit "Orch Dispatch Helper ori";
+    begin
+        DispatchHelper.ExecuteInLanguage("Message Type ori"::"Orchestrator.Telegram.Message", TempArgument, LanguageId);
+        Assert.AreEqual('', GetLastErrorText(), 'An answered message must leave no error text');
+        Error(AnsweredTok);
+    end;
+
+    local procedure SetChatId(UserId: Guid; ChatId: Text)
+    var
+        UserSetup: Record "User Setup ori";
+    begin
+        if not UserSetup.Get(UserId) then begin
+            UserSetup.Init();
+            UserSetup."User Security ID" := UserId;
+            UserSetup.Insert();
+        end;
+        UserSetup."Telegram Chat ID ori" := CopyStr(ChatId, 1, MaxStrLen(UserSetup."Telegram Chat ID ori"));
+        UserSetup.Modify();
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Telegram Send ori", OnBeforeSendRequest, '', false, false)]
+    local procedure AnswerTelegramRequest(RequestMethod: Text; RequestBody: Text; HasBotToken: Boolean; var HttpStatusCode: Integer; var ResponseBody: Text; var IsHandled: Boolean)
+    begin
+        TelegramRequests += 1;
+        SentMethod := RequestMethod;
+        SentBody := RequestBody;
+        SentWithToken := HasBotToken;
+        HttpStatusCode := TelegramStatus;
+        ResponseBody := TelegramAnswer;
+        IsHandled := true;
+    end;
+
     // ---------- helpers ----------
 
     local procedure DisableHttpClientRequests(AppId: Guid)
+    begin
+        SetHttpClientRequests(AppId, false);
+    end;
+
+    local procedure SetHttpClientRequests(AppId: Guid; Allow: Boolean)
     var
         NavAppSetting: Record "NAV App Setting";
     begin
@@ -360,7 +611,7 @@ codeunit 96403 "Orchestr Secret Tests"
             NavAppSetting."App ID" := AppId;
             NavAppSetting.Insert();
         end;
-        NavAppSetting."Allow HttpClient Requests" := false;
+        NavAppSetting."Allow HttpClient Requests" := Allow;
         NavAppSetting.Modify();
     end;
 
