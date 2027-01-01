@@ -40,6 +40,8 @@ codeunit 96455 "Data Copy Playbook Tests ori"
         // The write fails when item equals failOn: for the even steps.
         Lock612Tok: Label 'BIFT-612', Locked = true;
         Child612Tok: Label 'BIFT-612C', Locked = true;
+        CopyLine612Tok: Label 'BIFT-612-L%1', Locked = true;
+        CopyTarget612Tok: Label 'BIFT-612-T', Locked = true;
         Call612Tok: Label '{"playbookCode":"%1","ignoreWarnings":true}', Locked = true;
         Update612Tok: Label '{"tableName":"Copy Marker Target ori","data":[{"primaryKey":{"No_":%1},"fields":{"Value":"L612"}}]}', Locked = true;
         RawLock612Tok: Label '{"mode":"write","source":"L612-RAW","item":"1","lock":"true"}', Locked = true;
@@ -1467,11 +1469,12 @@ codeunit 96455 "Data Copy Playbook Tests ori"
     procedure Lock612_GroupWithNothingSaved_CanStartAgain()
     begin
         Init612();
-        AddStep612(Lock612Tok, 10, "Message Type ori"::"Data.Records.Set", Insert612(), false);
-        AddStep612(Lock612Tok, 20, "Message Type ori"::"Data.Records.Set", Update612(1), true);
+        AddStep612(Lock612Tok, 10, "Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLine612(1), false);
+        AddStep612(Lock612Tok, 20, "Message Type ori"::"Orchestrator.CopyMapping.Run", CopyTarget612(), true);
         AssertLocked612(20, Restart612EnTxt, 1033);
         AssertLocked612(20, Restart612IsTxt, 1039);
-        Assert.AreEqual(0, Markers612(), 'The group saved nothing');
+        AssertFirstMemberWrote612();
+        Assert.AreEqual(0, CopiedLines612(), 'The group saved nothing');
         Assert.AreEqual(4, StepRows612(), 'Each member ran once per run; nothing is repeated');
         Cleanup612();
     end;
@@ -1484,10 +1487,13 @@ codeunit 96455 "Data Copy Playbook Tests ori"
     begin
         Init612();
         Fixture.SetCommitGroupWrite(false);
-        AddStep612(Lock612Tok, 10, "Message Type ori"::"Data.Records.Set", Insert612(), false);
+        AddStep612(Lock612Tok, 10, "Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLine612(1), false);
         AddStep612(Lock612Tok, 20, "Message Type ori"::"Storage.Test.External", RawLock612Tok, true);
         AssertLocked612(20, StrSubstNo(Check612EnTxt, 10), 1033);
         AssertLocked612(20, StrSubstNo(Check612IsTxt, 10), 1039);
+        AssertFirstMemberWrote612();
+        Assert.AreEqual(0, CopiedLines612(), 'The copy is rolled back with the group');
+        Assert.AreEqual(0, Markers612(), 'The outside member is rolled back with the group');
         Cleanup612();
     end;
 
@@ -1496,12 +1502,12 @@ codeunit 96455 "Data Copy Playbook Tests ori"
     procedure Lock612_AfterSavedGroup_Careful()
     begin
         Init612();
-        AddStep612(Lock612Tok, 10, "Message Type ori"::"Data.Records.Set", Insert612(), false);
-        AddStep612(Lock612Tok, 20, "Message Type ori"::"Data.Records.Set", Insert612(), true);
-        AddStep612(Lock612Tok, 30, "Message Type ori"::"Data.Records.Set", Insert612(), false);
-        AddStep612(Lock612Tok, 40, "Message Type ori"::"Data.Records.Set", Update612(1), true);
+        AddStep612(Lock612Tok, 10, "Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLine612(1), false);
+        AddStep612(Lock612Tok, 20, "Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLine612(2), true);
+        AddStep612(Lock612Tok, 30, "Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLine612(3), false);
+        AddStep612(Lock612Tok, 40, "Message Type ori"::"Orchestrator.CopyMapping.Run", CopyTarget612(), true);
         AssertLocked612(40, StrSubstNo(Check612EnTxt, 30), 1033);
-        Assert.AreEqual(2, Markers612(), 'Both members of the first group stay saved');
+        Assert.AreEqual(2, CopiedLines612(), 'Both members of the first group stay saved, the second group does not');
         AssertLocked612(40, StrSubstNo(Check612IsTxt, 30), 1039);
         Cleanup612();
     end;
@@ -1892,6 +1898,8 @@ codeunit 96455 "Data Copy Playbook Tests ori"
     begin
         PlaybookLib.Cleanup(Lock612Tok);
         PlaybookLib.Cleanup(Child612Tok);
+        // The mappings, their runs and the rows of the marker fixture tables.
+        CopyLib.NativeCleanup();
         Target.SetRange("No.", 612001, 612002);
         Target.DeleteAll(false);
         Marker.SetFilter(Source, 'L612*');
@@ -1932,6 +1940,74 @@ codeunit 96455 "Data Copy Playbook Tests ori"
     begin
         // A new row each time: the entry number is assigned by the table.
         exit('{"tableName":"Test Run Marker","data":[{"primaryKey":{"EntryNo_":0},"fields":{"Source":"L612-SET"}}]}');
+    end;
+
+    /// <summary>
+    /// The request of an atomic Copy Run that copies one line row. Unlike Data.Records.Set, which commits on its own,
+    /// an atomic Copy Run may be a member of a commit group and is rolled back with it.
+    /// </summary>
+    local procedure CopyLine612(Row: Integer): Text
+    var
+        SourceLine: Record "Copy Marker Line Source ori";
+        Mapping: Record "Copy Table Mapping ori";
+    begin
+        SourceLine.Init();
+        SourceLine."No." := Row;
+        SourceLine.Value := 'L612-LINE';
+        SourceLine.Insert(false);
+        CopyLib.CreateMapping(Mapping, Database::"Copy Marker Line Source ori", Database::"Copy Marker Line Target ori", 0, false);
+        SourceLine.SetRange("No.", Row);
+        Mapping.SetViewAsFilter(SourceLine.GetView(false));
+        exit(CopyRequest612(Mapping, StrSubstNo(CopyLine612Tok, Row)));
+    end;
+
+    /// <summary>The request of an atomic Copy Run on the target row that the other session holds.</summary>
+    local procedure CopyTarget612(): Text
+    var
+        Source: Record "Copy Marker Source ori";
+        Mapping: Record "Copy Table Mapping ori";
+    begin
+        Source.Init();
+        Source."No." := 612001;
+        Source.Value := 'L612';
+        Source.Insert(false);
+        CopyLib.CreateMapping(Mapping, Database::"Copy Marker Source ori", Database::"Copy Marker Target ori", 0, false);
+        exit(CopyRequest612(Mapping, CopyTarget612Tok));
+    end;
+
+    local procedure CopyRequest612(var Mapping: Record "Copy Table Mapping ori"; MappingCode: Code[20]) RequestText: Text
+    begin
+        Mapping.Code := MappingCode;
+        Mapping.Atomic := true;
+        Mapping.Modify(true);
+        Mapping.Get(Mapping.ID);
+        CopyLib.MsgConfirm(Mapping, 1).WriteTo(RequestText);
+    end;
+
+    local procedure CopiedLines612(): Integer
+    var
+        TargetLine: Record "Copy Marker Line Target ori";
+    begin
+        TargetLine.SetRange(Value, 'L612-LINE');
+        exit(TargetLine.Count());
+    end;
+
+    /// <summary>The rollback proves something only when the first member had written its row: its logged answer counts one.</summary>
+    local procedure AssertFirstMemberWrote612()
+    var
+        Instance: Record "Playbook Instance ori";
+        StepLog: Record "Playbook Step Log ori";
+        Response: JsonObject;
+        ResponseText: Text;
+    begin
+        Instance.SetRange("Playbook Code", Lock612Tok);
+        Instance.FindSet();
+        repeat
+            StepLog.Get(Instance.ID, 10, 0);
+            ResponseText := StepLog.GetResponseReceived();
+            Response.ReadFrom(ResponseText);
+            Assert.AreEqual(1, CopyLib.MsgGetCount(Response, 'inserted'), ResponseText);
+        until Instance.Next() = 0;
     end;
 
     local procedure Update612(Row: Integer): Text
