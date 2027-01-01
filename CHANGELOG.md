@@ -8,6 +8,12 @@
 - Confirm, Reject and the other actions, the columns, the views and the permissions are unchanged. The help of the playbook message types says where the details and the workspace are shown.
 - New page 10035111 `Playbook Confirm Details ori`. Tests `AC600_*` in 96407.
 
+## Unreleased — #632 (a type can say that it commits when it runs)
+- A message type whose effect contract says `"commits": true` can no longer be a member of a **Commit After Step** group, because a later failure could not undo it. It is refused when its app declares it; until then it works as before.
+- Verify reports `CommitGroupSelfCommitting`, and a run is refused before any step of the group runs. **Run `Orchestrator.Playbook.Verify` on playbooks that have Commit After Step off.**
+- The refusal of a type that commits now says what to do: turn Commit After Step on for the step and for the step before it.
+- A `commits` value that is not true or false is refused as an invalid effect contract. Help and the field tooltip state the rule. No new objects, message types or parameters. Tests `Declared*` and `HelpStatesWhichStepsMustCommit` in 96461.
+
 ## Unreleased — #635 (whole numbers do not depend on the session format)
 - `Orchestrator.CopyMapping.Preview`, `.Run`, `.Enqueue` and `Orchestrator.CopyRun.Get`: a fractional number in a whole-number parameter (`sampleSize`, `expectedCount`, `version`, `batchSize`, `last`, `waitSeconds`, `maxWaitMinutes`) is now refused with `InvalidParameterFormat` in every session. Before, a session with Icelandic formats read `1.5` as 15. Whole numbers are read as before, also when written as `61.0`.
 - `Orchestrator.Playbook.Verify`: `1.8` as the table of a `Data.Records.Get` step is no longer read as table 18 in such a session.
