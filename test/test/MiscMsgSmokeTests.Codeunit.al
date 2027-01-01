@@ -1,6 +1,5 @@
 namespace Origo.Bifrost.Orchestrator.Test;
 
-using System.Environment.Configuration;
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
 using System.Apps;
