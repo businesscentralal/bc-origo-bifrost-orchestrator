@@ -535,6 +535,7 @@ codeunit 10035489 "Copy Msg Handler ori"
         CopyRun: Record "Copy Table Run ori";
         MappingCheck: Codeunit "Copy Mapping Check ori";
         Common: Codeunit "Copy Msg Common ori";
+        Parts: Codeunit "Orch B1 Contract Parts ori";
         RequestJson: JsonObject;
         ResponseJson: JsonObject;
         RunsJson: JsonArray;
@@ -554,6 +555,10 @@ codeunit 10035489 "Copy Msg Handler ori"
         BestTime: DateTime;
     begin
         Parameters.Reset();
+        if not CopyRun.ReadPermission() then begin
+            Parts.RespondReadDenied(Argument, Database::"Copy Table Run ori", Parts.PermissionSetNextStep('BIFROST CopyExec ori'));
+            exit;
+        end;
         RequestJson := Argument.GetRequestJson();
         RunIdText := Common.ReadText(RequestJson, 'runId');
         JobIdText := Common.ReadText(RequestJson, 'jobQueueEntryId');

@@ -120,6 +120,7 @@ codeunit 10035487 "Copy Run Get Msg ori" implements "Msg Interface ori", "Msg Di
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, 'jobQueueEntryId combined with runId, code, id or last; waitSeconds or maxWaitMinutes without jobQueueEntryId or runId; or a value out of range.', 'The request mixes lookups or a wait value is out of range.', 'Send jobQueueEntryId alone (with waitSeconds 0 to 60 and maxWaitMinutes 1 to 1440), or runId, or code with last.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'The copy mapping or run was not found.', 'The run or mapping does not exist or belongs to another user; the answer is the same.', 'Send a runId or code of your own.');
         CopyCommon.AddLookupErrors(Errors);
+        Parts.AddReadDeniedError(Errors, Database::"Copy Table Run ori", 'Copy Table Run ori', 'Ask an administrator to assign the permission set BIFROST CopyExec ori.');
         exit(true);
     end;
 

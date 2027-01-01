@@ -73,8 +73,8 @@ codeunit 10035555 "SE Run Msg ori" implements "Msg Interface ori", "Msg Discover
 
     procedure GetParameters(var Parameters: JsonArray): Boolean
     var
-        CountParts: Codeunit "Orch B1 Contract Parts ori";
         ContractMgt: Codeunit "Msg Contract Mgt ori";
+        CountParts: Codeunit "Orch B1 Contract Parts ori";
     begin
         Parameters.Add(ContractMgt.Parameter('id', 'string', false, 'SystemId, or ID, of the orchestrator entry (Job Queue Orchestrator Entry). Required unless subject carries it.'));
         Parameters.Add(CountParts.ExpectedCountParameter('the one orchestrator entry that is run (1), not the work its job does'));
@@ -99,13 +99,14 @@ codeunit 10035555 "SE Run Msg ori" implements "Msg Interface ori", "Msg Discover
         Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
         Parts.AddScheduledEntryErrors(Errors);
+        Parts.AddReadDeniedError(Errors, Database::"Scheduled Entry ori", 'Scheduled Entry ori', 'Ask an administrator to assign the permission set BIFROST Orchestr ori.');
         exit(true);
     end;
 
     procedure GetEffect(var Effect: JsonObject): Boolean
     var
-        CountParts: Codeunit "Orch B1 Contract Parts ori";
         Parts: Codeunit "Orch B1 Contract Parts ori";
+        CountParts: Codeunit "Orch B1 Contract Parts ori";
     begin
         Effect := Parts.PostingCapableEffect('Runs the entry''s job once through a one-time Job Queue Entry and commits, on the success and on the error path.' + ' ' + CountParts.CountSentence('the one orchestrator entry that is run (1), not the work its job does'), false);
         exit(true);

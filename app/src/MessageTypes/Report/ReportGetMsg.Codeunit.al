@@ -98,6 +98,7 @@ codeunit 10035594 "Report Get Msg ori" implements "Msg Interface ori", "Msg Disc
         Parts: Codeunit "Orch B2 Contract Parts ori";
     begin
         Parts.AddReportErrors(Errors);
+        Parts.AddReadDeniedError(Errors, Database::"Report Request Preset ori", 'Report Request Preset ori', 'Ask an administrator to assign the permission set BIFROST Orchestr ori.');
         exit(true);
     end;
 

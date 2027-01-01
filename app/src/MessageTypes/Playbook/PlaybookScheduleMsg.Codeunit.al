@@ -126,6 +126,7 @@ codeunit 10035574 "Playbook Schedule Msg ori" implements "Msg Interface ori", "M
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'No recurring template has the code <recurringTemplateCode>.', 'No Recurring Template ori has that code.', 'Check the code with Data.Records.Get on table Recurring Template ori.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Recurring template <recurringTemplateCode> has no schedule.', 'The template has no weekday and no Next Run Date Formula, so nothing was scheduled.', 'Set at least one weekday or a Next Run Date Formula on the template, or send the code of a template that has a schedule.');
         Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::PreconditionFailed, 'Playbook <playbookCode> was not started: errors on enabled steps: <n>, warnings: <m>. <findings>', 'The playbook does not verify: an enabled step has an error, or a warning while ignoreWarnings is not true. The answer names the findings in findings[] and the summary lists them.', 'Call Orchestrator.Playbook.Verify with the same playbookCode, fix the findings, then call again. A warning can be accepted on purpose with ignoreWarnings true; an error cannot.'));
+        Parts.AddReadDeniedError(Errors, Database::"Playbook ori", 'Playbook ori', 'Ask an administrator to assign the permission set BIFROST Orchestr ori.');
         exit(true);
     end;
 

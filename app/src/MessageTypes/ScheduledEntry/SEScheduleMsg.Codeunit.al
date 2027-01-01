@@ -61,8 +61,8 @@ codeunit 10035581 "SE Schedule Msg ori" implements "Msg Interface ori", "Msg Dis
 
     procedure GetParameters(var Parameters: JsonArray): Boolean
     var
-        CountParts: Codeunit "Orch B1 Contract Parts ori";
         ContractMgt: Codeunit "Msg Contract Mgt ori";
+        CountParts: Codeunit "Orch B1 Contract Parts ori";
     begin
         Parameters.Add(ContractMgt.Parameter('id', 'string', false, 'SystemId, or ID, of the orchestrator entry (Job Queue Orchestrator Entry). Required unless subject carries it.'));
         Parameters.Add(CountParts.IgnoredExpectedCountParameter());
@@ -93,6 +93,7 @@ codeunit 10035581 "SE Schedule Msg ori" implements "Msg Interface ori", "Msg Dis
         Parts.AddScheduledEntryErrors(Errors);
         Parts.AddRuntimeError(Errors, BlockedLbl, BlockedFixLbl);
         Parts.AddRuntimeError(Errors, FailsLbl, FailsFixLbl);
+        Parts.AddReadDeniedError(Errors, Database::"Scheduled Entry ori", 'Scheduled Entry ori', 'Ask an administrator to assign the permission set BIFROST Orchestr ori.');
         exit(true);
     end;
 

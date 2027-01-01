@@ -19,7 +19,12 @@ codeunit 10035566 "Entry Msg Handler ori"
     procedure ExecuteRestart(var Argument: Record "Message Argument ori")
     var
         JQEntry: Record "Job Queue Entry";
+        Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
+        if not JQEntry.ReadPermission() then begin
+            Parts.RespondReadDenied(Argument, Database::"Job Queue Entry", Parts.StandardTableNextStep());
+            exit;
+        end;
         FindEntry(Argument, JQEntry);
         JQEntry.SetStatus(JQEntry.Status::Ready);
         RespondWithEntry(Argument, JQEntry, RestartedMsg);
@@ -33,7 +38,12 @@ codeunit 10035566 "Entry Msg Handler ori"
     procedure ExecuteRestartIfNeeded(var Argument: Record "Message Argument ori")
     var
         JQEntry: Record "Job Queue Entry";
+        Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
+        if not JQEntry.ReadPermission() then begin
+            Parts.RespondReadDenied(Argument, Database::"Job Queue Entry", Parts.StandardTableNextStep());
+            exit;
+        end;
         FindEntry(Argument, JQEntry);
         if not (JQEntry.Status in [JQEntry.Status::Error, JQEntry.Status::"On Hold", JQEntry.Status::"On Hold with Inactivity Timeout"]) then
             RespondWithEntry(Argument, JQEntry, NoRestartNeededMsg)

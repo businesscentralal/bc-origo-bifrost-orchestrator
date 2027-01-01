@@ -68,8 +68,8 @@ codeunit 10035588 "Telegram Msg ori" implements "Msg Interface ori", "Msg Discov
 
     procedure GetParameters(var Parameters: JsonArray): Boolean
     var
-        CountParts: Codeunit "Orch B1 Contract Parts ori";
         ContractMgt: Codeunit "Msg Contract Mgt ori";
+        CountParts: Codeunit "Orch B1 Contract Parts ori";
     begin
         Parameters.Add(ContractMgt.Parameter('message', 'string', true, 'Text sent to the current user''s Telegram chat, with parse mode HTML: Telegram''s HTML tags format it. There is no chat ID parameter.'));
         Parameters.Add(CountParts.IgnoredExpectedCountParameter());
@@ -97,6 +97,7 @@ codeunit 10035588 "Telegram Msg ori" implements "Msg Interface ori", "Msg Discov
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::MissingParameter, '"message" is required in the request data.', 'data.message is missing or empty.', 'Send the text in data.message.');
         Parts.AddContractError(Errors, 'Failed to send Telegram message to Chat ID <chatId>. Response: <Telegram response>', 'Telegram rejected the request.', 'Read the Telegram response and correct the message or the configuration.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameterFormat, '"message" must be a text value, not an object or an array.', 'data.message is an object or array.', 'Send the text of the message in data.message.');
+        Parts.AddReadDeniedError(Errors, Database::"User Setup ori", 'User Setup ori', 'Ask an administrator to assign the permission set BIFROST Read ori.');
         exit(true);
     end;
 
@@ -157,6 +158,7 @@ codeunit 10035588 "Telegram Msg ori" implements "Msg Interface ori", "Msg Discov
         UserSetup: Record "User Setup ori";
         Secrets: Codeunit "Secrets ori";
         TelegramSend: Codeunit "Telegram Send ori";
+        Parts: Codeunit "Orch B1 Contract Parts ori";
         RequestJson: JsonObject;
         ResponseJson: JsonObject;
         ChatId: Text;
@@ -180,6 +182,10 @@ codeunit 10035588 "Telegram Msg ori" implements "Msg Interface ori", "Msg Discov
         if not Secrets.IsTelegramBotTokenSet() then
             RaiseParameterError(Argument, "Bifrost Error Code ori"::PreconditionFailed, BotTokenNotConfiguredErr, '', '', '', BotTokenNextStepLbl);
 
+        if not UserSetup.ReadPermission() then begin
+            Parts.RespondReadDenied(Argument, Database::"User Setup ori", Parts.PermissionSetNextStep('BIFROST Read ori'));
+            exit;
+        end;
         UserSetup.SetLoadFields("Telegram Chat ID ori");
         if not UserSetup.Get(UserSecurityId()) then
             RaiseParameterError(Argument, "Bifrost Error Code ori"::PreconditionFailed, NoChatIdErr, '', '', '', ChatIdNextStepLbl);

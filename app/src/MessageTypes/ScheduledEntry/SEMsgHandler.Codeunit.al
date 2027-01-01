@@ -26,9 +26,14 @@ codeunit 10035550 "SE Msg Handler ori"
     var
         Entry: Record "Scheduled Entry ori";
         Mgt: Codeunit "Scheduler Mgt ori";
+        Parts: Codeunit "Orch B1 Contract Parts ori";
         Success: Boolean;
         ErrorText: Text;
     begin
+        if not Entry.ReadPermission() then begin
+            Parts.RespondReadDenied(Argument, Database::"Scheduled Entry ori", Parts.PermissionSetNextStep('BIFROST Orchestr ori'));
+            exit;
+        end;
         FindEntry(Argument, Entry);
         Mgt.RunJobQueueEntryOnceHeadless(Entry, Success, ErrorText);
         if Success then
@@ -47,7 +52,12 @@ codeunit 10035550 "SE Msg Handler ori"
     var
         Entry: Record "Scheduled Entry ori";
         Handler: Codeunit "Scheduler Handler ori";
+        Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
+        if not Entry.ReadPermission() then begin
+            Parts.RespondReadDenied(Argument, Database::"Scheduled Entry ori", Parts.PermissionSetNextStep('BIFROST Orchestr ori'));
+            exit;
+        end;
         FindEntry(Argument, Entry);
         Handler.ScheduleTask(Entry);
         RespondWithEntry(Argument, Entry, RestartedMsg);
@@ -63,9 +73,14 @@ codeunit 10035550 "SE Msg Handler ori"
     var
         JQEntry: Record "Job Queue Entry";
         Entry: Record "Scheduled Entry ori";
+        Parts: Codeunit "Orch B1 Contract Parts ori";
         RequestJson: JsonObject;
         EntryId: Guid;
     begin
+        if not JQEntry.ReadPermission() then begin
+            Parts.RespondReadDenied(Argument, Database::"Job Queue Entry", Parts.StandardTableNextStep());
+            exit;
+        end;
         RequestJson := Argument.GetRequestJson();
         if not Argument.TryGetGuidFromJson(RequestJson, 'jobQueueEntryId', EntryId) then
             if Argument.SubjectIsGuid() then
@@ -89,7 +104,12 @@ codeunit 10035550 "SE Msg Handler ori"
     var
         Entry: Record "Scheduled Entry ori";
         Handler: Codeunit "Scheduler Handler ori";
+        Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
+        if not Entry.ReadPermission() then begin
+            Parts.RespondReadDenied(Argument, Database::"Scheduled Entry ori", Parts.PermissionSetNextStep('BIFROST Orchestr ori'));
+            exit;
+        end;
         FindEntry(Argument, Entry);
         Entry.TestField(Blocked, false);
         Entry.DeleteJobQueueEntry();

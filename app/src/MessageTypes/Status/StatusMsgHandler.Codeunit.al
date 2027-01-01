@@ -123,10 +123,15 @@ codeunit 10035551 "Status Msg Handler ori"
     var
         Setup: Record "Scheduler Setup ori";
         Mgt: Codeunit "Scheduler Mgt ori";
+        Parts: Codeunit "Orch B1 Contract Parts ori";
         ResponseJson: JsonObject;
         StatusText: Text;
         StyleExpr: Text;
     begin
+        if not Setup.ReadPermission() then begin
+            Parts.RespondReadDenied(Argument, Database::"Scheduler Setup ori", Parts.PermissionSetNextStep('BIFROST Orchestr ori'));
+            exit;
+        end;
         Setup.GetRecordOnce();
         Mgt.ScheduleJobQueueEntry(Setup."Job Queue Category Code", Setup."Job Queue User ID");
         Mgt.GetJobQueueStatus(StatusText, StyleExpr);
@@ -145,10 +150,15 @@ codeunit 10035551 "Status Msg Handler ori"
         Setup: Record "Scheduler Setup ori";
         JQEntry: Record "Job Queue Entry";
         Mgt: Codeunit "Scheduler Mgt ori";
+        Parts: Codeunit "Orch B1 Contract Parts ori";
         ResponseJson: JsonObject;
         MgtJQPkId: Guid;
         AlreadyRunning: Boolean;
     begin
+        if not Setup.ReadPermission() then begin
+            Parts.RespondReadDenied(Argument, Database::"Scheduler Setup ori", Parts.PermissionSetNextStep('BIFROST Orchestr ori'));
+            exit;
+        end;
         Setup.GetRecordOnce();
         MgtJQPkId := Mgt.GetManagementJobQueueId();
         if not IsNullGuid(MgtJQPkId) then begin

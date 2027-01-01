@@ -68,8 +68,8 @@ codeunit 10035582 "Email Send Msg ori" implements "Msg Interface ori", "Msg Disc
 
     procedure GetParameters(var Parameters: JsonArray): Boolean
     var
-        CountParts: Codeunit "Orch B1 Contract Parts ori";
         ContractMgt: Codeunit "Msg Contract Mgt ori";
+        CountParts: Codeunit "Orch B1 Contract Parts ori";
     begin
         Parameters.Add(ContractMgt.Parameter('outboxSystemId', 'string', false, 'SystemId of the Email Outbox entry, from the Email.Draft.Set answer. Required unless subject carries it.'));
         Parameters.Add(CountParts.IgnoredExpectedCountParameter());
@@ -99,6 +99,7 @@ codeunit 10035582 "Email Send Msg ori" implements "Msg Interface ori", "Msg Disc
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PermissionDenied, 'Only the user who created the draft, or a user with the permission set BIFROST EmailSnd ori, can send it.', 'The caller did not create the draft and has neither the permission set BIFROST EmailSnd ori nor SUPER.', 'Ask the user who created the draft to send it, or ask an administrator to assign the permission set BIFROST EmailSnd ori.');
         Parts.AddContractError(Errors, 'The email was not sent. Reason: <reason from the Email Outbox>', 'Business Central tried to send the email and failed. Without a reason in the Email Outbox the text is only "The email was not sent." The draft stays in the Email Outbox.', 'Open the Email Outbox, correct the cause and send the same outboxSystemId again.');
         Parts.AddRuntimeError(Errors, 'Business Central refuses before it tries to send, for example because the email account of the draft was deleted or the email is already queued.', 'Correct what the error names. Do not send an email again that is already queued.');
+        Parts.AddReadDeniedError(Errors, Database::"Email Outbox", 'Email Outbox', 'Ask an administrator for a permission set that reads the table.');
         exit(true);
     end;
 
@@ -167,11 +168,16 @@ codeunit 10035582 "Email Send Msg ori" implements "Msg Interface ori", "Msg Disc
     procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
     var
         EmailOutbox: Record "Email Outbox";
+        Parts: Codeunit "Orch B1 Contract Parts ori";
         RequestJson: JsonObject;
         OutboxSystemId: Guid;
     begin
         Argument.AssertVersion1();
         Argument.AssertIsLicensed();
+        if not EmailOutbox.ReadPermission() then begin
+            Parts.RespondReadDenied(Argument, Database::"Email Outbox", Parts.StandardTableNextStep());
+            exit;
+        end;
         RequestJson := Argument.GetRequestJson();
 
         if not Argument.TryGetGuidFromJson(RequestJson, 'outboxSystemId', OutboxSystemId) then

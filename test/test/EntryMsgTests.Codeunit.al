@@ -454,7 +454,8 @@ codeunit 96420 "Entry Msg Tests"
         // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
         CreateTestJQEntry(JQEntry, JQEntry.Status::"On Hold");
         Refusal.ProtectValue(JQEntry.Description);
-        Refusal.AssertRefused("Message Type ori"::"Orchestrator.JobQueueEntry.Restart", '{"id":"' + Format(JQEntry.SystemId) + '"}', Database::"Job Queue Entry", false, 'Orch T JQ ori', '{"id":"{11111111-2222-3333-4444-555555555555}"}', 'No Job Queue Entry has the SystemId');
+        Refusal.ExpectStandardNextStep();
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.JobQueueEntry.Restart", '{"id":"' + Format(JQEntry.SystemId) + '"}', Database::"Job Queue Entry", true, 'Orch T JQ ori', '{"id":"{11111111-2222-3333-4444-555555555555}"}', 'No Job Queue Entry has the SystemId');
         JQEntry.Get(JQEntry.ID);
         if JQEntry.Status <> JQEntry.Status::"On Hold" then
             Error('The entry was restarted');
@@ -470,10 +471,36 @@ codeunit 96420 "Entry Msg Tests"
         // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
         CreateTestJQEntry(JQEntry, JQEntry.Status::"On Hold");
         Refusal.ProtectValue(JQEntry.Description);
-        Refusal.AssertRefused("Message Type ori"::"Orchestrator.JobQueueEntry.RestartIfNeeded", '{"id":"' + Format(JQEntry.SystemId) + '"}', Database::"Job Queue Entry", false, 'Orch T JQ ori', '{"id":"{11111111-2222-3333-4444-555555555555}"}', 'No Job Queue Entry has the SystemId');
+        Refusal.ExpectStandardNextStep();
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.JobQueueEntry.RestartIfNeeded", '{"id":"' + Format(JQEntry.SystemId) + '"}', Database::"Job Queue Entry", true, 'Orch T JQ ori', '{"id":"{11111111-2222-3333-4444-555555555555}"}', 'No Job Queue Entry has the SystemId');
         JQEntry.Get(JQEntry.ID);
         if JQEntry.Status <> JQEntry.Status::"On Hold" then
             Error('The entry was restarted');
         CleanupJQEntry(JQEntry);
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC23_IndirectRightPasses()
+    var
+        JQEntry: Record "Job Queue Entry";
+        Refusal: Codeunit "Orch Dispatch Helper ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Response: Text;
+        Raised: Boolean;
+    begin
+        // [SCENARIO #552] A caller whose only right to Job Queue Entry is indirect is not refused: the handler names the table.
+        // [GIVEN] The same lowered caller has no direct right to Job Queue Entry
+        LowerPermissions.SetExactPermissionSet('LOGIN');
+        LowerPermissions.AddPermissionSet('BIFROST API ori');
+        LowerPermissions.AddPermissionSet('Orch Exec Only ori');
+        LowerPermissions.AddPermissionSet('BIFROST EventUse ori');
+        Assert.IsFalse(JQEntry.ReadPermission(), 'The right must be indirect only');
+        LowerPermissions.SetOutsideO365Scope();
+        // [WHEN] The restart names an id that does not exist
+        Response := Refusal.DispatchLowered("Message Type ori"::"Orchestrator.JobQueueEntry.Restart", '{"id":"{11111111-2222-3333-4444-555555555555}"}', 'BIFROST EventUse ori', 1033, Raised);
+        // [THEN] The handler got past the right and looked the entry up
+        Assert.IsTrue(Response.Contains('No Job Queue Entry has the SystemId'), Response);
+        Assert.IsFalse(Response.Contains('PermissionDenied'), Response);
     end;
 }
