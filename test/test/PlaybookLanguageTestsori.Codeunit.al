@@ -7499,7 +7499,7 @@ codeunit 96407 "Playbook Language Tests ori"
         Page.GetArray('groups').Get(0, Group);
         Assert.AreEqual(9, Group.AsObject().GetDecimal('total'), 'A group spans all remaining lines.');
         Page.GetArray('groups').Get(2, Group);
-        Assert.IsTrue(Group.AsObject().GetText('by').Contains('[redacted]'), 'Masking precedes cutting.');
+        Assert.AreEqual(CopyStr(AsText(Line.GetObject('group')), 1, 250), Group.AsObject().GetText('by'), 'Cut the complete masked value read from its line.');
         Page.GetArray('groups').Get(3, Group);
         Assert.IsFalse(Group.AsObject().Contains('byCut'), 'Exactly 250 characters are complete.');
         Assert.IsFalse(Group.AsObject().Contains('linePosition'), 'Only cut entries carry a line position.');
@@ -7558,11 +7558,10 @@ codeunit 96407 "Playbook Language Tests ori"
         AssertAccepted(Id, 'reject', '');
         Assert.IsFalse(CallGet(Request).Contains('totals'), 'A run that does not wait has no totals object.');
         CleanLines();
-        BuildListSteps('', 'lineNo', 'text');
-        Id := StartLines('[]');
+        Build('', '', false, Id);
         Request.Replace('instanceId', Format(Id, 0, 4));
         Assert.IsFalse(CallGet(Request).Contains('totals'), 'A waiting step without an editable list has no totals object.');
-        CleanLines();
+        Lib.Cleanup(CodeTok);
     end;
 
     local procedure AssertTotalsRefusal654(Request: JsonObject; Parameter: Text; English: Text; Icelandic: Text)
@@ -7587,7 +7586,7 @@ codeunit 96407 "Playbook Language Tests ori"
         Id: Guid;
         Content: Text;
     begin
-        Content := GroupedLines654(10000).Replace('"group":', '"currency":');
+        Content := GroupedLines654(10000).Replace('"group":', '"currency":').Replace('"amount":', '"name":"Synthetic","amount":');
         BuildFileRunWith('{"rows":' + Content + '}', FileId, Id);
         Request.Add('instanceId', Format(Id, 0, 4));
         Request.Add('stagingId', Format(FileId, 0, 4));
