@@ -210,13 +210,17 @@ codeunit 96497 "Playbook Verify Gaps Tests ori"
     procedure CurrentField_Unknown_IsAnErrorAsItsTextSays_PrimaryKeyStaysAWarning()
     var
         Findings: JsonArray;
+        PreviousLanguage: Integer;
     begin
+        PreviousLanguage := GlobalLanguage();
         // [SCENARIO] AC03: "The step fails before its message is sent" is an error, so it blocks even with ignoreWarnings.
         Lib.Cleanup(PlaybookCodeTok);
         Lib.CreatePlaybook(PlaybookCodeTok);
         Lib.AddStep(PlaybookCodeTok, 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Records.Get", '{"tableName":"Customer"}', 0, '', 0);
         Lib.AddStep(PlaybookCodeTok, 20, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Records.Get", '{"tableName":"Customer","tableView":"WHERE(Name=CONST(@_current.fields.Bogus_))"}', 10, 'result', 0);
+        GlobalLanguage(1033);
         Verify(Findings);
+        GlobalLanguage(PreviousLanguage);
         Assert.AreEqual('error', GetField(Findings, 'UnknownFieldReference', 'severity'), 'An unknown field fails the step: error');
         Assert.IsTrue(GetField(Findings, 'UnknownFieldReference', 'message').Contains('The step fails before its message is sent'), 'The text claims the failure');
 
@@ -225,6 +229,24 @@ codeunit 96497 "Playbook Verify Gaps Tests ori"
         Verify(Findings);
         Assert.AreEqual('warning', GetField(Findings, 'UnknownFieldReference', 'severity'), 'A primary-key field stays a warning');
         Lib.Cleanup(PlaybookCodeTok);
+    end;
+
+    /// <summary>#635 AC22: a table number with a fraction is no table, so the fields of table 18 are not checked. Run in en-US and in is-IS.</summary>
+    [Test]
+    procedure Scenario_AC22_VerifyDecimalTable()
+    begin
+        AssertSourceTable635('{"tableName":1.8}', 0);
+        AssertSourceTable635('{"tableName":"1.8"}', 0);
+        AssertSourceTable635('{"subject":"1.8"}', 0);
+    end;
+
+    /// <summary>#635 AC23: a whole table number still finds the table, so an unknown field is reported. Run in en-US and in is-IS.</summary>
+    [Test]
+    procedure Scenario_AC23_VerifyTableNumber()
+    begin
+        AssertSourceTable635('{"tableName":18}', 1);
+        AssertSourceTable635('{"tableName":"18"}', 1);
+        AssertSourceTable635('{"subject":"18"}', 1);
     end;
 
     [Test]
@@ -296,6 +318,24 @@ codeunit 96497 "Playbook Verify Gaps Tests ori"
         Assert.IsTrue(GetField(Findings, 'UnknownRequestKey', 'message').Contains(MessageStart), 'Read message in ' + Format(LanguageId));
         Assert.IsTrue(GetField(Findings, 'UnknownRequestKey', 'nextStep').StartsWith(NextStart), 'Next step in ' + Format(LanguageId));
         GlobalLanguage(PreviousLanguage);
+        Lib.Cleanup(PlaybookCodeTok);
+    end;
+
+    /// <summary>Verifies a For Each step that reads an unknown field of the rows of a source step with this template.</summary>
+    local procedure AssertSourceTable635(SourceTemplate: Text; ExpectedFindings: Integer)
+    var
+        Findings: JsonArray;
+        Written: Text;
+    begin
+        Lib.Cleanup(PlaybookCodeTok);
+        Lib.CreatePlaybook(PlaybookCodeTok);
+        Lib.AddStep(PlaybookCodeTok, 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Records.Get", SourceTemplate, 0, '', 0);
+        Lib.AddStep(PlaybookCodeTok, 20, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Records.Get", '{"tableName":"Customer","tableView":"WHERE(Name=CONST(@_current.fields.Bogus_))"}', 10, 'result', 0);
+        Verify(Findings);
+        Findings.WriteTo(Written);
+        Assert.AreEqual(ExpectedFindings, CountCode(Findings, 'UnknownFieldReference'), SourceTemplate + ': ' + Written);
+        if ExpectedFindings > 0 then
+            Assert.IsTrue(GetField(Findings, 'UnknownFieldReference', 'message').Contains('Customer'), 'The table is named: ' + Written);
         Lib.Cleanup(PlaybookCodeTok);
     end;
 

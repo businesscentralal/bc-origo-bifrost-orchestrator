@@ -2201,4 +2201,300 @@ codeunit 96424 "Data Copy Run Tests ori"
     begin
         exit("Message Type ori"::"Orchestrator.CopyMapping.Enqueue");
     end;
+
+    // ---- Issue #635: whole-number parameters are read independently of the session format. Run in en-US and in is-IS. ----
+
+    /// <summary>#635 AC01: Preview refuses sampleSize 1.5.</summary>
+    [Test]
+    procedure Scenario_AC01_PreviewSampleSize()
+    begin
+        AssertMappingRefusal635(PreviewType551(), '{"sampleSize":1.5}', 'sampleSize');
+    end;
+
+    /// <summary>#635 AC02: Run refuses expectedCount 1.5.</summary>
+    [Test]
+    procedure Scenario_AC02_RunExpectedCount()
+    begin
+        AssertMappingRefusal635(RunType551(), '{"expectedCount":1.5,"version":%1}', 'expectedCount');
+    end;
+
+    /// <summary>#635 AC03: Run refuses version 1.5.</summary>
+    [Test]
+    procedure Scenario_AC03_RunVersion()
+    begin
+        AssertMappingRefusal635(RunType551(), '{"expectedCount":2,"version":1.5}', 'version');
+    end;
+
+    /// <summary>#635 AC04: Run refuses batchSize 1.5.</summary>
+    [Test]
+    procedure Scenario_AC04_RunBatchSize()
+    begin
+        AssertMappingRefusal635(RunType551(), '{"expectedCount":2,"version":%1,"batchSize":1.5}', 'batchSize');
+    end;
+
+    /// <summary>#635 AC05: Enqueue refuses expectedCount 1.5.</summary>
+    [Test]
+    procedure Scenario_AC05_EnqueueExpectedCount()
+    begin
+        AssertMappingRefusal635(EnqueueType551(), '{"expectedCount":1.5,"version":%1}', 'expectedCount');
+    end;
+
+    /// <summary>#635 AC06: Enqueue refuses version 1.5.</summary>
+    [Test]
+    procedure Scenario_AC06_EnqueueVersion()
+    begin
+        AssertMappingRefusal635(EnqueueType551(), '{"expectedCount":2,"version":1.5}', 'version');
+    end;
+
+    /// <summary>#635 AC07: CopyRun.Get refuses last 1.5.</summary>
+    [Test]
+    procedure Scenario_AC07_RunGetLast()
+    begin
+        AssertMappingRefusal635(RunGetType635(), '{"last":1.5}', 'last');
+    end;
+
+    /// <summary>#635 AC08: CopyRun.Get refuses waitSeconds 1.5.</summary>
+    [Test]
+    procedure Scenario_AC08_RunGetWaitSeconds()
+    begin
+        AssertWaitRefused635('waitSeconds', '1.5');
+    end;
+
+    /// <summary>#635 AC09: CopyRun.Get refuses maxWaitMinutes 1.5.</summary>
+    [Test]
+    procedure Scenario_AC09_RunGetMaxWait()
+    begin
+        AssertWaitRefused635('maxWaitMinutes', '1.5');
+    end;
+
+    /// <summary>#635 AC10: a whole number keeps its value.</summary>
+    [Test]
+    procedure Scenario_AC10_WholeNumber()
+    begin
+        AssertWaitReadAs635('61', '61');
+    end;
+
+    /// <summary>#635 AC11: a negative number keeps its value.</summary>
+    [Test]
+    procedure Scenario_AC11_NegativeNumber()
+    begin
+        AssertWaitReadAs635('-5', '-5');
+    end;
+
+    /// <summary>#635 AC12: a whole number written with a decimal point keeps its value.</summary>
+    [Test]
+    procedure Scenario_AC12_WholeWithPoint()
+    begin
+        AssertWaitReadAs635('61.0', '61');
+    end;
+
+    /// <summary>#635 AC13: a whole number written with an exponent keeps its value.</summary>
+    [Test]
+    procedure Scenario_AC13_WholeWithExponent()
+    begin
+        AssertWaitReadAs635('7e1', '70');
+    end;
+
+    /// <summary>#635 AC14: the largest integer keeps its value.</summary>
+    [Test]
+    procedure Scenario_AC14_LargestInteger()
+    begin
+        AssertWaitReadAs635('2147483647', '2147483647');
+    end;
+
+    /// <summary>#635 AC15: a text is refused.</summary>
+    [Test]
+    procedure Scenario_AC15_TextRefused()
+    begin
+        AssertWaitRefused635('waitSeconds', '"5"');
+    end;
+
+    /// <summary>#635 AC16: a Boolean is refused.</summary>
+    [Test]
+    procedure Scenario_AC16_BooleanRefused()
+    begin
+        AssertWaitRefused635('waitSeconds', 'true');
+    end;
+
+    /// <summary>#635 AC17: an object is refused.</summary>
+    [Test]
+    procedure Scenario_AC17_ObjectRefused()
+    begin
+        AssertWaitRefused635('waitSeconds', '{}');
+    end;
+
+    /// <summary>#635 AC18: an array is refused.</summary>
+    [Test]
+    procedure Scenario_AC18_ArrayRefused()
+    begin
+        AssertWaitRefused635('waitSeconds', '[1]');
+    end;
+
+    /// <summary>#635 AC19: a number above the Integer range is refused.</summary>
+    [Test]
+    procedure Scenario_AC19_AboveInteger()
+    begin
+        AssertWaitRefused635('waitSeconds', '2147483648');
+    end;
+
+    /// <summary>#635 AC20: a number below the Integer range is refused.</summary>
+    [Test]
+    procedure Scenario_AC20_BelowInteger()
+    begin
+        AssertWaitRefused635('waitSeconds', '-2147483649');
+    end;
+
+    /// <summary>#635 AC21: null is the same as leaving the key out.</summary>
+    [Test]
+    procedure Scenario_AC21_NullIsLeftOut()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Response: JsonObject;
+        WithNull: Text;
+        LeftOut: Text;
+    begin
+        CopyLib.MsgSetup(Mapping, 2);
+        Response := CopyLib.MsgDispatch(PreviewType551(), With551(Mapping, '{"sampleSize":null}'));
+        CopyLib.MsgAssertSuccess(Response);
+        Response.WriteTo(WithNull);
+        Response := CopyLib.MsgDispatch(PreviewType551(), With551(Mapping, '{}'));
+        Response.WriteTo(LeftOut);
+        Assert.AreEqual(LeftOut, WithNull, 'null gives the same answer as leaving sampleSize out');
+        CopyLib.MsgCleanup();
+    end;
+
+    /// <summary>#635 AC24: the errors chapter says that a fractional number is refused.</summary>
+    [Test]
+    procedure Scenario_AC24_PreviewHelpFraction()
+    var
+        MessageHelp: Codeunit "Copy Preview Msg ori";
+        Errors: JsonArray;
+    begin
+        MessageHelp.GetErrors(Errors);
+        AssertFractionHelp635(Errors, 'sampleSize');
+    end;
+
+    /// <summary>#635 AC25: the errors chapter says that a fractional number is refused.</summary>
+    [Test]
+    procedure Scenario_AC25_RunHelpFraction()
+    var
+        MessageHelp: Codeunit "Copy Run Msg ori";
+        Errors: JsonArray;
+    begin
+        MessageHelp.GetErrors(Errors);
+        AssertFractionHelp635(Errors, 'expectedCount,version,batchSize');
+    end;
+
+    /// <summary>#635 AC26: the errors chapter says that a fractional number is refused.</summary>
+    [Test]
+    procedure Scenario_AC26_EnqueueHelpFraction()
+    var
+        MessageHelp: Codeunit "Copy Enqueue Msg ori";
+        Errors: JsonArray;
+    begin
+        MessageHelp.GetErrors(Errors);
+        AssertFractionHelp635(Errors, 'expectedCount,version');
+    end;
+
+    /// <summary>#635 AC27: the errors chapter says that a fractional number is refused.</summary>
+    [Test]
+    procedure Scenario_AC27_RunGetHelpFraction()
+    var
+        MessageHelp: Codeunit "Copy Run Get Msg ori";
+        Errors: JsonArray;
+    begin
+        MessageHelp.GetErrors(Errors);
+        AssertFractionHelp635(Errors, 'last,waitSeconds,maxWaitMinutes');
+    end;
+
+    /// <summary>#635 AC28: a caller with only the restricted permission sets gets the refusal of AC08.</summary>
+    [Test]
+    procedure Scenario_AC28_RestrictedCaller()
+    var
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+    begin
+        LowerPermissions.SetExactPermissionSet('BIFROST Full ori');
+        LowerPermissions.AddPermissionSet('BIFROST API ori');
+        LowerPermissions.AddPermissionSet('BIFROST Orchestr ori');
+        LowerPermissions.AddPermissionSet('BIFROST CopyExec ori');
+        AssertWaitRefused635('waitSeconds', '1.5');
+        LowerPermissions.SetOutsideO365Scope();
+    end;
+
+    /// <summary>The type refuses the data for a mapping of two rows, names the parameter, and starts nothing. %1 in the data is the version.</summary>
+    local procedure AssertMappingRefusal635(MessageType: Enum "Message Type ori"; Data: Text; ParameterName: Text)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Entry: Record "Job Queue Entry";
+        Response: JsonObject;
+        JobsBefore: Integer;
+    begin
+        CopyLib.MsgSetup(Mapping, 2);
+        Mapping.Get(Mapping.ID);
+        JobsBefore := Entry.Count();
+        Response := CopyLib.MsgDispatch(MessageType, With551(Mapping, Data.Replace('%1', Format(Mapping.Version, 0, 9))));
+        AssertNotWhole635(Response, ParameterName);
+        Assert.IsTrue(Target.IsEmpty(), 'No row is copied');
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        Assert.IsTrue(CopyRun.IsEmpty(), 'No run is stored');
+        Assert.AreEqual(JobsBefore, Entry.Count(), 'No job is created');
+        CopyLib.MsgCleanup();
+    end;
+
+    local procedure AssertWaitRefused635(ParameterName: Text; Written: Text)
+    begin
+        AssertNotWhole635(GetRun635(ParameterName, Written), ParameterName);
+    end;
+
+    /// <summary>waitSeconds takes 0 to 60, so the refusal of a value outside it returns the number that was read.</summary>
+    local procedure AssertWaitReadAs635(Written: Text; Expected: Text)
+    var
+        Response: JsonObject;
+        ResponseText: Text;
+    begin
+        Response := GetRun635('waitSeconds', Written);
+        Response.WriteTo(ResponseText);
+        Assert.AreEqual('InvalidParameter', CopyLib.MsgText(Response, 'code'), ResponseText);
+        Assert.AreEqual('waitSeconds', CopyLib.MsgText(Response, 'parameter'), ResponseText);
+        Assert.AreEqual(Expected, CopyLib.MsgText(Response, 'received'), ResponseText);
+    end;
+
+    /// <summary>Sends the number as it is written, with the ID of a run that does not exist.</summary>
+    local procedure GetRun635(ParameterName: Text; Written: Text): JsonObject
+    begin
+        exit(CopyLib.MsgDispatch(RunGetType635(), Request551('{"runId":"' + Format(CreateGuid(), 0, 4) + '","' + ParameterName + '":' + Written + '}')));
+    end;
+
+    local procedure AssertNotWhole635(Response: JsonObject; ParameterName: Text)
+    var
+        ResponseText: Text;
+    begin
+        Response.WriteTo(ResponseText);
+        Assert.AreEqual('InvalidParameterFormat', CopyLib.MsgText(Response, 'code'), ResponseText);
+        Assert.AreEqual(ParameterName, CopyLib.MsgText(Response, 'parameter'), ResponseText);
+    end;
+
+    /// <summary>The chapter has one InvalidParameterFormat entry; it names the parameters and its cause names a fractional number.</summary>
+    local procedure AssertFractionHelp635(Errors: JsonArray; ParameterNames: Text)
+    var
+        Entry: JsonToken;
+        ParameterName: Text;
+        Matches: Integer;
+    begin
+        foreach Entry in Errors do
+            if CopyLib.MsgText(Entry.AsObject(), 'code') = 'InvalidParameterFormat' then begin
+                Matches += 1;
+                Assert.IsTrue(CopyLib.MsgText(Entry.AsObject(), 'when').Contains('fractional number'), 'Cause: ' + CopyLib.MsgText(Entry.AsObject(), 'when'));
+                foreach ParameterName in ParameterNames.Split(',') do
+                    Assert.IsTrue(CopyLib.MsgText(Entry.AsObject(), 'error').Contains(ParameterName), 'Names ' + ParameterName);
+            end;
+        Assert.AreEqual(1, Matches, 'InvalidParameterFormat entries');
+    end;
+
+    local procedure RunGetType635(): Enum "Message Type ori"
+    begin
+        exit("Message Type ori"::"Orchestrator.CopyRun.Get");
+    end;
 }
