@@ -447,7 +447,7 @@ codeunit 96466 "Playbook Import Chain ori"
     [Test]
     procedure Import361_ForegroundRunWithoutConfirmationIsMissingParameter()
     var
-        TempArgument: Record "Message Argument ori";
+        TempArgument: Record "Message Argument ori" temporary;
         Handler: Codeunit "Copy Msg Handler ori";
         Request: JsonObject;
         Response: Text;

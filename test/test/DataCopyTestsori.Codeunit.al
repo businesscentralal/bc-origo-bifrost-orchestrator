@@ -1967,7 +1967,7 @@ codeunit 96476 "Data Copy Tests ori"
     /// <summary>Runs CopyMapping.Run on a bare argument. GetInvocationSource is Direct, the same cap branch as Queue and Task.</summary>
     internal procedure MsgRunDirect(Body: JsonObject) Response: JsonObject
     var
-        TempArgument: Record "Message Argument ori";
+        TempArgument: Record "Message Argument ori" temporary;
         Handler: Codeunit "Copy Msg Handler ori";
     begin
         TempArgument.ID := CreateGuid();

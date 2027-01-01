@@ -56,10 +56,10 @@ codeunit 10035621 "Playbook Preview Count ori"
     /// <param name="Note">Receives the line for the run log: the preview count and the confirmed count or the refusal.</param>
     procedure Run(Step: Record "Playbook Step ori"; var RequestText: Text; var ResponseText: Text; var Success: Boolean; var ErrorText: Text; var Note: Text)
     var
-        StepExecutor: Codeunit "Playbook Step Executor ori";
         PreviewCount: Integer;
         IsConfirmationRequest: Boolean;
     begin
+        Clear(StepExecutor);
         Clear(ResponseText);
         ErrorText := '';
         Note := '';
@@ -95,6 +95,18 @@ codeunit 10035621 "Playbook Preview Count ori"
         ErrorText := '';
         Commit();
         Success := StepExecutor.Execute(Step."Message Type", '', RequestText, ResponseText, ErrorText);
+    end;
+
+    /// <summary>#612: the platform error code of the last call Run sent, empty when nothing raised or nothing was sent.</summary>
+    internal procedure GetPlatformErrorCode(): Text
+    begin
+        exit(StepExecutor.GetPlatformErrorCode());
+    end;
+
+    /// <summary>#612: true when the last call Run sent raised an error instead of answering.</summary>
+    internal procedure DidRaise(): Boolean
+    begin
+        exit(StepExecutor.DidRaise());
     end;
 
     /// <summary>
@@ -178,6 +190,7 @@ codeunit 10035621 "Playbook Preview Count ori"
     end;
 
     var
+        StepExecutor: Codeunit "Playbook Step Executor ori";
         PreviewTok: Label '@preview', Locked = true;
         ExpectedCountTok: Label 'expectedCount', Locked = true;
         ConfirmationRequiredTok: Label 'ConfirmationRequired', Locked = true;

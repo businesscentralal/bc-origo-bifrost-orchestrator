@@ -325,7 +325,7 @@ codeunit 96486 "Playbook Runtime Refusal Tests"
     [Test]
     procedure AC553_Sent_AnswersThreeFields()
     var
-        TempAccount: Record "Email Account";
+        TempAccount: Record "Email Account" temporary;
         EmailOutbox: Record "Email Outbox";
         Response: JsonObject;
         OutboxId: Guid;
@@ -366,8 +366,8 @@ codeunit 96486 "Playbook Runtime Refusal Tests"
     [Test]
     procedure AC553_OtherScenario_SendsFromDraftAccount()
     var
-        TempDefaultAccount: Record "Email Account";
-        TempScenarioAccount: Record "Email Account";
+        TempDefaultAccount: Record "Email Account" temporary;
+        TempScenarioAccount: Record "Email Account" temporary;
         EmailScenario: Codeunit "Email Scenario";
         OutboxId: Guid;
         MessageId: Guid;
@@ -388,8 +388,8 @@ codeunit 96486 "Playbook Runtime Refusal Tests"
     [Test]
     procedure AC553_ScenarioMovedAfterDraft_SendsFromDraftAccount()
     var
-        TempDefaultAccount: Record "Email Account";
-        TempScenarioAccount: Record "Email Account";
+        TempDefaultAccount: Record "Email Account" temporary;
+        TempScenarioAccount: Record "Email Account" temporary;
         EmailScenario: Codeunit "Email Scenario";
         OutboxId: Guid;
         MessageId: Guid;
@@ -410,8 +410,8 @@ codeunit 96486 "Playbook Runtime Refusal Tests"
     [Test]
     procedure AC553_DraftAccountDeleted_IsRefusedAndDraftStays()
     var
-        TempDefaultAccount: Record "Email Account";
-        TempScenarioAccount: Record "Email Account";
+        TempDefaultAccount: Record "Email Account" temporary;
+        TempScenarioAccount: Record "Email Account" temporary;
         EmailOutbox: Record "Email Outbox";
         TestEmailAccount: Record "Test Email Account";
         EmailScenario: Codeunit "Email Scenario";
@@ -434,7 +434,7 @@ codeunit 96486 "Playbook Runtime Refusal Tests"
     [Test]
     procedure AC553_DraftWithoutAccount_SendsFromDefaultAccount()
     var
-        TempDefaultAccount: Record "Email Account";
+        TempDefaultAccount: Record "Email Account" temporary;
         EmailOutbox: Record "Email Outbox";
         Email: Codeunit Email;
         EmailMessage: Codeunit "Email Message";
@@ -456,7 +456,7 @@ codeunit 96486 "Playbook Runtime Refusal Tests"
     [Test]
     procedure AC553_FailedSend_RestrictedPermissions()
     var
-        TempAccount: Record "Email Account";
+        TempAccount: Record "Email Account" temporary;
         Lower: Codeunit "Library - Lower Permissions";
         OutboxId: Guid;
     begin
@@ -479,7 +479,7 @@ codeunit 96486 "Playbook Runtime Refusal Tests"
     [Test]
     procedure AC553_PlaybookStep_FailedSend_StepAndRunFail()
     var
-        TempAccount: Record "Email Account";
+        TempAccount: Record "Email Account" temporary;
         Instance: Record "Playbook Instance ori";
         StepLog: Record "Playbook Step Log ori";
         InstanceId: Guid;
@@ -502,7 +502,7 @@ codeunit 96486 "Playbook Runtime Refusal Tests"
     [Test]
     procedure AC553_PlaybookStep_FailedSend_FollowsFailurePath()
     var
-        TempAccount: Record "Email Account";
+        TempAccount: Record "Email Account" temporary;
         StepLog: Record "Playbook Step Log ori";
         InstanceId: Guid;
     begin
@@ -556,7 +556,7 @@ codeunit 96486 "Playbook Runtime Refusal Tests"
 
     local procedure VerifyFailedSend(LanguageId: Integer; ExpectedError: Text; ExpectedNextStep: Text)
     var
-        TempAccount: Record "Email Account";
+        TempAccount: Record "Email Account" temporary;
         EmailOutbox: Record "Email Outbox";
         OutboxId: Guid;
         MessageId: Guid;
@@ -621,7 +621,7 @@ codeunit 96486 "Playbook Runtime Refusal Tests"
 
     local procedure VerifyQueued(LanguageId: Integer; ExpectedMessage: Text)
     var
-        TempAccount: Record "Email Account";
+        TempAccount: Record "Email Account" temporary;
         EmailOutbox: Record "Email Outbox";
         Response: JsonObject;
         OutboxId: Guid;
@@ -645,7 +645,7 @@ codeunit 96486 "Playbook Runtime Refusal Tests"
 
     local procedure VerifyForEach(StopOnItemError: Boolean)
     var
-        TempAccount: Record "Email Account";
+        TempAccount: Record "Email Account" temporary;
         Step: Record "Playbook Step ori";
         StepLog: Record "Playbook Step Log ori";
         InstanceId: Guid;

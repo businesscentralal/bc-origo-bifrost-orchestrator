@@ -97,4 +97,10 @@ codeunit 10035498 "Playbook Run Scope ori"
     begin
         exit(ErrorCode.Contains(':Deadlock') or ErrorCode.Contains(':LockTimeout') or ErrorCode.Contains(':RecordChanged'));
     end;
+
+    /// <summary>#612: the next step of a run that a lock ended; empty for every other run.</summary>
+    internal procedure GetLockNextStep(): Text
+    begin
+        exit(Runner.GetLockNextStep());
+    end;
 }

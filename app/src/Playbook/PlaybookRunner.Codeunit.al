@@ -27,6 +27,7 @@ codeunit 10035547 "Playbook Runner ori"
         CopyDeletes: Codeunit "Copy Delete Registry ori";
         HeaderStamp: Codeunit "Playbook Header Stamp ori";
         WaitMgt: Codeunit "Playbook Wait Mgt ori";
+        CopyCommon: Codeunit "Copy Msg Common ori";
         PlaybookNotFoundErr: Label 'Playbook %1 not found.', Comment = '%1 = playbook code, is-IS=Keðja %1 fannst ekki.';
         StepNotFoundErr: Label 'Step %1 not found in playbook %2.', Comment = '%1 = step no, %2 = playbook code, is-IS=Skref %1 fannst ekki í keðju %2.';
         MaxIterationsErr: Label 'Step %1 exceeded max iterations (%2).', Comment = '%1 = step no, %2 = max, is-IS=Skref %1 fór yfir hámarksfjölda ítrana (%2).';
@@ -52,6 +53,20 @@ codeunit 10035547 "Playbook Runner ori"
         SearchEmptyListTxt: Label 'Nothing to try: the list %1 from step %2 is empty.', Comment = '%1 = array path, %2 = source step no, is-IS=Ekkert að reyna: listinn %1 úr skrefi %2 er tómur.';
         NotTriedTxt: Label 'The search stopped. Items not tried: %1.', Comment = '%1 = number of items, is-IS=Leitin var stöðvuð. Fjöldi hluta sem ekki var reyndur: %1.';
         LaterPagesNotReadTxt: Label 'Later pages were not read.', Comment = 'is-IS=Síðari síður voru ekki lesnar.';
+        LockRestartNextStepTok: Label 'Nothing from this run was saved and no step that ran reaches outside Business Central. You can start the whole run again.', Comment = 'is-IS=Ekkert úr þessari keyrslu var vistað og ekkert skref sem keyrði nær út fyrir Business Central. Hægt er að ræsa alla keyrsluna aftur.';
+        LockCheckNextStepTok: Label 'Part of the run may be done. The first step that did not complete is step %1. Check what was saved or sent before you start the run again.', Comment = '%1 = step no, is-IS=Hluta keyrslunnar gæti verið lokið. Fyrsta skrefið sem kláraðist ekki er skref %1. Athugaðu hvað var vistað eða sent áður en þú ræsir keyrsluna aftur.';
+        LockCheckItemsNextStepTok: Label 'Part of the run may be done, and some items of step %1 may be done. Step %1 is the first step that did not complete. Check what was saved or sent before you start the run again.', Comment = '%1 = step no, is-IS=Hluta keyrslunnar gæti verið lokið og sumum hlutum í skrefi %1 gæti verið lokið. Skref %1 er fyrsta skrefið sem kláraðist ekki. Athugaðu hvað var vistað eða sent áður en þú ræsir keyrsluna aftur.';
+        CallMade: Boolean;
+        CallLocked: Boolean;
+        CallRaised: Boolean;
+        GroupMemberLocked: Boolean;
+        GroupDeleting: Boolean;
+        UnsafeUnitRan: Boolean;
+        // #612: by step number, for the first failed call of each step.
+        FailedUnitUnsafe: Dictionary of [Integer, Boolean];
+        LockCanRestart: Dictionary of [Integer, Boolean];
+        LockFirstStepNos: Dictionary of [Integer, Integer];
+        LockPerItemStepNos: List of [Integer];
         PerItemResults: Dictionary of [Text, Boolean];
         InPagedBlock: Boolean;
         PagedRecordsRemain: Boolean;
@@ -119,6 +134,7 @@ codeunit 10035547 "Playbook Runner ori"
         Index: Integer;
         InstanceId: Guid;
         UsesRunRequest: Boolean;
+        CallCode: Text;
     begin
         if not IsNullGuid(ResumedInstanceId) then begin
             ResumeRun(ResumedInstanceId);
@@ -129,6 +145,8 @@ codeunit 10035547 "Playbook Runner ori"
             Run(QueuedPlaybookCode, InitialRequest, FinalResponse, InstanceId);
             exit;
         end;
+        GroupMemberLocked := false;
+        GroupDeleting := false;
         for Index := 1 to GroupMembers.Count() do begin
             GroupCurrentIndex := Index;
             CopyDeletes.SetMember(Index);
@@ -155,7 +173,9 @@ codeunit 10035547 "Playbook Runner ori"
             MsgExecutor.SetOmitCommit(true, Step."Playbook Code", Step."Step No.");
             // RunGroupItem puts the depth back when a member fails.
             Workspace.EnterStep();
+            ClearLastError();
             MsgExecutor.Run();
+            CallCode := GetLastErrorCode();
             Workspace.LeaveStep();
             ResponseText := MsgExecutor.GetResponseText();
             ResponseScrub.Scrub(Workspace.MessageTypeToText(Step."Message Type"), ResponseText);
@@ -164,8 +184,11 @@ codeunit 10035547 "Playbook Runner ori"
 
             // A member that answers status Error fails the item: the group is all or nothing.
             ErrorText := '';
-            if JsonHelper.IsErrorResponse(ResponseText, ErrorText, Step."Step No.") then
+            if JsonHelper.IsErrorResponse(ResponseText, ErrorText, Step."Step No.") then begin
+                // #612: kept before the runner raises its own error, which replaces the platform code.
+                GroupMemberLocked := JsonHelper.IsLockAnswer(Step."Message Type", ResponseText, CallCode, false);
                 Error(ErrorText);
+            end;
             if Step.HasConditions("Playbook Cond. Type ori"::Success) then begin
                 Clear(ResponseJson);
                 if not ((ResponseText <> '') and ResponseJson.ReadFrom(ResponseText)) then
@@ -177,6 +200,7 @@ codeunit 10035547 "Playbook Runner ori"
             // The next member may refer to this member's result for the same item.
             Workspace.WriteFromResponse(Step."Step No.", GroupIterationNo, GroupIsIterated, ResponseText, Step."Result Log Paths");
         end;
+        GroupDeleting := true;
         for Index := GroupMembers.Count() downto 1 do begin
             GroupCurrentIndex := Index;
             CopyDeletes.DeleteMember(Index);
@@ -339,6 +363,11 @@ codeunit 10035547 "Playbook Runner ori"
         ResumePending := false;
         RunStopped := false;
         RunStopText := '';
+        Clear(UnsafeUnitRan);
+        Clear(FailedUnitUnsafe);
+        Clear(LockCanRestart);
+        Clear(LockFirstStepNos);
+        Clear(LockPerItemStepNos);
         InstanceId := LogMgt.CreateInstance(PlaybookCode, InitialRequestText);
         RunStartTime := CurrentDateTime();
         MarkEventRun(InstanceId);
@@ -792,6 +821,7 @@ codeunit 10035547 "Playbook Runner ori"
         ItemOutcome: Text;
         ResponseText: Text;
         LeakText: Text;
+        PlatformCode: Text;
         FailedStepNo: Integer;
         FailedIndex: Integer;
         Index: Integer;
@@ -807,6 +837,8 @@ codeunit 10035547 "Playbook Runner ori"
         AnyStepDispatched := true;
         StepDepth := Workspace.GetStepDepth();
         Ok := GroupExec.Run();
+        if not Ok then
+            PlatformCode := GetLastErrorCode();
         Workspace.SetStepDepth(StepDepth);
         // Single-instance invocation overrides must not survive a failed member's rollback.
         Engine.SetAtomicOverride(false, false);
@@ -827,6 +859,7 @@ codeunit 10035547 "Playbook Runner ori"
                 FailedIndex := 1;
             FailedStepNo := Members.Get(FailedIndex);
         end;
+        NoteGroupUnits(GroupExec, Members, PlaybookCode, IsIterated, Ok, FailedIndex, CopyCommon.IsLockCode(PlatformCode));
 
         CopyDeletes.Reset();
         CopyParameters.Reset();
@@ -895,6 +928,140 @@ codeunit 10035547 "Playbook Runner ori"
                 LastResponseText := ResponseText;
         end;
         exit(Ok);
+    end;
+
+    // ---- #612: whether a run that a lock ended can be started again ----
+
+    /// <summary>
+    /// Keeps what one dispatched call (a step, a page or an item) means for a restart: whether it stayed inside
+    /// Business Central and only read, and for the first failed call of a step whether it failed on a lock.
+    /// </summary>
+    local procedure NoteRunUnit(Step: Record "Playbook Step ori"; RequestText: Text; Failed: Boolean; PerItem: Boolean)
+    var
+        Request: JsonObject;
+        RequestKnown: Boolean;
+        Safe: Boolean;
+    begin
+        RequestKnown := (RequestText <> '') and Request.ReadFrom(RequestText);
+        Safe := (Step."Step Kind" = Step."Step Kind"::Transform) or not CallMade;
+        if not Safe then
+            Safe := CommitGroup.IsInsideBusinessCentral(Step."Message Type", Request, RequestKnown) and CommitGroup.DeclaresReadOnly(Step."Message Type");
+        if Failed and not FailedUnitUnsafe.ContainsKey(Step."Step No.") then begin
+            FailedUnitUnsafe.Add(Step."Step No.", not Safe);
+            if CallLocked then
+                NoteLock(Step."Step No.", Step."Step No.", PerItem, CanRestartSingle(Step, Request, RequestKnown));
+        end else
+            if not Safe then
+                UnsafeUnitRan := true;
+        CallMade := false;
+        CallLocked := false;
+        CallRaised := false;
+    end;
+
+    /// <summary>
+    /// A single failed step saved nothing only when it reads, or when Data.Records.Set or an atomic Copy Run
+    /// answered the lock itself. A lock that the platform raised in a writing step proves no rollback.
+    /// </summary>
+    local procedure CanRestartSingle(Step: Record "Playbook Step ori"; Request: JsonObject; RequestKnown: Boolean): Boolean
+    begin
+        if Step."Retry Until Done" then
+            exit(false);
+        if Step."Step Kind" = Step."Step Kind"::Transform then
+            exit(true);
+        if not CommitGroup.IsInsideBusinessCentral(Step."Message Type", Request, RequestKnown) then
+            exit(false);
+        if CommitGroup.DeclaresReadOnly(Step."Message Type") then
+            exit(true);
+        if CallRaised then
+            exit(false);
+        if Step."Message Type" = "Message Type ori"::"Data.Records.Set" then
+            exit(true);
+        exit((Step."Message Type" = "Message Type ori"::"Orchestrator.CopyMapping.Run") and RequestKnown and CommitGroup.IsAtomicCopyRequest(Request));
+    end;
+
+    /// <summary>
+    /// The calls of one group item. The members of the rolled back group that failed saved nothing, so a restart is
+    /// open when all of them stay inside Business Central; a committed item counts like any other step.
+    /// </summary>
+    local procedure NoteGroupUnits(var GroupExec: Codeunit "Playbook Runner ori"; Members: List of [Integer]; PlaybookCode: Code[20]; IsIterated: Boolean; Ok: Boolean; FailedIndex: Integer; RaisedLock: Boolean)
+    var
+        MemberStep: Record "Playbook Step ori";
+        Request: JsonObject;
+        RequestKnown: Boolean;
+        Inside: Boolean;
+        CanRestart: Boolean;
+        Unsafe: Boolean;
+        LastRun: Integer;
+        Index: Integer;
+    begin
+        LastRun := Members.Count();
+        if not Ok and not GroupExec.IsGroupDeleting() then
+            LastRun := FailedIndex;
+        CanRestart := true;
+        for Index := 1 to LastRun do begin
+            MemberStep.Get(PlaybookCode, Members.Get(Index));
+            Clear(Request);
+            RequestKnown := Request.ReadFrom(GroupExec.GetGroupRequestText(Index));
+            Inside := CommitGroup.IsInsideBusinessCentral(MemberStep."Message Type", Request, RequestKnown);
+            if not (Inside and CommitGroup.DeclaresReadOnly(MemberStep."Message Type")) then
+                Unsafe := true;
+            if not Inside or MemberStep."Retry Until Done" then
+                CanRestart := false;
+            if MemberStep."Message Type" = "Message Type ori"::"Orchestrator.CopyMapping.Run" then
+                if not (RequestKnown and CommitGroup.IsAtomicCopyRequest(Request)) then
+                    CanRestart := false;
+        end;
+        if not Ok then
+            if not FailedUnitUnsafe.ContainsKey(Members.Get(FailedIndex)) then begin
+                FailedUnitUnsafe.Add(Members.Get(FailedIndex), Unsafe);
+                if RaisedLock or GroupExec.IsGroupMemberLocked() then
+                    NoteLock(Members.Get(FailedIndex), Members.Get(1), IsIterated, CanRestart);
+                exit;
+            end;
+        if Unsafe then
+            UnsafeUnitRan := true;
+    end;
+
+    local procedure NoteLock(StepNo: Integer; FirstStepNo: Integer; PerItem: Boolean; CanRestart: Boolean)
+    begin
+        LockCanRestart.Add(StepNo, CanRestart);
+        LockFirstStepNos.Add(StepNo, FirstStepNo);
+        if PerItem then
+            LockPerItemStepNos.Add(StepNo);
+    end;
+
+    /// <summary>
+    /// #612: what to do next when the step that the run's error names failed on a lock; empty for every other run.
+    /// The restart text is given only when nothing was saved and no step that ran reaches outside Business Central.
+    /// </summary>
+    internal procedure GetLockNextStep(): Text
+    var
+        StepNo: Integer;
+        CanRestart: Boolean;
+    begin
+        if not LockCanRestart.ContainsKey(RunFailedStepNo) then
+            exit('');
+        CanRestart := LockCanRestart.Get(RunFailedStepNo) and not UnsafeUnitRan;
+        foreach StepNo in FailedUnitUnsafe.Keys() do
+            if (StepNo <> RunFailedStepNo) and FailedUnitUnsafe.Get(StepNo) then
+                CanRestart := false;
+        if CanRestart then
+            exit(LockRestartNextStepTok);
+        if LockPerItemStepNos.Contains(RunFailedStepNo) then
+            exit(StrSubstNo(LockCheckItemsNextStepTok, LockFirstStepNos.Get(RunFailedStepNo)));
+        exit(StrSubstNo(LockCheckNextStepTok, LockFirstStepNos.Get(RunFailedStepNo)));
+    end;
+
+    /// <summary>#612: true when a member of the group answered a lock with status Error.</summary>
+    internal procedure IsGroupMemberLocked(): Boolean
+    begin
+        exit(GroupMemberLocked);
+    end;
+
+    /// <summary>#612: true when every member had run and the group was deleting the source rows.</summary>
+    internal procedure IsGroupDeleting(): Boolean
+    begin
+        exit(GroupDeleting);
     end;
 
     local procedure LogGroupItemSkipped(Members: List of [Integer]; PlaybookCode: Code[20]; InstanceId: Guid; IterationNo: Integer; ElementToken: JsonToken; ElementText: Text)
@@ -1069,6 +1236,7 @@ codeunit 10035547 "Playbook Runner ori"
             LogMgt.LogStep(InstanceId, PagedStep."Step No.", PageNo, PagedStep."Message Type",
                 PagedRequestText, PageResponseText, CurrentDateTime() - StartTime,
                 PageStepStatus, PageErrorText, '', Workspace.ToText(), ConfirmationNote);
+            NoteRunUnit(PagedStep, PagedRequestText, not PageSuccess, true);
             Workspace.RecordPage(PagedStep."Step No.", PagedStep."Exclude From Run Status");
             RecordStepOutcome(PagedStep, Workspace.StatusToText(PageStepStatus), false, false,
                 CurrentDateTime() - StartTime, PageErrorText, PageResponseText, 0, 0);
@@ -1442,6 +1610,7 @@ codeunit 10035547 "Playbook Runner ori"
 
         LogMgt.LogStep(InstanceId, PlaybookStep."Step No.", LogIterationNo, PlaybookStep."Message Type",
             RequestText, ResponseText, StepDuration, StepStatus, LogErrorText, '', Workspace.ToText(), ConfirmationNote, OutcomeNote);
+        NoteRunUnit(PlaybookStep, RequestText, (StepStatus = "Playbook Inst. Status ori"::Failed) or CalledRunFailed, false);
         Workspace.WriteFromResponse(PlaybookStep."Step No.", CurrentPageNo, false, ResponseText, PlaybookStep."Result Log Paths");
 
         RecordStepOutcome(PlaybookStep, Workspace.StatusToText(StepStatus), PlaybookStep.IsCheck() and CheckAnswered, ConditionHolds, StepDuration, ErrorText, ResponseText, 0, 0);
@@ -1491,6 +1660,7 @@ codeunit 10035547 "Playbook Runner ori"
         CalledRunFailed: Boolean;
         CalledErrorText: Text;
         RowErrorText: Text;
+        CalledCheckText: Text;
     begin
         if PlaybookStep.StopsAtFirstSuccess() then begin
             ExecuteSearchStep(PlaybookStep, InstanceId, ResponseStore, StepSuccess, StepsExecuted, StepsFailed, ItemsProcessed, LastResponseText);
@@ -1562,7 +1732,7 @@ codeunit 10035547 "Playbook Runner ori"
                 ChildStopped := false;
                 if ItemSuccess then
                     if PlaybookStep."Step Kind" = PlaybookStep."Step Kind"::Transform then
-                        ItemSuccess := Transform.Execute(PlaybookStep, ElementObj, ResponseText, ErrorText)
+                        ItemSuccess := ExecuteTransform(Transform, PlaybookStep, ElementObj, ResponseText, ErrorText)
                     else
                         ExecuteStepKind(PlaybookStep, RequestJson, RequestText, PreviewMode, ResponseText, ItemSuccess, ErrorText, ConfirmationNote, ChildStopped);
                 StepDuration := CurrentDateTime() - StartTime;
@@ -1638,6 +1808,7 @@ codeunit 10035547 "Playbook Runner ori"
 
                 LogMgt.LogStep(InstanceId, PlaybookStep."Step No.", PageItemOffset + i, PlaybookStep."Message Type",
                     RequestText, ResponseText, StepDuration, StepStatus, RowErrorText, ElementText, Workspace.ToText(), ConfirmationNote, OutcomeNote);
+                NoteRunUnit(PlaybookStep, RequestText, (StepStatus = "Playbook Inst. Status ori"::Failed) or IsCalledRunFailed(PlaybookStep, ResponseText, CalledCheckText), true);
                 SetIterationSuccess(PlaybookStep."Step No.", PageItemOffset + i, ItemSuccess);
                 Workspace.WriteFromResponse(PlaybookStep."Step No.", PageItemOffset + i, true, ResponseText, PlaybookStep."Result Log Paths");
                 Workspace.SetToken(Format(PlaybookStep."Step No.") + '.' + Format(PageItemOffset + i) + '._item', ElementToken);
@@ -1729,6 +1900,7 @@ codeunit 10035547 "Playbook Runner ori"
         CalledRunFailed: Boolean;
         CalledErrorText: Text;
         RowErrorText: Text;
+        CalledCheckText: Text;
     begin
         StepSuccess := false;
         SearchFailed := false;
@@ -1841,6 +2013,7 @@ codeunit 10035547 "Playbook Runner ori"
 
                 LogMgt.LogStep(InstanceId, PlaybookStep."Step No.", PageItemOffset + i, PlaybookStep."Message Type",
                     RequestText, ResponseText, StepDuration, StepStatus, RowErrorText, ElementText, Workspace.ToText(), ConfirmationNote, OutcomeNote);
+                NoteRunUnit(PlaybookStep, RequestText, (StepStatus = "Playbook Inst. Status ori"::Failed) or IsCalledRunFailed(PlaybookStep, ResponseText, CalledCheckText), true);
                 SetIterationSuccess(PlaybookStep."Step No.", PageItemOffset + i, Hit);
                 Workspace.WriteFromResponse(PlaybookStep."Step No.", PageItemOffset + i, true, ResponseText, PlaybookStep."Result Log Paths");
                 Workspace.SetToken(Format(PlaybookStep."Step No.") + '.' + Format(PageItemOffset + i) + '._item', ElementToken);
@@ -1975,7 +2148,7 @@ codeunit 10035547 "Playbook Runner ori"
         AnyStepDispatched := true;
         case Step."Step Kind" of
             Step."Step Kind"::Transform:
-                Success := Transform.Execute(Step, Input, ResponseText, ErrorText);
+                Success := ExecuteTransform(Transform, Step, Input, ResponseText, ErrorText);
             Step."Step Kind"::Message:
                 DispatchMessage(Step, PreviewMode, RequestText, ResponseText, Success, ErrorText, ConfirmationNote, ChildStopped);
             else begin
@@ -1983,6 +2156,16 @@ codeunit 10035547 "Playbook Runner ori"
                 ErrorText := UnsupportedKindErr;
             end;
         end;
+    end;
+
+    /// <summary>Maps one row and, when that fails, keeps whether a lock was the reason (#612).</summary>
+    local procedure ExecuteTransform(var Transform: Codeunit "Playbook Transform Exec ori"; Step: Record "Playbook Step ori"; Input: JsonObject; var ResponseText: Text; var ErrorText: Text): Boolean
+    begin
+        if Transform.Execute(Step, Input, ResponseText, ErrorText) then
+            exit(true);
+        CallRaised := true;
+        CallLocked := JsonHelper.IsLockAnswer(Step."Message Type", ResponseText, Transform.GetPlatformErrorCode(), CallRaised);
+        exit(false);
     end;
 
     /// <summary>
@@ -2001,9 +2184,12 @@ codeunit 10035547 "Playbook Runner ori"
         IsPlaybookCall := Step."Message Type" = "Message Type ori"::"Orchestrator.Playbook.Run";
         if IsPlaybookCall then
             CallerData := Workspace.GetData().Clone().AsObject();
-        if PreviewMode then
-            PreviewCountMgt.Run(Step, RequestText, ResponseText, StepSuccess, ErrorText, ConfirmationNote)
-        else
+        CallMade := true;
+        if PreviewMode then begin
+            PreviewCountMgt.Run(Step, RequestText, ResponseText, StepSuccess, ErrorText, ConfirmationNote);
+            CallRaised := PreviewCountMgt.DidRaise();
+            CallLocked := JsonHelper.IsLockAnswer(Step."Message Type", ResponseText, PreviewCountMgt.GetPlatformErrorCode(), CallRaised);
+        end else
             ExecuteMessageType(Step."Message Type", RequestText, ResponseText, StepSuccess, ErrorText);
         if not IsPlaybookCall then
             exit;
@@ -2064,6 +2250,8 @@ codeunit 10035547 "Playbook Runner ori"
         ErrorText := '';
         Commit();
         StepSuccess := StepExecutor.Execute(MessageType, '', RequestText, ResponseText, ErrorText);
+        CallRaised := StepExecutor.DidRaise();
+        CallLocked := JsonHelper.IsLockAnswer(MessageType, ResponseText, StepExecutor.GetPlatformErrorCode(), CallRaised);
     end;
 
     /// <summary>

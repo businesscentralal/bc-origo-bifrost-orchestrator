@@ -23,6 +23,22 @@ page 10035108 "Playbook Prepared Lines ori"
     {
         area(Content)
         {
+            group(Newer)
+            {
+                ShowCaption = false;
+                Visible = NoticeShown;
+
+                field(Notice; NoticeText)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Notice', Comment = 'is-IS=Ábending';
+                    Editable = false;
+                    MultiLine = true;
+                    ShowCaption = false;
+                    Style = Attention;
+                    ToolTip = 'Specifies why the page opened again and which values both you and someone else changed.', Comment = 'is-IS=Tilgreinir hvers vegna síðan opnaðist aftur og hvaða gildum bæði þú og annar notandi breyttuð.';
+                }
+            }
             group(Shown)
             {
                 ShowCaption = false;
@@ -317,7 +333,9 @@ page 10035108 "Playbook Prepared Lines ori"
         SavedLines: JsonArray;
         CurrentLines: JsonArray;
         EditedLines: List of [Integer];
+        LinePositions: Dictionary of [Text, Integer];
         TitleText: Text;
+        NoticeText: Text;
         LineKeyCaption: Text;
         ShownText: Text;
         OriginalText: Text;
@@ -328,6 +346,7 @@ page 10035108 "Playbook Prepared Lines ori"
         SelectedColumn: Integer;
         HasPrevious: Boolean;
         HasNext: Boolean;
+        NoticeShown: Boolean;
         Column1Used: Boolean;
         Column2Used: Boolean;
         Column3Used: Boolean;
@@ -380,6 +399,7 @@ page 10035108 "Playbook Prepared Lines ori"
         foreach Line in SavedLines do begin
             Line.AsObject().Get(LineKeyCaption, KeyToken);
             Position += 1;
+            LinePositions.Set(KeyToken.AsValue().AsText(), Position);
             Rec.Init();
             Rec.ID := Position;
             Rec.Name := CopyStr(KeyToken.AsValue().AsText(), 1, MaxStrLen(Rec.Name));
@@ -388,6 +408,29 @@ page 10035108 "Playbook Prepared Lines ori"
         if Rec.FindFirst() then;
         SetVisibleColumns();
         ShowColumns(1);
+    end;
+
+    /// <summary>Puts earlier edits on top of the saved lines and shows why the page opened again; call after SetList.</summary>
+    /// <param name="Changes">The edits from GetChanges of the page that was open before.</param>
+    /// <param name="NewNotice">The text above the lines.</param>
+    internal procedure SetEdits(Changes: JsonArray; NewNotice: Text)
+    var
+        CurrentLine: JsonObject;
+        Change: JsonToken;
+        Token: JsonToken;
+        Name: Text;
+        Position: Integer;
+    begin
+        NoticeText := NewNotice;
+        NoticeShown := true;
+        foreach Change in Changes do begin
+            Change.AsObject().Get(LineKeyCaption, Token);
+            Position := LinePositions.Get(Token.AsValue().AsText());
+            CurrentLine := GetLine(CurrentLines, Position);
+            foreach Name in Properties do
+                if Change.AsObject().Get(Name, Token) then
+                    SetCurrentValue(CurrentLine, Position, Name, Token.Clone());
+        end;
     end;
 
     /// <summary>The lines with an edited value, each with the line key and only the edited properties.</summary>
@@ -481,15 +524,20 @@ page 10035108 "Playbook Prepared Lines ori"
         CurrentLine := GetLine(CurrentLines, Rec.ID);
         if CellTexts[Column] <> EditLines.ToCellText(CurrentLine, Name) then begin
             Value := EditLines.FromCellText(GetLine(OriginalLines, Rec.ID), Name, CellTexts[Column]);
-            if CurrentLine.Contains(Name) then
-                CurrentLine.Replace(Name, Value)
-            else
-                CurrentLine.Add(Name, Value);
-            if not EditedLines.Contains(Rec.ID) then
-                EditedLines.Add(Rec.ID);
+            SetCurrentValue(CurrentLine, Rec.ID, Name, Value);
         end;
         LoadCells();
         SelectCell(Column);
+    end;
+
+    local procedure SetCurrentValue(CurrentLine: JsonObject; Position: Integer; Name: Text; Value: JsonToken)
+    begin
+        if CurrentLine.Contains(Name) then
+            CurrentLine.Replace(Name, Value)
+        else
+            CurrentLine.Add(Name, Value);
+        if not EditedLines.Contains(Position) then
+            EditedLines.Add(Position);
     end;
 
     local procedure SelectCell(Column: Integer)

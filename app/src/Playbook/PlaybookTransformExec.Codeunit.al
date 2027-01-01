@@ -19,15 +19,25 @@ codeunit 10035627 "Playbook Transform Exec ori"
     begin
         Clear(ResponseText);
         Clear(ErrorText);
+        Clear(PlatformErrorCode);
         ClearLastError();
         if not KeepIndexes then
             ClearIndexes();
         if not TryMap(Step, Input, Output) then begin
+            // A read that reports its own reason has already kept the code.
+            if PlatformErrorCode = '' then
+                PlatformErrorCode := GetLastErrorCode();
             ErrorText := GetLastErrorText();
             exit(false);
         end;
         Output.WriteTo(ResponseText);
         exit(true);
+    end;
+
+    /// <summary>#612: the platform error code of the last Execute that failed; empty when it succeeded.</summary>
+    internal procedure GetPlatformErrorCode(): Text
+    begin
+        exit(PlatformErrorCode);
     end;
 
     [TryFunction]
@@ -235,6 +245,12 @@ codeunit 10035627 "Playbook Transform Exec ori"
         ResultText: Text;
         Reason: Text;
     begin
+        // Verify reports the same row (#644). Neither stylesheet is used, so nobody has to guess which one made the result.
+        if Mapping."Argument 1" <> '' then begin
+            Mapping.CalcFields(Stylesheet);
+            if Mapping.Stylesheet.HasValue() then
+                Fail(Step, Mapping, Mapping."Argument 1", PlaybookXslt.TwoStylesheetsReason());
+        end;
         if not ResolveReference(Input, Output, Mapping."Source Path", Source) then
             Fail(Step, Mapping, Mapping."Source Path", MissingTxt);
         if not PlaybookXslt.IsArgumentValid(1, Mapping."Argument 1", Reason) then
@@ -244,16 +260,22 @@ codeunit 10035627 "Playbook Transform Exec ori"
         if not PlaybookXslt.IsArgumentValid(3, Mapping."Argument 3", Reason) then
             Fail(Step, Mapping, Mapping."Source Path", Reason);
         if Mapping."Argument 1" = '' then begin
-            if not PlaybookXslt.TryReadRow(Mapping, StylesheetText) then
+            if not PlaybookXslt.TryReadRow(Mapping, StylesheetText) then begin
+                PlatformErrorCode := GetLastErrorCode();
                 Fail(Step, Mapping, Mapping.FieldCaption(Stylesheet), GetLastErrorText());
+            end;
         end else begin
             if not ResolveReference(Input, Output, Mapping."Argument 1", Stylesheet) then
                 Fail(Step, Mapping, Mapping."Argument 1", MissingTxt);
-            if not PlaybookXslt.TryReadContent(Stylesheet, PlaybookXslt.MaxStylesheetLength(), StylesheetText) then
+            if not PlaybookXslt.TryReadContent(Stylesheet, PlaybookXslt.MaxStylesheetLength(), StylesheetText) then begin
+                PlatformErrorCode := GetLastErrorCode();
                 Fail(Step, Mapping, Mapping."Argument 1", GetLastErrorText());
+            end;
         end;
-        if not PlaybookXslt.TryTransform(Source, StylesheetText, ResultText) then
+        if not PlaybookXslt.TryTransform(Source, StylesheetText, ResultText) then begin
+            PlatformErrorCode := PlaybookXslt.GetSourceErrorCode();
             Fail(Step, Mapping, Mapping."Source Path", GetLastErrorText());
+        end;
         Result.SetValue(ResultText);
         exit(Result.AsToken());
     end;
@@ -1421,6 +1443,7 @@ codeunit 10035627 "Playbook Transform Exec ori"
         ListErrorReasons: Dictionary of [Integer, Text];
         TimedOutLines: List of [Integer];
         KeepIndexes: Boolean;
+        PlatformErrorCode: Text;
         CollectPrefixTok: Label '@collect:', Locked = true;
         RowPrefixTok: Label '@_row.', Locked = true;
         OpenTermTok: Label '''''&''(''|', Locked = true;

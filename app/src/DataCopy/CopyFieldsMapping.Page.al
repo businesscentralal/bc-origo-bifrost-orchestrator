@@ -9,7 +9,11 @@ page 10035614 "Copy Fields Mapping ori"
     Caption = 'Copy Fields Mapping', Comment = 'is-IS=Reitaafritun - vörpun';
     PageType = List;
     DelayedInsert = true;
+    // AS0035: the source table differs from release 28.0.7 on purpose. The page edits the field rules of #301;
+    // "Copy Field Mapping ori" is obsolete and its lines were converted by the upgrade.
+#pragma warning disable AS0035
     SourceTable = "Copy Field Rule ori";
+#pragma warning restore AS0035
     UsageCategory = None;
     ContextSensitiveHelpPage = 'playbooks';
 
