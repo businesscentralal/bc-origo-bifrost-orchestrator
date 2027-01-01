@@ -240,6 +240,12 @@ edit a secret — they show **Set** / **Not set** and offer *Set …* / *Clear �
 Telegram notifications additionally need a **Telegram Chat ID** on the recipient's
 `User Setup ori` record (Bifröst User Setup), added by this app's table and page extensions.
 
+`Orchestrator.Telegram.Message` refuses missing setup with `PreconditionFailed` and a translated
+`nextStep` naming who changes the setting and how to retry. This covers disabled HTTP requests,
+a missing bot token, and an empty Telegram Chat ID or absent Bifrost User Setup record.
+The error texts and permission errors are unchanged. The help errors chapter lists these setup
+refusals in English in both call languages. A valid request is refused before any Telegram request.
+
 ---
 
 ## Example Scenario
