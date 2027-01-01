@@ -177,7 +177,7 @@ codeunit 10035562 "Playbook Run Msg ori" implements "Msg Interface ori", "Msg Di
             ' itemsProcessed counts forEach iterations summed over every step, not distinct items. Do not present it to a user as a record count.' +
             ' A deadlock, a lock timeout or a change by another user outside a step is answered with status Error and the instance; check anyStepExecuted and the step log before running again.' +
             ' A playbook without steps completes at once with every counter 0.' +
-            ' The internal executor refuses Omit Commit for irreversible, missing or unknown effect contracts and for the Orchestrator types that commit on their own execute path; only posting types declare irreversible, and committing or external-write types declare write. Only explicit read and write types that do not commit are allowed. This runner still commits each step independently and does not expose a roll-back-together signal.';
+            ' The internal executor refuses Omit Commit for irreversible, missing or unknown effect contracts and for types that commit when they run: those whose effect contract says commits true (for example a send to an authority) and the Orchestrator types that do so. Only posting types declare irreversible, and committing or external-write types declare write. Only explicit read and write types that do not commit are allowed. This runner still commits each step independently and does not expose a roll-back-together signal.';
         Notes += LockNotesTok;
         Notes += LanguageNotesTok;
         Notes += RetryNotesTok;

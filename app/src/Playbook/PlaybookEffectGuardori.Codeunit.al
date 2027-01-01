@@ -13,6 +13,7 @@ codeunit 10035554 "Playbook Effect Guard ori"
 
     /// <summary>
     /// Allows only explicit read or write effects of types that do not commit; unknown contracts fail closed.
+    /// A read or write type that can commit even under Omit Commit says so with the effect key "commits": true (issue #632).
     /// Orchestrator types that commit on their own execute path declare write since issue #257 (only posting is
     /// irreversible), so they are refused by their own list before the effect is read.
     /// </summary>
@@ -47,7 +48,14 @@ codeunit 10035554 "Playbook Effect Guard ori"
         EffectName := EffectToken.AsValue().AsText();
         case EffectName of
             'read', 'write':
-                exit;
+                case GetCommitsRefusal(Effect) of
+                    'commits':
+                        Error(OmitCommitCommitsErr, PlaybookCode, StepNo, TypeName);
+                    'noContract':
+                        Error(OmitCommitNoContractErr, PlaybookCode, StepNo, TypeName);
+                    else
+                        exit;
+                end;
             'irreversible':
                 Error(OmitCommitIrreversibleErr, PlaybookCode, StepNo, TypeName);
             else
@@ -84,7 +92,7 @@ codeunit 10035554 "Playbook Effect Guard ori"
     /// Names why a type may not run under Omit Commit, without raising an error, for Verify and the commit-group refusal.
     /// </summary>
     /// <param name="MessageType">The type a step dispatches.</param>
-    /// <returns>'commits' for a type that commits on its execute path, 'irreversible' for an irreversible effect, 'noContract' for a missing or unknown effect, and an empty text when the type may run under Omit Commit.</returns>
+    /// <returns>'commits' for a type that commits on its execute path or declares "commits": true, 'irreversible' for an irreversible effect, 'noContract' for a missing or unknown effect, and an empty text when the type may run under Omit Commit.</returns>
     procedure GetOmitCommitRefusal(MessageType: Enum "Message Type ori"): Text
     var
         Contract: Interface "Msg Contract ori";
@@ -106,9 +114,32 @@ codeunit 10035554 "Playbook Effect Guard ori"
             exit('noContract');
         case EffectToken.AsValue().AsText() of
             'read', 'write':
-                exit('');
+                exit(GetCommitsRefusal(Effect));
             'irreversible':
                 exit('irreversible');
+        end;
+        exit('noContract');
+    end;
+
+    /// <summary>
+    /// Reads the optional effect key "commits" of a read or write type (issue #632): missing or false allows Omit
+    /// Commit, true refuses it, and any other value is an invalid contract. An irreversible effect is decided before
+    /// this key, because such a step always commits after itself.
+    /// </summary>
+    local procedure GetCommitsRefusal(Effect: JsonObject): Text
+    var
+        CommitsToken: JsonToken;
+        CommitsJson: Text;
+    begin
+        if not Effect.Get('commits', CommitsToken) then
+            exit('');
+        // The JSON text, because AsBoolean also converts texts and numbers.
+        CommitsToken.WriteTo(CommitsJson);
+        case CommitsJson of
+            'true':
+                exit('commits');
+            'false':
+                exit('');
         end;
         exit('noContract');
     end;
@@ -218,6 +249,9 @@ codeunit 10035554 "Playbook Effect Guard ori"
             exit('');
         Problems.Get(0, Problem);
         Problem.AsObject().Get('message', MessageToken);
+        // A run has no separate next step field, so the refusal of a type that commits carries it in the text.
+        if GetText(Problem, 'code') = SelfCommittingCodeTok then
+            exit(MessageToken.AsValue().AsText() + ' ' + GetText(Problem, 'nextStep'));
         exit(MessageToken.AsValue().AsText());
     end;
 
@@ -1173,7 +1207,7 @@ codeunit 10035554 "Playbook Effect Guard ori"
 
     var
         OmitCommitIrreversibleErr: Label 'Playbook %1 step %2 cannot run %3 under Omit Commit: its contract declares effect irreversible, so it cannot be rolled back with the chain.', Comment = '%1 = playbook code, %2 = step no, %3 = message type, is-IS=Skref %2 í keðjunni %1 getur ekki keyrt %3 með Omit Commit: samningur þess lýsir áhrifum sem ekki er hægt að afturkalla og því er ekki hægt að bakka því með keðjunni.';
-        OmitCommitCommitsErr: Label 'Playbook %1 step %2 cannot run %3 under Omit Commit: the type commits on its own execute path, so it cannot be rolled back with the chain.', Comment = '%1 = playbook code, %2 = step no, %3 = message type, is-IS=Skref %2 í keðjunni %1 getur ekki keyrt %3 með Omit Commit: tegundin staðfestir sjálf breytingar sínar og því er ekki hægt að bakka henni með keðjunni.';
+        OmitCommitCommitsErr: Label 'Playbook %1 step %2 cannot run %3 in a Commit After Step group: the type commits when it runs, so it cannot be rolled back with the group. Turn Commit After Step on for step %2 and for the step before it.', Comment = '%1 = playbook code, %2 = step no, %3 = message type, is-IS=Skref %2 í keðjunni %1 getur ekki keyrt %3 í bókunarhópi: tegundin bókar þegar hún keyrir og því er ekki hægt að bakka henni með hópnum. Kveiktu á Bóka eftir skref í skrefi %2 og í skrefinu á undan.';
         OmitCommitNoContractErr: Label 'Playbook %1 step %2 cannot run %3 under Omit Commit: the type declares no effect contract, so it is treated as not safe to roll back.', Comment = '%1 = playbook code, %2 = step no, %3 = message type, is-IS=Skref %2 í keðjunni %1 getur ekki keyrt %3 með Omit Commit: tegundin lýsir ekki yfir neinum áhrifasamningi og því er ekki talið öruggt að bakka henni.';
         ExternalNotLastCodeTok: Label 'CommitGroupExternalNotLast', Locked = true;
         ExternalTwiceCodeTok: Label 'CommitGroupExternalTwice', Locked = true;
