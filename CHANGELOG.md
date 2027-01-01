@@ -1,3 +1,8 @@
+## Unreleased — #652 (Close Abandoned Runs closes only runs the list shows)
+- **Close Abandoned Runs** in the Playbook Execution Log keeps the filters and marks of the list. Before, a filter on Status or Started At was replaced, and a list opened from **Runs to Confirm** was not respected, so runs the list did not show were closed.
+- The action needs modify rights to Playbook Instance, as **Stop Waiting Run** does.
+- No new objects, message types, labels or permissions. Changes in codeunit 10035549 and page 10035550; tests `Close652_*` in 96496.
+
 ## Unreleased — #644 (Transform XML and prepared lines: silent cases and wrong texts)
 - **Transform XML**: a row that has both a stylesheet and a path in Argument 1 now stops the run with the reason Verify gives. Before, the run used the path and ignored the stylesheet without a word. **A playbook that has both and runs today stops after the update: remove one of them.** `Orchestrator.Playbook.Verify` finds such rows.
 - **Prepared Lines**: when someone else changes the lines while the page is open, the page opens again with the newest lines and your edits on top, and names the values that both of you changed. Choose OK again to save. Before, the page closed and the edits were lost. The other refusals close the page with their reason, as before.
