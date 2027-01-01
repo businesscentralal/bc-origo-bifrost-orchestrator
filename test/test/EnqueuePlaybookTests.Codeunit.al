@@ -10048,17 +10048,25 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         RefusedTok: Label 'You do not have permission to read the setup of playbook events.', Locked = true;
         RefusedIsTok: Label 'Þú hefur ekki heimild til að lesa uppsetningu keðjuatburða.', Locked = true;
         ResponseText: Text;
+        RowsBefore: Text;
         Raised: Boolean;
         LanguageId: Integer;
         Languages: List of [Integer];
+        TableNos: List of [Integer];
     begin
         // Issue #529: a caller without the right is refused in 1033 and 1039; the same caller with only that right gets the line.
+        // The refusal does not name the table yet (#658).
         Initialize438();
         SentLine537('E529S');
         Languages.Add(1033);
         Languages.Add(1039);
+        TableNos.Add(Database::"Playbook Event ori");
+        TableNos.Add(Database::"Playbook Event Param ori");
+        TableNos.Add(Database::"Playbook Event Doc ori");
         foreach LanguageId in Languages do begin
+            RowsBefore := Refusal.TableStamps(TableNos);
             ResponseText := Refusal.DispatchLowered("Message Type ori"::"Orchestrator.EventSetup.Get", RequestTok, '', LanguageId, Raised);
+            Assert.AreEqual(RowsBefore, Refusal.TableStamps(TableNos), 'nothing changed');
             Assert.IsFalse(Raised, ResponseText);
             Assert.IsTrue(Response.ReadFrom(ResponseText), ResponseText);
             Assert.AreEqual('Error', Response.GetText('status'), 'status');
