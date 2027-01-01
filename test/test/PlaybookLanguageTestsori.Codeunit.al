@@ -294,6 +294,259 @@ codeunit 96407 "Playbook Language Tests ori"
         TempArgument.Delete();
     end;
 
+    /// <summary>#543 AC2: start a prepared confirmation using only Foundation and the full Orchestrator role.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Confirm543_AC2_Start()
+    begin
+        ExerciseFullRole543('start');
+    end;
+
+    /// <summary>#543 AC2: inspect the title and file through the card and GetRun, and see the own cue.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Confirm543_AC2_Inspect()
+    begin
+        ExerciseFullRole543('inspect');
+    end;
+
+    /// <summary>#543 AC2: confirm the starter's prepared run from its card.</summary>
+    [Test]
+    [HandlerFunctions('Confirm543Message')]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Confirm543_AC2_CardConfirm()
+    begin
+        ExerciseFullRole543('card-confirm');
+    end;
+
+    /// <summary>#543: the restricted card explicitly reports continuation in the current session.</summary>
+    [MessageHandler]
+    procedure Confirm543Message(MessageText: Text[1024])
+    begin
+        AssertHasText(MessageText, 'You cannot create background jobs. The confirmed run will continue in this session.', 'Þú getur ekki stofnað bakgrunnsverk. Staðfesta keyrslan heldur áfram í þessari setu.');
+    end;
+
+    /// <summary>#543 AC2: reject the starter's prepared run from its card.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Confirm543_AC2_CardReject()
+    begin
+        ExerciseFullRole543('card-reject');
+    end;
+
+    /// <summary>#543 AC2: confirm the starter's prepared run through Resume in the same session.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Confirm543_AC2_ResumeConfirm()
+    begin
+        ExerciseFullRole543('resume-confirm');
+    end;
+
+    /// <summary>#543 AC2: reject the starter's prepared run through Resume.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Confirm543_AC2_ResumeReject()
+    begin
+        ExerciseFullRole543('resume-reject');
+    end;
+
+    local procedure ExerciseFullRole543(Action: Text)
+    var
+        Playbook: Record "Playbook ori";
+        Step: Record "Playbook Step ori";
+        Instance: Record "Playbook Instance ori";
+        Lower: Codeunit "Library - Lower Permissions";
+        Card: TestPage "Playbook Instance Card ori";
+        Cues: TestPage "Playbook Cues ori";
+        Request: JsonObject;
+        Response: JsonObject;
+        Id: Guid;
+        FileId: Guid;
+    begin
+        // [GIVEN] All fixture writes and file staging precede the restricted scope.
+        Lower.SetOutsideO365Scope();
+        Lib.Cleanup(CodeTok);
+        FileId := Stage('[{"value":"X543"}]');
+        Build('{"file":"' + Format(FileId, 0, 4) + '"}', '_initial.file', false, Id);
+        Playbook.Get(CodeTok);
+        Step.Get(CodeTok, 10);
+        Assert.AreEqual(Step."Step Kind"::WaitForConfirmation, Step."Step Kind", 'Fixture is a confirmation step.');
+        AssertStillWaiting(Id);
+        if Action = 'start' then begin
+            FileId := Stage('[{"value":"X543"}]');
+            Playbook.SetInitialRequestTemplate('{"file":"' + Format(FileId, 0, 4) + '"}');
+            Playbook.Description := 'X543 restricted start';
+            Playbook.Modify();
+        end;
+        Commit();
+        Lower.SetExactPermissionSet('BIFROST Full ori');
+        Lower.AddPermissionSet('BIFROST API ori');
+        Lower.AddPermissionSet('BIFROST Orchestr ori');
+        // [WHEN] Each action has its own test and therefore its own permission result.
+        case Action of
+            'start':
+                begin
+                    Request.Add('playbookCode', Playbook.Code);
+                    Request.Add('ignoreWarnings', true);
+                    Response := Dispatch543("Message Type ori"::"Orchestrator.Playbook.Run", Request);
+                    Assert.AreEqual('Success', Response.GetText('status'), 'Restricted start: ' + Format(Response));
+                    Evaluate(Id, Response.GetText('instanceId'));
+                    Instance.Get(Id);
+                    Assert.AreEqual(Instance.Status::"Waiting for Confirmation", Instance.Status, 'Restricted start reaches the confirmation: ' + Instance."Error Text");
+                end;
+            'inspect':
+                begin
+                    Card.OpenView();
+                    Card.GoToKey(Id);
+                    Card.ConfirmationTitle.AssertEquals('Confirm prepared data');
+                    Assert.IsTrue(Card.ConfirmationFiles.First(), 'The card shows the prepared file.');
+                    Card.ConfirmationFiles."File Name".AssertEquals('X469.json');
+                    Card.Close();
+                    Request.Add('instanceId', Format(Id, 0, 4));
+                    Response := Dispatch543("Message Type ori"::"Orchestrator.Playbook.GetRun", Request);
+                    Assert.AreEqual('Success', Response.GetText('status'), 'GetRun: ' + Format(Response));
+                    Assert.AreEqual('Confirm prepared data', Response.GetText('title'), 'GetRun title.');
+                    Assert.AreEqual(1, Response.GetArray('files').Count(), 'GetRun file metadata.');
+                    Request.Add('stagingId', Format(FileId, 0, 4));
+                    Response := Dispatch543("Message Type ori"::"Orchestrator.Playbook.GetRun", Request);
+                    Assert.AreEqual('Success', Response.GetText('status'), 'GetRun file: ' + Format(Response));
+                    Assert.AreEqual(1, Response.GetArray('rows').Count(), 'Prepared file contents are readable.');
+                    Cues.OpenView();
+                    Assert.IsTrue(Cues.RunsToConfirm.AsInteger() > 0, 'The starter sees the own waiting run in the cue.');
+                    Cues.Close();
+                end;
+            'card-confirm', 'card-reject':
+                begin
+                    Card.OpenView();
+                    Card.GoToKey(Id);
+                    if Action = 'card-confirm' then
+                        Card.ConfirmRun.Invoke()
+                    else
+                        Card.RejectRun.Invoke();
+                    Card.Close();
+                end;
+            'resume-confirm', 'resume-reject':
+                begin
+                    Request.Add('instanceId', Format(Id, 0, 4));
+                    if Action = 'resume-confirm' then
+                        Request.Add('decision', 'confirm')
+                    else
+                        Request.Add('decision', 'reject');
+                    Request.Add('background', false);
+                    Response := Dispatch543("Message Type ori"::"Orchestrator.Playbook.Resume", Request);
+                    Assert.AreEqual('Success', Response.GetText('status'), 'Resume: ' + Format(Response));
+                end;
+        end;
+        // [THEN] No Job Queue role is required: accepted confirmation completes in this session.
+        if Action.Contains('confirm') or Action.Contains('reject') then begin
+            Instance.Get(Id);
+            if Action.Contains('confirm') then
+                Assert.AreEqual(Instance.Status::Completed, Instance.Status, 'Own confirmation completes synchronously.')
+            else
+                Assert.AreEqual(Instance.Status::Rejected, Instance.Status, 'Own rejection ends the run.');
+        end;
+        Lower.SetOutsideO365Scope();
+        Lib.Cleanup(CodeTok);
+    end;
+
+    local procedure Dispatch543(MessageType: Enum "Message Type ori"; Request: JsonObject): JsonObject
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+    begin
+        TempArgument.Init();
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(Request);
+        Dispatch.ExecuteInSessionLanguage(MessageType, TempArgument);
+        exit(TempArgument.GetResponseJson());
+    end;
+
+    /// <summary>#543 AC1: legacy stored values are translated for each reader; blank and unknown values are preserved.</summary>
+    [Test]
+    procedure Confirm543_AC1_StoredSources()
+    var
+        Instance: Record "Playbook Instance ori";
+        Card: TestPage "Playbook Instance Card ori";
+        Id: Guid;
+        LanguageId: Integer;
+        SavedLanguage: Integer;
+        Sources: List of [Text];
+        Source: Text;
+        Expected: Text;
+    begin
+        Sources.Add('Run log');
+        Sources.Add('Message type');
+        Sources.Add('');
+        Sources.Add('X543 unknown');
+        SavedLanguage := GlobalLanguage();
+        Build('', '', false, Id);
+        foreach LanguageId in Languages548() do begin
+            GlobalLanguage(LanguageId);
+            foreach Source in Sources do begin
+                Instance.Get(Id);
+                Instance."Answer Source" := CopyStr(Source, 1, MaxStrLen(Instance."Answer Source"));
+                Instance."Answered At" := CurrentDateTime();
+                Instance.Modify();
+                Expected := Source;
+                case Source of
+                    'Run log': Expected := Pick(LanguageId, 'Run log', 'Keyrsluskrá');
+                    'Message type': Expected := Pick(LanguageId, 'Message type', 'Skilaboðagerð');
+                end;
+                Card.OpenView();
+                Card.GoToKey(Id);
+                Card."Answer Source".AssertEquals(Expected);
+                Card.Close();
+                Instance.Get(Id);
+                Assert.AreEqual(Source, Instance."Answer Source", 'Reading the card never changes stored audit text.');
+            end;
+        end;
+        GlobalLanguage(SavedLanguage);
+        Lib.Cleanup(CodeTok);
+    end;
+
+    /// <summary>#543 AC3, AC5: the full set never grants answering another user's run, from card or Resume.</summary>
+    [Test]
+    [HandlerFunctions('Confirm543Message')]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Confirm543_AC3_ForeignRunRefused()
+    var
+        Instance: Record "Playbook Instance ori";
+        Lower: Codeunit "Library - Lower Permissions";
+        Card: TestPage "Playbook Instance Card ori";
+        Request: JsonObject;
+        Response: JsonObject;
+        Id: Guid;
+    begin
+        Lower.SetOutsideO365Scope();
+        Lib.Cleanup(CodeTok);
+        Build('', '', false, Id);
+        MakeForeign(Id);
+        Lower.SetExactPermissionSet('BIFROST Full ori');
+        Lower.AddPermissionSet('BIFROST API ori');
+        Lower.AddPermissionSet('BIFROST Orchestr ori');
+        Card.OpenView();
+        Card.GoToKey(Id);
+        asserterror Card.ConfirmRun.Invoke();
+        AssertHasText(GetLastErrorText(), 'You may not answer a run that another user started.', 'Þú mátt ekki svara keyrslu sem annar notandi ræsti.');
+        asserterror Card.RejectRun.Invoke();
+        AssertHasText(GetLastErrorText(), 'You may not answer a run that another user started.', 'Þú mátt ekki svara keyrslu sem annar notandi ræsti.');
+        Card.Close();
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('decision', 'confirm');
+        Request.Add('background', false);
+        Response := Dispatch543("Message Type ori"::"Orchestrator.Playbook.Resume", Request);
+        Assert.AreEqual('Error', Response.GetText('status'), 'Resume refuses another user''s confirmation.');
+        AssertHasText(Response.GetText('error'), 'The run is unknown or is not waiting for confirmation.', 'Keyrslan er óþekkt eða bíður ekki staðfestingar.');
+        Request.Replace('decision', 'reject');
+        Response := Dispatch543("Message Type ori"::"Orchestrator.Playbook.Resume", Request);
+        Assert.AreEqual('Error', Response.GetText('status'), 'Resume refuses another user''s rejection.');
+        AssertHasText(Response.GetText('error'), 'The run is unknown or is not waiting for confirmation.', 'Keyrslan er óþekkt eða bíður ekki staðfestingar.');
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::"Waiting for Confirmation", Instance.Status, 'No foreign answer changes the run.');
+        Assert.AreEqual(0DT, Instance."Answered At", 'No foreign answer is audited.');
+        Lower.SetOutsideO365Scope();
+        Lib.Cleanup(CodeTok);
+    end;
+
     local procedure SummaryRequest(): Text
     begin
         exit('{"messageTypes":["Orchestrator.Playbook.Run"],"detail":"summary"}');
@@ -4687,6 +4940,205 @@ codeunit 96407 "Playbook Language Tests ori"
         exit(SessionInformation.SqlRowsRead() - StartRows);
     end;
 
+    // ---- #628: prepared-line help and permission terminology ----
+
+    var
+        C628CodeTok: Label 'X628', Locked = true;
+        C628LinesTok: Label '[{"lineNo":10000,"accountNo":"8110","dimensionCode":"SALES","description":"Paper","amount":120},{"lineNo":20000,"accountNo":"8120","dimensionCode":"SALES","description":"Ink","amount":80},{"lineNo":30000,"accountNo":"8130","dimensionCode":"PROD","description":"Folders","amount":50}]', Locked = true;
+
+    /// <summary>AC1: a protected amount is absent from Prepared Lines and retained in Workspace.</summary>
+    [Test]
+    [HandlerFunctions('PreparedLinesDialog')]
+    procedure C628_AC1_AmountExcluded()
+    begin
+        // Story #628, AC1 | Time: no date dependency | Risk: None
+        ReviewC628Columns(false);
+    end;
+
+    /// <summary>AC1: an explicitly editable amount is a visible column.</summary>
+    [Test]
+    [HandlerFunctions('PreparedLinesDialog')]
+    procedure C628_AC1_AmountIncluded()
+    begin
+        // Story #628, AC1 | Time: no date dependency | Risk: None
+        ReviewC628Columns(true);
+    end;
+
+    /// <summary>AC2: both locales return the same accurate English confirmation help through the public type.</summary>
+    [Test]
+    procedure C628_AC2_OverviewInBothLanguages()
+    var
+        Request: JsonObject;
+        Response: JsonObject;
+        Overview: Text;
+        EnglishOverview: Text;
+        LanguageId: Integer;
+    begin
+        // Story #628, AC2 | Time: no date dependency | Risk: None
+        foreach LanguageId in GetLanguages() do begin
+            Response := CallInLanguage("Message Type ori"::"Help.Orchestrator.Get", Request, LanguageId);
+            Assert.AreEqual('Success', Response.GetText('status'), 'The overview is available.');
+            Overview := Response.GetObject('result').GetText('markdown');
+            Assert.IsTrue(Overview.Contains('shows the line key and the editable properties only'), 'Only the displayed columns are promised.');
+            Assert.IsTrue(Overview.Contains('Other properties of the line, such as the amount, are kept unchanged and can be read in **Workspace** on the run.'), 'The retained values are explained.');
+            Assert.IsTrue(Overview.Contains('Include a property that tells the reader what the line is about, such as the description, or put it in the confirmation text.'), 'The author is advised to explain each line.');
+            Assert.IsTrue(Overview.Contains('Never make a property editable only to show it.'), 'Visibility alone does not justify editing.');
+            Assert.IsFalse(Overview.Contains('The amount is shown but cannot change'), 'The false amount promise is gone.');
+            Assert.IsFalse(Overview.Contains('opens the same lines'), 'The page is not described as showing every property.');
+            Overview := CopyStr(Overview, StrPos(Overview, '## Wait for Confirmation'));
+            if LanguageId = 1033 then
+                EnglishOverview := Overview
+            else
+                Assert.AreEqual(EnglishOverview, Overview, 'Help remains English in both locales.');
+        end;
+    end;
+
+    /// <summary>AC3: restricted page callers get the exact localized refusals, and the foreign run stays unchanged.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure C628_AC3_ConfirmationRefusals()
+    var
+        Confirmation: Codeunit "Playbook Confirmation ori";
+        Lower: Codeunit "Library - Lower Permissions";
+        Changes: JsonToken;
+        Version: JsonToken;
+        Refusal: Text;
+        Before: Text;
+        Id: Guid;
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+        NewVersion: Integer;
+        ChangedLines: Integer;
+    begin
+        // Story #628, AC3 | Time: no date dependency | Risk: None
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in GetLanguages() do begin
+            GlobalLanguage(LanguageId);
+            Lower.SetOutsideO365Scope();
+            Id := BuildC628('accountNo,dimensionCode,description');
+            MakeForeign(Id);
+            Before := Snapshot(Id);
+            SetRunRole(Lower, 'BIFROST PlaybVw ori');
+            Assert.IsFalse(Confirmation.Answer(Id, 'confirm', '', false, true, Refusal), 'A viewer cannot answer another user''s run on the page.');
+            Assert.AreEqual(Pick(LanguageId,
+                'You may not answer a run that another user started. The permission set Bifrost Confirm Prepared Runs is needed to confirm it.',
+                'Þú mátt ekki svara keyrslu sem annar notandi ræsti. Heimildasamstæðuna Bifröst staðfesta tilbúnar keyrslur þarf til að staðfesta hana.'), Refusal, 'The answer refusal uses the supported term and grammar.');
+            Version.ReadFrom('1');
+            Changes.ReadFrom('[{"lineNo":10000,"accountNo":"9001"}]');
+            Confirmation.SetVersion(Version);
+            Assert.IsFalse(Confirmation.UpdateLines(Id, Changes, true, NewVersion, ChangedLines, Refusal), 'A viewer cannot change another user''s lines on the page.');
+            Assert.AreEqual(Pick(LanguageId,
+                'You may not change the lines of a run that another user started. The permission set Bifrost Confirm Prepared Runs is needed.',
+                'Þú mátt ekki breyta línum keyrslu sem annar notandi ræsti. Heimildasamstæðuna Bifröst staðfesta tilbúnar keyrslur þarf til þess.'), Refusal, 'The update refusal uses the supported term and grammar.');
+            Lower.SetOutsideO365Scope();
+            Assert.AreEqual(Before, Snapshot(Id), 'Both refusals leave the run, list and log unchanged.');
+            CleanC628();
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure ReviewC628Columns(IncludeAmount: Boolean)
+    var
+        Confirmation: Codeunit "Playbook Confirmation ori";
+        Id: Guid;
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+        PropertyNames: Text[2048];
+        Title: Text;
+        Body: Text;
+        WorkspaceText: Text;
+        Before: Text;
+        Expiry: DateTime;
+        PreparedAt: DateTime;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in GetLanguages() do begin
+            GlobalLanguage(LanguageId);
+            PropertyNames := 'accountNo,dimensionCode,description';
+            LinesMode := '628hidden';
+            if IncludeAmount then begin
+                PropertyNames += ',amount';
+                LinesMode := '628shown';
+            end;
+            Id := BuildC628(PropertyNames);
+            Before := Snapshot(Id);
+            Confirmation.GetPageDetails(Id, Title, Body, Expiry, WorkspaceText, PreparedAt);
+            Assert.IsTrue(WorkspaceText.Contains('"amount":120'), 'Workspace retains the first amount.');
+            Assert.IsTrue(WorkspaceText.Contains('"amount":80'), 'Workspace retains the second amount.');
+            Assert.IsTrue(WorkspaceText.Contains('"amount":50'), 'Workspace retains the third amount.');
+            LinesOpened := 0;
+            Confirmation.OpenLines(Id, PreparedAt);
+            Assert.AreEqual(1, LinesOpened, 'The real Prepared Lines page opened.');
+            Assert.AreEqual(Before, Snapshot(Id), 'Review without edits preserves all properties.');
+            CleanC628();
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure BuildC628(PropertyNames: Text[2048]): Guid
+    var
+        Request: JsonObject;
+    begin
+        CleanC628();
+        Lib.CreatePlaybook(C628CodeTok);
+        AddEditStep(C628CodeTok, 10, '@_initial.lines', 'lineNo', PropertyNames);
+        Commit();
+        Request.ReadFrom('{"lines":' + C628LinesTok + '}');
+        exit(StartPlaybook(C628CodeTok, Request));
+    end;
+
+    local procedure CleanC628()
+    begin
+        DeleteRuns(C628CodeTok);
+        Lib.Cleanup(C628CodeTok);
+        Commit();
+    end;
+
+    local procedure InspectC628Columns(var LinesPage: TestPage "Playbook Prepared Lines ori")
+    var
+        LineNo: Integer;
+        ExpectedAmount: Integer;
+        ExpectedDescription: Text;
+    begin
+        Assert.AreEqual('lineNo', LinesPage.LineKey.Caption(), 'The line key identifies the line.');
+        Assert.AreEqual('accountNo', LinesPage.Column1.Caption(), 'The account is shown.');
+        Assert.AreEqual('dimensionCode', LinesPage.Column2.Caption(), 'The dimension is shown.');
+        Assert.AreEqual('description', LinesPage.Column3.Caption(), 'The description explains the line.');
+        Assert.IsFalse(LinesPage.LineKey.Editable(), 'The line key stays protected.');
+        Assert.AreEqual(LinesMode = '628shown', LinesPage.Column4.Visible(), 'Amount is shown only when named in Editable Properties.');
+        Assert.IsFalse(LinesPage.Column5.Visible(), 'No other property column is shown.');
+        LinesPage.First();
+        for LineNo := 1 to 3 do begin
+            case LineNo of
+                1:
+                    begin
+                        ExpectedDescription := 'Paper';
+                        ExpectedAmount := 120;
+                    end;
+                2:
+                    begin
+                        ExpectedDescription := 'Ink';
+                        ExpectedAmount := 80;
+                    end;
+                3:
+                    begin
+                        ExpectedDescription := 'Folders';
+                        ExpectedAmount := 50;
+                    end;
+            end;
+            Assert.AreEqual(Format(LineNo * 10000, 0, 9), LinesPage.LineKey.Value(), 'All three line keys are shown.');
+            Assert.AreEqual(ExpectedDescription, LinesPage.Column3.Value(), 'Each description identifies its line.');
+            if LinesMode = '628shown' then begin
+                Assert.AreEqual('amount', LinesPage.Column4.Caption(), 'Amount is the fourth editable property.');
+                Assert.IsTrue(LinesPage.Column4.Editable(), 'An included amount is editable.');
+                LinesPage.Column4.AssertEquals(ExpectedAmount);
+            end;
+            if LineNo < 3 then
+                Assert.IsTrue(LinesPage.Next(), 'The next fixture line is present.');
+        end;
+        Assert.IsFalse(LinesPage.Next(), 'There are exactly three lines.');
+    end;
+
     // ---- #560: editable lines ----
 
     var
@@ -5489,6 +5941,8 @@ codeunit 96407 "Playbook Language Tests ori"
     begin
         LinesOpened += 1;
         case LinesMode of
+            '628hidden', '628shown':
+                InspectC628Columns(LinesPage);
             'edit', 'cancel':
                 EditThreeLines(LinesPage);
             'review':

@@ -118,6 +118,7 @@ table 10035542 "Playbook Instance ori"
         field(113; "Answer Source"; Text[30])
         {
             Caption = 'Answer Source', Comment = 'is-IS=Uppruni svars';
+            AllowInCustomizations = Never;
             DataClassification = CustomerContent;
         }
         field(114; "List Version"; Integer)

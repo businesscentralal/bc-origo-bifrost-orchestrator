@@ -131,9 +131,10 @@ page 10035549 "Playbook Instance Card ori"
                     ApplicationArea = All;
                     ToolTip = 'Specifies the reason recorded with the answer.', Comment = 'is-IS=Tilgreinir ástæðuna sem var skráð með svarinu.';
                 }
-                field("Answer Source"; Rec."Answer Source")
+                field("Answer Source"; AnswerSourceText)
                 {
                     ApplicationArea = All;
+                    Caption = 'Answer Source', Comment = 'is-IS=Uppruni svars';
                     ToolTip = 'Specifies whether the answer came from the run log or a message type.', Comment = 'is-IS=Tilgreinir hvort svarið kom úr keyrsluskrá eða skilaboðagerð.';
                 }
             }
@@ -287,6 +288,9 @@ page 10035549 "Playbook Instance Card ori"
         PreparedAt: DateTime;
         StartedByName: Text;
         AnsweredByName: Text;
+        AnswerSourceText: Text;
+        RunLogLbl: Label 'Run log', Comment = 'is-IS=Keyrsluskrá';
+        MessageTypeLbl: Label 'Message type', Comment = 'is-IS=Skilaboðagerð';
         CanStopRun: Boolean;
         CanOpenLines: Boolean;
         IsAnswered: Boolean;
@@ -299,6 +303,14 @@ page 10035549 "Playbook Instance Card ori"
         LoadConfirmation();
         StartedByName := Confirmation.GetUserName(Rec."Initiated By");
         AnsweredByName := Confirmation.GetUserName(Rec."Answered By");
+        case Rec."Answer Source" of
+            'Run log':
+                AnswerSourceText := RunLogLbl;
+            'Message type':
+                AnswerSourceText := MessageTypeLbl;
+            else
+                AnswerSourceText := Rec."Answer Source";
+        end;
         // The Web Client does not hide a group on a comparison with 0DT in the Visible property.
         IsAnswered := Rec."Answered At" <> 0DT;
         CanOpenLines := (Rec.Status = Rec.Status::"Waiting for Confirmation") and Confirmation.CanOpenLines(Rec.ID);
