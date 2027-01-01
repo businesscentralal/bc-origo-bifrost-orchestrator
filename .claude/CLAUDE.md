@@ -22,6 +22,7 @@ Tests: 96400-96499 (moved 2026-09-05 from the originally proposed 96300-96399: t
 ### Object IDs in use / free
 - #623: test permission set 96435 `Orch T AppSet ori` grants only direct NAV App Setting read for the restricted Telegram setup-refusal caller. Tests extend 96422 and 96452.
 - #600: page 10035111 `Playbook Confirm Details ori`. Tests `AC600_*` extend 96407 (no free test codeunit ID).
+- #624: no new object IDs; internal event `OnBeforeSendRequest` on `Telegram Send ori` (10035586). Tests `T624_*` extend 96403 (now a manual subscriber with `TestHttpRequestPolicy = BlockOutboundRequests`).
 - #560: codeunits 10035131 `Playbook Edit Lines ori`, 10035132 `Playbook Edit Verify ori` and 10035133 `Playbook UpdateRun Msg ori`, page 10035108 `Playbook Prepared Lines ori`, message type value 10035133, fields 181–183 on `Playbook Step ori`, field 114 on `Playbook Instance ori` (10035128 and 10035129 are used by PR #593). Tests `L560_*` extend 96407.
 - #401: no product objects; test table 96407 `Card Charge Fixture ori`, enumextension 96449 `Card Charge Test Types ori`, message type values 96492-96496. Tests `AC401_*` in 96444 (no free test codeunit ID).
 - #573: pages 10035487 `Playbook Event Guide ori` and 10035488 `Playbook Event Choices ori`, codeunit 10035125 `Playbook Event Guide ori`; test permission sets 96432 `Orch T SendPrf ori` and 96433 `Orch T Assert ori`. Tests `Guide573_*` in 96414 (no free test codeunit ID).
