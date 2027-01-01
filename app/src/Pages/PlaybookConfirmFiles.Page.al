@@ -40,14 +40,16 @@ page 10035105 "Playbook Confirm Files ori"
         }
     }
 
-    /// <summary>Copies only metadata from the protected file store.</summary>
+    /// <summary>Copies only metadata from the protected file store. The rows are written through a second record, so the link filter of a host page stays.</summary>
     internal procedure SetRun(InstanceId: Guid)
     var
+        TempFile: Record "Playbook Confirm File ori" temporary;
         Confirmation: Codeunit "Playbook Confirmation ori";
     begin
-        Rec.Reset();
-        Rec.DeleteAll();
-        Confirmation.CopyFileMetadata(InstanceId, Rec);
+        TempFile.Copy(Rec, true);
+        TempFile.Reset();
+        TempFile.DeleteAll();
+        Confirmation.CopyFileMetadata(InstanceId, TempFile);
         CurrPage.Update(false);
     end;
 }
