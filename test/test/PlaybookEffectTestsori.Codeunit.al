@@ -276,8 +276,10 @@ codeunit 96461 "Playbook Effect Tests ori"
     end;
 
     local procedure CommitsRefusal(PlaybookCode: Text; StepNo: Integer; TypeName: Text): Text
+    var
+        RefusalTok: Label 'Playbook %1 step %2 cannot run %3 in a Commit After Step group: the type commits when it runs, so it cannot be rolled back with the group. Turn Commit After Step on for step %2 and for the step before it.', Locked = true;
     begin
-        exit(StrSubstNo('Playbook %1 step %2 cannot run %3 in a Commit After Step group: the type commits when it runs, so it cannot be rolled back with the group. Turn Commit After Step on for step %2 and for the step before it.', PlaybookCode, StepNo, TypeName));
+        exit(StrSubstNo(RefusalTok, PlaybookCode, StepNo, TypeName));
     end;
 
     local procedure AssertCommittingRefused(MessageType: Enum "Message Type ori")
