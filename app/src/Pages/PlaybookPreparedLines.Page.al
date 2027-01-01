@@ -34,6 +34,7 @@ page 10035108 "Playbook Prepared Lines ori"
                     Caption = 'Notice', Comment = 'is-IS=Ábending';
                     Editable = false;
                     MultiLine = true;
+                    ShowCaption = false;
                     Style = Attention;
                     ToolTip = 'Specifies why the page opened again and which values both you and someone else changed.', Comment = 'is-IS=Tilgreinir hvers vegna síðan opnaðist aftur og hvaða gildum bæði þú og annar notandi breyttuð.';
                 }
