@@ -905,8 +905,12 @@ codeunit 96416 "Report Msg Tests"
     local procedure SaveAsLowered(Request: Text; LanguageId: Integer; var Raised: Boolean): Text
     var
         Refusal: Codeunit "Orch Dispatch Helper ori";
+        ExtraSet: Code[20];
     begin
-        exit(Refusal.DispatchLowered("Message Type ori"::"Orchestrator.Report.SaveAs", Request, '', LanguageId, Raised));
+        // With a chosen layout Business Central reads Company Information and Country/Region before the first data item.
+        if Request.Contains('"layoutName"') then
+            ExtraSet := 'Orch T MarkInd ori';
+        exit(Refusal.DispatchLowered("Message Type ori"::"Orchestrator.Report.SaveAs", Request, ExtraSet, LanguageId, Raised));
     end;
 
     local procedure AssertRefusedRender(Response: Text; Raised: Boolean)
@@ -915,6 +919,7 @@ codeunit 96416 "Report Msg Tests"
     begin
         Assert.IsFalse(Raised, Response);
         Assert.IsTrue(ResponseJson.ReadFrom(Response), Response);
+        Assert.IsTrue(ResponseJson.Contains('code'), Response);
         Assert.AreEqual('PermissionDenied', ResponseJson.GetText('code'), Response);
     end;
 
