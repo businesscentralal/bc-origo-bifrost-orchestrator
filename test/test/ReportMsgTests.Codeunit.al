@@ -855,6 +855,8 @@ codeunit 96416 "Report Msg Tests"
 
         LowerPermissions.SetExactPermissionSet('LOGIN');
         LowerPermissions.AddPermissionSet('Orch T MarkInd ori');
+        // Execute rights only, so Assert runs when this test is the first one; the marker right stays indirect.
+        LowerPermissions.AddPermissionSet('Orch Exec Only ori');
         Assert.IsFalse(Marker.ReadPermission(), 'The right must be indirect only');
         LowerPermissions.SetOutsideO365Scope();
 
