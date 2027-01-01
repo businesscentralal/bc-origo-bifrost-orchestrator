@@ -1821,7 +1821,7 @@ codeunit 96407 "Playbook Language Tests ori"
     end;
 
     [Test]
-    procedure Confirm469_AC05_ListDetailsCountAndAudit()
+    procedure Confirm469_AC05_ListDetailsAndAudit()
     var
         Runs: TestPage "Playbook Instances ori";
         Card: TestPage "Playbook Instance Card ori";
@@ -1830,8 +1830,7 @@ codeunit 96407 "Playbook Language Tests ori"
         Build('', '', false, Id);
         Runs.OpenView();
         Runs.GoToKey(Id);
-        Assert.IsTrue(Runs.WaitingCount.AsInteger() > 0, 'Waiting count is visible.');
-        Assert.AreEqual('Confirm prepared data', Runs.ConfirmationTitle.Value(), 'Selected run title is visible on the list.');
+        Assert.AreEqual('Confirm prepared data', Runs.ConfirmationDetails.ConfirmationTitle.Value(), 'Selected run title is visible on the list.');
         Assert.IsTrue(Runs.ConfirmRun.Enabled(), 'List uses waiting action state.');
         Runs.Close();
         AssertDecision(Id, 'reject', true);
@@ -4938,6 +4937,305 @@ codeunit 96407 "Playbook Language Tests ori"
         StartRows := SessionInformation.SqlRowsRead();
         RunCues.CountRuns(RunCues.WindowStartAt(CurrentDateTime()), Recent, Failed, Running, Waiting);
         exit(SessionInformation.SqlRowsRead() - StartRows);
+    end;
+
+    /// <summary>Issue 600 AC2, AC3: each waiting run shows its own title, text, expiry and files, also when it has no files.</summary>
+    [Test]
+    procedure AC600_WaitingRunsShowTheirOwnDetailsAndFiles()
+    var
+        Runs: TestPage "Playbook Instances ori";
+        SavedLanguage: Integer;
+        LanguageId: Integer;
+        FirstId: Guid;
+        SecondId: Guid;
+    begin
+        SavedLanguage := GlobalLanguage();
+        BuildTwoWaiting600(FirstId, SecondId);
+        foreach LanguageId in Languages548() do begin
+            GlobalLanguage(LanguageId);
+            Runs.OpenView();
+            AssertShown600(Runs, FirstId, 'Confirm prepared data', 'Review files before continuing', 2);
+            AssertShown600(Runs, SecondId, 'Second run title', 'Second run text', 0);
+            AssertShown600(Runs, FirstId, 'Confirm prepared data', 'Review files before continuing', 2);
+            Assert.AreEqual(ByLanguage600(LanguageId, 'Title', 'Titill'), Runs.ConfirmationDetails.ConfirmationTitle.Caption(), 'Title caption');
+            Assert.AreEqual(ByLanguage600(LanguageId, 'Text', 'Texti'), Runs.ConfirmationDetails.ConfirmationText.Caption(), 'Text caption');
+            Assert.AreEqual(ByLanguage600(LanguageId, 'Expires At', 'Rennur út'), Runs.ConfirmationDetails.ConfirmationExpiry.Caption(), 'Expiry caption');
+            Runs.Close();
+            GlobalLanguage(SavedLanguage);
+        end;
+        Lib.Cleanup(CodeTok);
+    end;
+
+    /// <summary>Issue 600 AC2: moving from a waiting run to a run in any other status hides both parts.</summary>
+    [Test]
+    procedure AC600_EveryOtherStatusHidesBothParts()
+    var
+        Other: Record "Playbook Instance ori";
+        Runs: TestPage "Playbook Instances ori";
+        StatusNo: Integer;
+        SavedLanguage: Integer;
+        LanguageId: Integer;
+        Id: Guid;
+    begin
+        SavedLanguage := GlobalLanguage();
+        Build('', '', false, Id);
+        Other.Init();
+        Other.ID := CreateGuid();
+        Other."Playbook Code" := CodeTok;
+        Other."Started At" := CurrentDateTime();
+        Other."Initiated By" := UserSecurityId();
+        Other.Insert(false);
+        foreach LanguageId in Languages548() do
+            foreach StatusNo in Enum::"Playbook Inst. Status ori".Ordinals() do
+                if StatusNo <> Enum::"Playbook Inst. Status ori"::"Waiting for Confirmation".AsInteger() then begin
+                    Other.Status := Enum::"Playbook Inst. Status ori".FromInteger(StatusNo);
+                    Other.Modify(false);
+                    Commit();
+                    GlobalLanguage(LanguageId);
+                    Runs.OpenView();
+                    AssertShown600(Runs, Id, 'Confirm prepared data', 'Review files before continuing', 0);
+                    Runs.GoToKey(Other.ID);
+                    AssertHidden600(Runs, Format(Other.Status));
+                    Assert.IsFalse(Runs.ConfirmRun.Enabled(), 'Confirm is disabled: ' + Format(Other.Status));
+                    Assert.IsFalse(Runs.RejectRun.Enabled(), 'Reject is disabled: ' + Format(Other.Status));
+                    Runs.Close();
+                    GlobalLanguage(SavedLanguage);
+                end;
+        Lib.Cleanup(CodeTok);
+    end;
+
+    /// <summary>Issue 600 AC2: a list that is empty from the start shows neither part, and a list that gets its runs back shows the selected one.</summary>
+    [Test]
+    procedure AC600_ListEmptyFromTheStartHidesBothParts()
+    var
+        NoRuns: Record "Playbook Instance ori";
+        Runs: TestPage "Playbook Instances ori";
+        SavedLanguage: Integer;
+        LanguageId: Integer;
+        Id: Guid;
+    begin
+        SavedLanguage := GlobalLanguage();
+        Build('', '', false, Id);
+        NoRuns.SetRange("Playbook Code", 'X600-NONE');
+        foreach LanguageId in Languages548() do begin
+            GlobalLanguage(LanguageId);
+            Runs.Trap();
+            Page.Run(Page::"Playbook Instances ori", NoRuns);
+            AssertHidden600(Runs, 'empty from the start');
+            Runs.Close();
+            Runs.OpenView();
+            AssertShown600(Runs, Id, 'Confirm prepared data', 'Review files before continuing', 0);
+            Runs.Filter.SetFilter("Playbook Code", 'X600-NONE');
+            Assert.IsFalse(Runs.First(), 'The filter empties the list.');
+            Runs.Filter.SetFilter("Playbook Code", CodeTok);
+            AssertShown600(Runs, Id, 'Confirm prepared data', 'Review files before continuing', 0);
+            Runs.Close();
+            GlobalLanguage(SavedLanguage);
+        end;
+        Lib.Cleanup(CodeTok);
+    end;
+
+    /// <summary>Issue 600 AC2: a filter that empties the list leaves nothing of the selected run in the parts, and the run card still lists its own files.</summary>
+    [Test]
+    procedure AC600_FilterThatEmptiesTheListClearsBothParts()
+    var
+        Runs: TestPage "Playbook Instances ori";
+        SavedLanguage: Integer;
+        LanguageId: Integer;
+        FirstId: Guid;
+        SecondId: Guid;
+    begin
+        SavedLanguage := GlobalLanguage();
+        BuildTwoWaiting600(FirstId, SecondId);
+        foreach LanguageId in Languages548() do begin
+            GlobalLanguage(LanguageId);
+            // [GIVEN] A waiting run with two files is selected.
+            Runs.OpenView();
+            AssertShown600(Runs, FirstId, 'Confirm prepared data', 'Review files before continuing', 2);
+            // [WHEN] A filter empties the list.
+            Runs.Filter.SetFilter("Playbook Code", 'X600-NONE');
+            Assert.IsFalse(Runs.First(), 'The filter empties the list.');
+            // [THEN] No title, text, expiry or file of the run is left.
+            Assert.IsFalse(Runs.ConfirmationDetails.ConfirmationTitle.Visible(), 'The title is hidden.');
+            Assert.IsFalse(Runs.ConfirmationDetails.ConfirmationText.Visible(), 'The text is hidden.');
+            Assert.IsFalse(Runs.ConfirmationDetails.ConfirmationExpiry.Visible(), 'The expiry is hidden.');
+            Assert.IsFalse(Runs.ConfirmationFiles.First(), 'No file is listed.');
+            // [WHEN] The filter is removed [THEN] the run is shown again.
+            Runs.Filter.SetFilter("Playbook Code", CodeTok);
+            AssertShown600(Runs, FirstId, 'Confirm prepared data', 'Review files before continuing', 2);
+            Runs.Close();
+            // [THEN] The run card, which has no link, lists the files of its own run.
+            Assert.AreEqual(2, CardFiles600(FirstId), 'Files on the run card.');
+            Assert.AreEqual(0, CardFiles600(SecondId), 'A run without files on the run card.');
+            GlobalLanguage(SavedLanguage);
+        end;
+        Lib.Cleanup(CodeTok);
+    end;
+
+    /// <summary>Issue 600 AC4: the list refuses an answer for a step that was prepared after the line was selected, and answers the version it shows.</summary>
+    [Test]
+    procedure AC600_ListAnswersOnlyTheVersionItShows()
+    var
+        Wait: Record "Playbook Wait ori";
+        Instance: Record "Playbook Instance ori";
+        Confirmation: Codeunit "Playbook Confirmation ori";
+        Runs: TestPage "Playbook Instances ori";
+        Decision: Text;
+        Refusal: Text;
+        SavedLanguage: Integer;
+        LanguageId: Integer;
+        Id: Guid;
+    begin
+        SavedLanguage := GlobalLanguage();
+        foreach LanguageId in Languages548() do begin
+            foreach Decision in 'confirm,reject'.Split(',') do begin
+                // [GIVEN] The list shows step 10, and the run is answered elsewhere and now waits in step 20.
+                Build('', '', true, Id);
+                GlobalLanguage(LanguageId);
+                Runs.OpenView();
+                Runs.GoToKey(Id);
+                Sleep(20);
+                Assert.IsTrue(Confirmation.Answer(Id, 'confirm', '', false, false, Refusal), Refusal);
+                Commit();
+                // [THEN] The answer from the list is refused and step 20 still waits.
+                if Decision = 'confirm' then
+                    asserterror Runs.ConfirmRun.Invoke()
+                else
+                    asserterror Runs.RejectRun.Invoke();
+                Assert.AreNotEqual('', GetLastErrorText(), 'The refusal says why.');
+                Wait.Get(Id);
+                Assert.AreEqual(Wait.Phase::Confirmation, Wait.Phase, 'Step 20 still waits: ' + Decision);
+                Assert.AreEqual(20, Wait."Step No.", 'Step 20 was not answered: ' + Decision);
+                Runs.Close();
+                GlobalLanguage(SavedLanguage);
+            end;
+            // [WHEN] The list shows step 20 [THEN] its answer is accepted, and the parts of the answered run are hidden.
+            GlobalLanguage(LanguageId);
+            Runs.OpenView();
+            Runs.GoToKey(Id);
+            Runs.RejectRun.Invoke();
+            Runs.GoToKey(Id);
+            AssertHidden600(Runs, 'rejected from the list');
+            Runs.Close();
+            GlobalLanguage(SavedLanguage);
+            Instance.Get(Id);
+            Assert.AreEqual(Instance.Status::Rejected, Instance.Status, 'The shown version was rejected.');
+            Assert.AreEqual('Run log', Instance."Answer Source", 'The answer came from the page.');
+        end;
+        Lib.Cleanup(CodeTok);
+    end;
+
+    /// <summary>Issue 600 AC5: another user's run shows title, text, expiry and files as before with the view, reject and confirm rights, never the workspace.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure AC600_RestrictedUsersSeeNoMoreThanBefore()
+    var
+        Lower: Codeunit "Library - Lower Permissions";
+        Runs: TestPage "Playbook Instances ori";
+        Card: TestPage "Playbook Instance Card ori";
+        RightSet: Text;
+        SavedLanguage: Integer;
+        LanguageId: Integer;
+        Id: Guid;
+    begin
+        SavedLanguage := GlobalLanguage();
+        Lower.SetOutsideO365Scope();
+        Build('{"note":"X600-workspace","file":"' + Format(Stage('[1,2]'), 0, 4) + '"}', '_initial.file', false, Id);
+        MakeForeign(Id);
+        foreach LanguageId in Languages548() do
+            foreach RightSet in 'BIFROST PlaybVw ori,BIFROST PlaybRej ori,BIFROST PlaybCnf ori'.Split(',') do begin
+                Lower.SetExactPermissionSet('BIFROST Full ori');
+                Lower.AddPermissionSet('BIFROST API ori');
+                Lower.AddPermissionSet(CopyStr(RightSet, 1, 20));
+                GlobalLanguage(LanguageId);
+                Runs.OpenView();
+                AssertShown600(Runs, Id, 'Confirm prepared data', 'Review files before continuing', 1);
+                Runs.Close();
+                // The run card still shows the workspace to those who may confirm, and to nobody else.
+                Card.OpenView();
+                Card.GoToKey(Id);
+                Assert.AreEqual(RightSet = 'BIFROST PlaybCnf ori', Card.ConfirmationWorkspace.Value().Contains('X600-workspace'), 'Workspace on the run card: ' + RightSet);
+                Card.Close();
+                GlobalLanguage(SavedLanguage);
+            end;
+        Lower.SetOutsideO365Scope();
+        Lib.Cleanup(CodeTok);
+    end;
+
+    local procedure BuildTwoWaiting600(var FirstId: Guid; var SecondId: Guid)
+    var
+        Step: Record "Playbook Step ori";
+        Wait: Record "Playbook Wait ori";
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Playbook Msg Handler ori";
+        Request: JsonObject;
+    begin
+        Build('{"one":"' + Format(Stage('[1,2]'), 0, 4) + '","two":"' + Format(Stage('[3]'), 0, 4) + '"}', '_initial.one,_initial.two', false, FirstId);
+        Step.Get(CodeTok, 10);
+        Step."Confirmation Title" := 'Second run title';
+        Step."Confirmation Text" := 'Second run text';
+        Step."Confirmation Files" := '';
+        Step.Modify();
+        Commit();
+        TempArgument.Init();
+        TempArgument.Insert();
+        Request.Add('playbookCode', CodeTok);
+        Request.Add('ignoreWarnings', true);
+        TempArgument.SetRequestJson(Request);
+        Handler.ExecuteRun(TempArgument);
+        Evaluate(SecondId, TempArgument.GetResponseJson().GetText('instanceId'));
+        Wait.Get(SecondId);
+        Wait."Confirmation Expires At" := CreateDateTime(Today() + 3, 120000T);
+        Wait.Modify();
+        Commit();
+    end;
+
+    local procedure AssertShown600(var Runs: TestPage "Playbook Instances ori"; Id: Guid; Title: Text; Body: Text; FileCount: Integer)
+    var
+        Wait: Record "Playbook Wait ori";
+        Files: Integer;
+    begin
+        Runs.GoToKey(Id);
+        Wait.Get(Id);
+        Assert.IsTrue(Runs.ConfirmationDetails.Visible(), 'The confirmation part is shown: ' + Title);
+        Assert.IsTrue(Runs.ConfirmationFiles.Visible(), 'The files part is shown: ' + Title);
+        Assert.IsTrue(Runs.ConfirmationDetails.ConfirmationTitle.Visible(), 'The title is shown: ' + Title);
+        Assert.AreEqual(Title, Runs.ConfirmationDetails.ConfirmationTitle.Value(), 'Title of the selected run');
+        Assert.AreEqual(Body, Runs.ConfirmationDetails.ConfirmationText.Value(), 'Text of the selected run');
+        Assert.AreEqual(Format(Wait."Confirmation Expires At"), Format(Runs.ConfirmationDetails.ConfirmationExpiry.AsDateTime()), 'Expiry of the selected run');
+        if Runs.ConfirmationFiles.First() then
+            repeat
+                Files += 1;
+                Assert.AreEqual('X469.json', Runs.ConfirmationFiles."File Name".Value(), 'File name of the selected run');
+            until not Runs.ConfirmationFiles.Next();
+        Assert.AreEqual(FileCount, Files, 'Number of files: ' + Title);
+    end;
+
+    local procedure CardFiles600(Id: Guid) Files: Integer
+    var
+        Card: TestPage "Playbook Instance Card ori";
+    begin
+        Card.OpenView();
+        Card.GoToKey(Id);
+        if Card.ConfirmationFiles.First() then
+            repeat
+                Files += 1;
+                Assert.AreEqual('X469.json', Card.ConfirmationFiles."File Name".Value(), 'File name on the run card');
+            until not Card.ConfirmationFiles.Next();
+        Card.Close();
+    end;
+
+    local procedure AssertHidden600(var Runs: TestPage "Playbook Instances ori"; Situation: Text)
+    begin
+        Assert.IsFalse(Runs.ConfirmationDetails.Visible(), 'The confirmation part is hidden: ' + Situation);
+        Assert.IsFalse(Runs.ConfirmationFiles.Visible(), 'The files part is hidden: ' + Situation);
+    end;
+
+    local procedure ByLanguage600(LanguageId: Integer; EnglishText: Text; IcelandicText: Text): Text
+    begin
+        if LanguageId = 1039 then
+            exit(IcelandicText);
+        exit(EnglishText);
     end;
 
     // ---- #628: prepared-line help and permission terminology ----

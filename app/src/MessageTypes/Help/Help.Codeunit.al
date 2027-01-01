@@ -26,7 +26,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('## Wait for Confirmation');
         O.AppendLine('Set Step Kind to Wait for Confirmation, title and text (workspace references are filled in), Confirmation Files to comma-separated workspace stagingId paths, and expiry to 1–720 hours (default 24). A forEach path names every iteration in order. A named file is moved into protected run storage; all files move or none do.');
         O.AppendLine('Run answers Waiting for Confirmation with instanceId. The starter reads Orchestrator.Playbook.GetRun (workspace, files; stagingId plus skip/take for unmasked JSON rows) and calls Orchestrator.Playbook.Resume with decision confirm or reject. Through the message type only the starter confirms, including an AI agent signed in as that user. Resume must be called directly, outside playbook steps and background sessions.');
-        O.AppendLine('The run log shows metadata only, the masked workspace only to the starter and to a user who may confirm, and Confirm/Reject actions. BIFROST PlaybRej ori allows another user to reject there. BIFROST PlaybCnf ori (Bifrost Confirm Prepared Runs) allows another user to confirm or reject there, after seeing the same title, text, masked workspace and file list. It grants no rights to the data the steps use, and no other set includes it, also not BIFROST PlaybAdm ori: the rest of the run uses the rights of the user who confirms, and the step log names who confirmed. The Bifröst page shows the number of runs you may confirm. Confirm prefers a background job booked as the user who confirms; without job permission the page explains that it continues inline. Resume defaults background false and refuses background true without job permission before recording the answer.');
+        O.AppendLine('The Playbook Execution Log shows the title, the text, the expiry and the prepared files (metadata only) of the selected run in FactBoxes while the run waits for confirmation. The run card shows them too, and also the masked workspace, only to the starter and to a user who may confirm. Both pages have the Confirm and Reject actions. BIFROST PlaybRej ori allows another user to reject there. BIFROST PlaybCnf ori (Bifrost Confirm Prepared Runs) allows another user to confirm or reject there, after seeing the same title, text and file list, and the masked workspace on the run card. It grants no rights to the data the steps use, and no other set includes it, also not BIFROST PlaybAdm ori: the rest of the run uses the rights of the user who confirms, and the step log names who confirmed. The Bifröst page shows the number of runs you may confirm. Confirm prefers a background job booked as the user who confirms; without job permission the page explains that it continues inline. Resume defaults background false and refuses background true without job permission before recording the answer.');
         O.AppendLine('Setup mode and copy steps: a copy mapping does not run in a background job while setup mode is on. When setup mode is on for the playbook source of the confirming user and an Orchestrator.CopyMapping.Run or Preview step can follow the confirmation, or a called playbook is only named at run time, the run log continues in the session and Resume refuses background true, leaving the run waiting. The copy step must not have Retry Until Done, and must not come after a step that tries again: every later attempt runs in a job.');
         O.AppendLine('ConfirmationFileNotNamed warns about a later file reference not held by the wait. ConfirmationContextInvalid and ConfirmationInSubPlaybook refuse iteration, paging, commit groups, inline child playbooks and run-at-once events; ConfirmationExpiryInvalid refuses expiry outside 1–720 hours.');
         O.AppendLine('Confirm creates fresh staging IDs with unchanged bytes and Source Orchestrator, replacing all GUID forms in saved state. MCP blob references are not kept alive. Reject and expiry execute no later step. A lost continuation is Failed and never repeated automatically. Run-log retention excludes waiting confirmations; explicit run deletion removes its state and files. See assets/playbooks/CONFIRM-FILES for the harmless demo.');
@@ -1439,7 +1439,17 @@ codeunit 10035576 "Help ori"
         O.AppendLine('### When to use it, and when not');
         O.AppendLine('');
         O.AppendLine('- **Use it** for two steps that belong together per item, typically "fetch and store" followed by "confirm to the sender": a document is fetched and stored in BC, then marked as read at the sender. With both steps on (the default), a failure in the confirm step leaves the stored document committed while the sender still reports it unread, so the next run fetches it again.');
-        O.AppendLine('- **Do not use it** for unrelated steps, for posting (posting types are `irreversible` and refused), for types that commit on their own (refused), for long chains (one item holds its locks until the last member ends), or inside a paged block (not supported, refused).');
+        O.AppendLine('- **Do not use it** for unrelated steps, for posting (posting types are `irreversible` and refused), for types that commit when they run (refused, see "Steps that must commit after themselves"), for long chains (one item holds its locks until the last member ends), or inside a paged block (not supported, refused).');
+        O.AppendLine('');
+        O.AppendLine('### Steps that must commit after themselves');
+        O.AppendLine('');
+        O.AppendLine('`CommitAfterStep` cannot be false, and such a step cannot be a member of a group, when its message type:');
+        O.AppendLine('');
+        O.AppendLine('- has the effect `irreversible` (posting), for example `Sales.Order.Post`;');
+        O.AppendLine('- commits when it runs: its effect contract says `"commits": true`, or it is an Orchestrator type that commits, for example `Orchestrator.Email.Send` or `Orchestrator.Playbook.Run`;');
+        O.AppendLine('- declares no effect contract, or an invalid one (`commits` must be true or false).');
+        O.AppendLine('');
+        O.AppendLine('`describe_message_type` shows the effect of a type. An app declares `commits` only for a type that can commit even inside a group.');
         O.AppendLine('');
         O.AppendLine('### How to set it');
         O.AppendLine('');
@@ -1508,7 +1518,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('- [ ] Every member is a Message step (not a Transform).');
         O.AppendLine('- [ ] All members iterate the same `IterateArrayPath` of the same `IterateSourceStepNo_`, or none iterates.');
         O.AppendLine('- [ ] A step with `CommitAfterStep` false has `NextStepNo_Success` = 0 and `NextStepNo_Failure` = 0; the last member carries the success and failure paths.');
-        O.AppendLine('- [ ] No member is a posting (`irreversible`) type, a type that commits on its own, or a type without an effect contract.');
+        O.AppendLine('- [ ] No member is a posting (`irreversible`) type, a type that commits when it runs, or a type without an effect contract.');
         O.AppendLine('- [ ] No member is inside a paged block.');
         O.AppendLine('- [ ] **Put the step that changes an outside system last**, because an outside change cannot be rolled back. A step that reads from outside and writes only in BC may have `CommitAfterStep` false. A step whose type is `irreversible` always commits after itself: setting false on it is refused.');
         O.AppendLine('- [ ] Start conditions and `Skip If Step Failed` are read from the first member only.' + LaterStartConditionsLbl);
@@ -1525,7 +1535,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(3) + '` | A step with `CommitAfterStep` false has `Next Step No. (Success)` or `(Failure)` | Set both to 0; put the paths on the last member |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(4) + '` | Members iterate different arrays or sources, or one iterates and another does not | Give the members the same iteration, or set `CommitAfterStep` true |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(5) + '` | A member''s effect is `irreversible` (posting) | Take the step out of the group |');
-        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(6) + '` | A member''s type commits on its own | Take the step out of the group |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(6) + '` | A member''s type commits when it runs | Take the step out of the group |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(7) + '` | A member''s type declares no effect contract | Take the step out of the group |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(8) + '` | A member is inside a paged block | Set `CommitAfterStep` true, or move the steps out of the block |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(9) + '` | An external-effect step (a `Storage.*` write type) is not the last member | Move it to the end of the group |');
@@ -1573,9 +1583,9 @@ codeunit 10035576 "Help ori"
         O.AppendLine('### Execution Model');
         O.AppendLine('');
         O.AppendLine('- Each step calls one Bifrost message type');
-        O.AppendLine('- Steps execute sequentially; each step''s writes commit on their own, unless `Commit After Step` is turned off to link them (see "Commit After Step" below)');
+        O.AppendLine('- Steps execute sequentially; each step''s writes commit on their own, unless `Commit After Step` is turned off to link them. It cannot be turned off for a type that is `irreversible`, commits when it runs, or declares no valid effect contract (see "Commit After Step" below)');
         O.AppendLine('- A linked group commits once per item and rolls back as a whole for that item; steps outside a group are never rolled back when a later step fails');
-        O.AppendLine('- Group members run under Omit Commit. The internal executor refuses Omit Commit for irreversible, missing or unknown effect contracts. Only types that can post declare `irreversible`; committing and external-write types declare `write`, and the guard refuses the Orchestrator types that commit on their own execute path by name. Only explicit `read` and `write` types that do not commit are allowed.');
+        O.AppendLine('- Group members run under Omit Commit. The internal executor refuses Omit Commit for irreversible, missing or unknown effect contracts. Only types that can post declare `irreversible`; committing and external-write types declare `write`, and a type that commits when it runs says so with `"commits": true` in its effect contract; the Orchestrator types that commit are also refused by name. Only explicit `read` and `write` types that do not commit are allowed.');
         O.AppendLine('- Steps branch on success/failure via `Next Step No. (Success)` / `Next Step No. (Failure)`');
         O.AppendLine('- Step 0 as next = end playbook (success or failure depending on path)');
         O.AppendLine('- Full request/response logged per step for audit and replay');
@@ -2276,7 +2286,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| Step Kind | StepKind | Enum | Message (default) sends a message. Transform sends none: with an Iterate Array Path it maps each element and returns all rows as one array in `result` |');
         O.AppendLine('| Stop On Item Error | StopOnItemError | Boolean | For foreach: abort on first failure |');
         O.AppendLine('| Stop At First Success | StopAtFirstSuccess | Boolean | Repeating Check step: end at the first item that succeeds. See "Stop At First Success" |');
-        O.AppendLine('| Commit After Step | CommitAfterStep | Boolean | Default true: the step commits after itself. False (Message steps only, never an `irreversible` type): commit this step''s writes together with the next enabled step, once per item; a failure rolls the item back. Leave both Next Step No. fields at 0 on a step with false. See "Commit After Step" |');
+        O.AppendLine('| Commit After Step | CommitAfterStep | Boolean | Default true: the step commits after itself. False (Message steps only, never an `irreversible` type or a type that commits when it runs): commit this step''s writes together with the next enabled step, once per item; a failure rolls the item back. Leave both Next Step No. fields at 0 on a step with false. See "Commit After Step" |');
         O.AppendLine('| Max Count | MaxCount | Integer | The most a step may confirm on its own when its request sends `"expectedCount": "@preview"`. Blank otherwise |');
         O.AppendLine('| Skip If Step Failed | SkipIfStepFailed | Integer | The per-item gate: skip this iteration if the named step''s same iteration did not succeed, an answer of no included. Next Step edges are per step, not per item |');
         O.AppendLine('| Paged | Paged | Boolean | Enable auto-paging (skip/take). The message type must return the total of all matching records in `noOfRecords`, or in `total` beside `skip` and `take`; otherwise the step fails |');

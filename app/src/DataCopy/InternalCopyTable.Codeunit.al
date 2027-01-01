@@ -242,7 +242,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                     if (CopyRun.ID = WorkRunId) and (CopyRun.SystemModifiedBy <> MappingCheck.GetCallerUserSecurityId()) then
                         RaiseCode(Code::NotFound);
                     if IsRunSessionActive(CopyRun) then
-                        RaiseCode(Code::Blocked);
+                        CopyMsgCommon.RaiseActiveRunBlocked();
                     // A closed session cannot return to this run. Keep its committed checkpoint.
                     CopyRun.Status := CopyRun.Status::Stopped;
                     CopyRun.Modify();
@@ -277,9 +277,9 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             if (CopyRun."Mapping ID" <> WorkMapping.ID) or (CopyRun.SystemModifiedBy <> MappingCheck.GetCallerUserSecurityId()) then
                 RaiseCode(Code::NotFound);
             if CopyRun.Atomic or WorkMapping.Atomic then
-                RaiseCode(Code::Blocked);
+                CopyMsgCommon.RaiseResumeBlocked();
             if not (CopyRun.Status in [CopyRun.Status::Failed, CopyRun.Status::Stopped]) then
-                RaiseCode(Code::Blocked);
+                CopyMsgCommon.RaiseResumeBlocked();
             if CopyRun.Version <> WorkMapping.Version then
                 RaiseCode(Code::VersionChanged);
             if not Checkpoint.Get(WorkMapping.ID, EmptyId) then

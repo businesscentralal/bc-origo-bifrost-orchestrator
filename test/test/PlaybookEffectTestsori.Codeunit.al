@@ -36,9 +36,9 @@ codeunit 96461 "Playbook Effect Tests ori"
     begin
         GlobalLanguage(1033);
         asserterror Guard.CheckOmitCommitAllowed('XGUARD', 10, "Message Type ori"::"Orchestrator.Email.Send");
-        Assert.AreEqual('Playbook XGUARD step 10 cannot run Orchestrator.Email.Send under Omit Commit: the type commits on its own execute path, so it cannot be rolled back with the chain.', GetLastErrorText(), 'Email refusal');
+        Assert.AreEqual(CommitsRefusal('XGUARD', 10, 'Orchestrator.Email.Send'), GetLastErrorText(), 'Email refusal');
         asserterror Guard.CheckOmitCommitAllowed('XGUARD', 20, "Message Type ori"::"Orchestrator.Telegram.Message");
-        Assert.AreEqual('Playbook XGUARD step 20 cannot run Orchestrator.Telegram.Message under Omit Commit: the type commits on its own execute path, so it cannot be rolled back with the chain.', GetLastErrorText(), 'Telegram refusal');
+        Assert.AreEqual(CommitsRefusal('XGUARD', 20, 'Orchestrator.Telegram.Message'), GetLastErrorText(), 'Telegram refusal');
     end;
 
     /// <summary>
@@ -65,7 +65,7 @@ codeunit 96461 "Playbook Effect Tests ori"
 
         GlobalLanguage(1039);
         asserterror Guard.CheckOmitCommitAllowed('XGUARD', 10, "Message Type ori"::"Orchestrator.Status.Restart");
-        Assert.IsTrue(GetLastErrorText().Contains('staðfestir sjálf breytingar sínar'), 'Icelandic committing refusal: ' + GetLastErrorText());
+        Assert.IsTrue(GetLastErrorText().Contains('tegundin bókar þegar hún keyrir'), 'Icelandic committing refusal: ' + GetLastErrorText());
         GlobalLanguage(1033);
     end;
 
@@ -95,6 +95,191 @@ codeunit 96461 "Playbook Effect Tests ori"
         Assert.IsFalse(Guard.CommitsOnExecute("Message Type ori"::"Orchestrator.Playbook.Enqueue"), 'Enqueue only queues and does not commit on its execute path');
     end;
 
+    /// <summary>#632: a foreign type that declares commits true is refused by the guard with the next step, in both languages.</summary>
+    [Test]
+    procedure DeclaredCommitsRefusedByGuard()
+    var
+        Fixture: Codeunit "Effect Contract Fixture ori";
+        EffectName: Text;
+        Language: Integer;
+    begin
+        Language := GlobalLanguage();
+        foreach EffectName in 'write,read'.Split(',') do begin
+            Fixture.Configure('{"effect":"' + EffectName + '","commits":true}', true);
+            GlobalLanguage(1033);
+            asserterror Guard.CheckOmitCommitAllowed('XGUARD', 30, "Message Type ori"::"Test.Effect.Contract");
+            Assert.AreEqual(CommitsRefusal('XGUARD', 30, 'Test.Effect.Contract'), GetLastErrorText(), 'English refusal, ' + EffectName);
+            GlobalLanguage(1039);
+            asserterror Guard.CheckOmitCommitAllowed('XGUARD', 30, "Message Type ori"::"Test.Effect.Contract");
+            Assert.AreEqual('Skref 30 í keðjunni XGUARD getur ekki keyrt Test.Effect.Contract í bókunarhópi: tegundin bókar þegar hún keyrir og því er ekki hægt að bakka henni með hópnum. Kveiktu á Bóka eftir skref í skrefi 30 og í skrefinu á undan.', GetLastErrorText(), 'Icelandic refusal, ' + EffectName);
+        end;
+        GlobalLanguage(Language);
+        Assert.AreEqual('commits', Guard.GetOmitCommitRefusal("Message Type ori"::"Test.Effect.Contract"), 'Verify and groups see a type that commits');
+        Fixture.Configure('', false);
+    end;
+
+    /// <summary>#632: commits false is the same as no key.</summary>
+    [Test]
+    procedure DeclaredCommitsFalseAllowed()
+    var
+        Fixture: Codeunit "Effect Contract Fixture ori";
+    begin
+        Fixture.Configure('{"effect":"write","commits":false}', true);
+        Guard.CheckOmitCommitAllowed('XGUARD', 30, "Message Type ori"::"Test.Effect.Contract");
+        Assert.AreEqual('', Guard.GetOmitCommitRefusal("Message Type ori"::"Test.Effect.Contract"), 'commits false is allowed');
+        Fixture.Configure('', false);
+    end;
+
+    /// <summary>#632: a commits value that is not true or false is an invalid contract.</summary>
+    [Test]
+    procedure DeclaredCommitsWrongValueRefused()
+    var
+        Value: Text;
+    begin
+        foreach Value in '"true";"false";"";1;0;null;{};[true]'.Split(';') do begin
+            AssertMalformedEffect('{"effect":"write","commits":' + Value + '}', true);
+            AssertMalformedEffect('{"effect":"read","commits":' + Value + '}', true);
+        end;
+    end;
+
+    /// <summary>#632: an irreversible type stays irreversible whatever commits says, so its step still commits after itself.</summary>
+    [Test]
+    procedure IrreversibleKeepsItsRefusalWithCommits()
+    var
+        Fixture: Codeunit "Effect Contract Fixture ori";
+        Value: Text;
+    begin
+        foreach Value in 'true,false,1'.Split(',') do begin
+            Fixture.Configure('{"effect":"irreversible","commits":' + Value + '}', true);
+            Assert.AreEqual('irreversible', Guard.GetOmitCommitRefusal("Message Type ori"::"Test.Effect.Contract"), 'commits ' + Value);
+        end;
+        Fixture.Configure('', false);
+    end;
+
+    /// <summary>#632: the executor refuses a declared type before its handler, which always fails with another text, can run.</summary>
+    [Test]
+    procedure DeclaredCommitsRefusedByExecutor()
+    var
+        Fixture: Codeunit "Effect Contract Fixture ori";
+    begin
+        Fixture.Configure('{"effect":"write","commits":true}', true);
+        AssertExecutorRefused("Message Type ori"::"Test.Effect.Contract", 'Test.Effect.Contract', 'commits when it runs');
+        Assert.AreEqual(CommitsRefusal('XEXECUTOR', 70, 'Test.Effect.Contract'), GetLastErrorText(), 'Executor refusal');
+        Fixture.Configure('', false);
+    end;
+
+    /// <summary>#632: Verify reports the existing finding, and the run is refused with the next step before any member runs.</summary>
+    [Test]
+    procedure DeclaredCommitsMemberVerifyAndRunRefused()
+    var
+        Playbook: Record "Playbook ori";
+        Instance: Record "Playbook Instance ori";
+        StepLog: Record "Playbook Step Log ori";
+        Fixture: Codeunit "Effect Contract Fixture ori";
+        Lib: Codeunit "Playbook Test Library ori";
+        Verify: Codeunit "Playbook Verify ori";
+        Findings: JsonArray;
+        Finding: JsonToken;
+        Token: JsonToken;
+        InstanceId: Guid;
+        Language: Integer;
+        Found: Boolean;
+    begin
+        Language := GlobalLanguage();
+        CreatePlaybook(Playbook);
+        AddStep(Playbook.Code, 10, "Message Type ori"::"Test.Effect.Contract", false, false);
+        AddStep(Playbook.Code, 20, "Message Type ori"::"Test.Effect.Contract", false, false);
+        Fixture.Configure('{"effect":"write"}', true);
+        SetCommitAfterStepOff(Playbook.Code, 10);
+        Fixture.Configure('{"effect":"write","commits":true}', true);
+
+        GlobalLanguage(1033);
+        Verify.GetFindings(Playbook.Code, Findings);
+        foreach Finding in Findings do
+            if Finding.AsObject().Get('code', Token) then
+                if Token.AsValue().AsText() = 'CommitGroupSelfCommitting' then begin
+                    Found := true;
+                    Finding.AsObject().Get('nextStep', Token);
+                    Assert.IsTrue(Token.AsValue().AsText().Contains('turn Commit After Step on'), 'Existing next step');
+                end;
+        Assert.IsTrue(Found, 'Verify reports CommitGroupSelfCommitting');
+
+        asserterror Lib.RunPlaybook(Playbook.Code, InstanceId);
+        Assert.AreEqual('Step 10 runs Test.Effect.Contract, which commits on its own, inside a commit group. It cannot be rolled back with the group. Take step 10 out of the group: turn Commit After Step on for it and for the step before it.', GetLastErrorText(), 'English run refusal');
+        GlobalLanguage(1039);
+        asserterror Lib.RunPlaybook(Playbook.Code, InstanceId);
+        Assert.IsTrue(GetLastErrorText().EndsWith('Taktu skref 10 úr hópnum: kveiktu á Bóka eftir skref í því og í skrefinu á undan.'), 'Icelandic run refusal: ' + GetLastErrorText());
+        GlobalLanguage(Language);
+
+        Instance.SetRange("Playbook Code", Playbook.Code);
+        if Instance.FindSet() then
+            repeat
+                StepLog.SetRange("Instance ID", Instance.ID);
+                Assert.IsTrue(StepLog.IsEmpty(), 'No member ran');
+            until Instance.Next() = 0;
+        Fixture.Configure('', false);
+        Lib.Cleanup(Playbook.Code);
+        Commit();
+    end;
+
+    /// <summary>#632: the same type runs when it commits after itself, and the flag cannot be turned off.</summary>
+    [Test]
+    procedure DeclaredCommitsAllowedWithCommitAfterStep()
+    var
+        Playbook: Record "Playbook ori";
+        Step: Record "Playbook Step ori";
+        Fixture: Codeunit "Effect Contract Fixture ori";
+    begin
+        CreatePlaybook(Playbook);
+        AddStep(Playbook.Code, 10, "Message Type ori"::"Test.Effect.Contract", false, false);
+        Fixture.Configure('{"effect":"write","commits":true}', true);
+        Step.Get(Playbook.Code, 10);
+        Assert.IsFalse(Guard.CommitsWithNext(Step), 'Commit After Step on: no group');
+        Assert.AreEqual('', Guard.GetRunRefusal(Step), 'Nothing refuses the step');
+        asserterror Step.Validate("Commit After Step", false);
+        Assert.IsTrue(GetLastErrorText().Contains('Test.Effect.Contract'), 'Turning the flag off is refused: ' + GetLastErrorText());
+        Fixture.Configure('', false);
+    end;
+
+    /// <summary>#632: the help states which steps cannot be members of a group, in either session language.</summary>
+    [Test]
+    procedure HelpStatesWhichStepsMustCommit()
+    var
+        Help: Codeunit "Help ori";
+        OverviewText: Text;
+        Language: Integer;
+        LanguageId: Integer;
+    begin
+        Language := GlobalLanguage();
+        foreach LanguageId in LanguageIds() do begin
+            GlobalLanguage(LanguageId);
+            OverviewText := Help.GetOverview();
+            Assert.IsTrue(OverviewText.Contains('### Steps that must commit after themselves'), 'Section');
+            Assert.IsTrue(OverviewText.Contains('its effect contract says `"commits": true`'), 'Rule');
+        end;
+        GlobalLanguage(Language);
+    end;
+
+    local procedure LanguageIds() Ids: List of [Integer]
+    begin
+        Ids.Add(1033);
+        Ids.Add(1039);
+    end;
+
+    local procedure SetCommitAfterStepOff(PlaybookCode: Code[20]; StepNo: Integer)
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        Step.Get(PlaybookCode, StepNo);
+        Step.Validate("Commit After Step", false);
+        Step.Modify(true);
+    end;
+
+    local procedure CommitsRefusal(PlaybookCode: Text; StepNo: Integer; TypeName: Text): Text
+    begin
+        exit(StrSubstNo('Playbook %1 step %2 cannot run %3 in a Commit After Step group: the type commits when it runs, so it cannot be rolled back with the group. Turn Commit After Step on for step %2 and for the step before it.', PlaybookCode, StepNo, TypeName));
+    end;
+
     local procedure AssertCommittingRefused(MessageType: Enum "Message Type ori")
     var
         TypeName: Text;
@@ -103,7 +288,7 @@ codeunit 96461 "Playbook Effect Tests ori"
         TypeName := MessageType.Names().Get(MessageType.Ordinals().IndexOf(MessageType.AsInteger()));
         Assert.IsTrue(Guard.CommitsOnExecute(MessageType), TypeName + ' is listed as committing');
         asserterror Guard.CheckOmitCommitAllowed('XGUARD', 10, MessageType);
-        Assert.AreEqual('Playbook XGUARD step 10 cannot run ' + TypeName + ' under Omit Commit: the type commits on its own execute path, so it cannot be rolled back with the chain.', GetLastErrorText(), TypeName + ' refusal');
+        Assert.AreEqual(CommitsRefusal('XGUARD', 10, TypeName), GetLastErrorText(), TypeName + ' refusal');
     end;
 
     /// <summary>The Foundation fallback contract is refused for a stable test enum value.</summary>
@@ -256,7 +441,7 @@ codeunit 96461 "Playbook Effect Tests ori"
     procedure AC04_ExecutorEmailRefusedBeforeDispatch()
     begin
         // Story #59 AC04 | Time: independent | Risk: no email or external request is allowed.
-        AssertExecutorRefused("Message Type ori"::"Orchestrator.Email.Send", 'Orchestrator.Email.Send', 'commits on its own execute path');
+        AssertExecutorRefused("Message Type ori"::"Orchestrator.Email.Send", 'Orchestrator.Email.Send', 'commits when it runs');
     end;
 
     /// <summary>AC04 rejects actual Telegram execution before any dispatcher queue write.</summary>
@@ -264,7 +449,7 @@ codeunit 96461 "Playbook Effect Tests ori"
     procedure AC04_ExecutorTelegramRefusedBeforeDispatch()
     begin
         // Story #59 AC04 | Time: independent | Risk: no Telegram request is allowed.
-        AssertExecutorRefused("Message Type ori"::"Orchestrator.Telegram.Message", 'Orchestrator.Telegram.Message', 'commits on its own execute path');
+        AssertExecutorRefused("Message Type ori"::"Orchestrator.Telegram.Message", 'Orchestrator.Telegram.Message', 'commits when it runs');
     end;
 
     /// <summary>AC04 rejects a missing contract at the executor boundary, not just the guard helper.</summary>
@@ -335,7 +520,7 @@ codeunit 96461 "Playbook Effect Tests ori"
         Executor: Codeunit "Msg Executor ori";
     begin
         // Story #59 AC05 | Time: independent | Risk: commit-error scope stops before any handler.
-        AssertExecutorRefused("Message Type ori"::"Orchestrator.Email.Send", 'Orchestrator.Email.Send', 'commits on its own execute path');
+        AssertExecutorRefused("Message Type ori"::"Orchestrator.Email.Send", 'Orchestrator.Email.Send', 'commits when it runs');
         AssertDefaultRunAttemptsCommit();
         Executor.SetParameters("Message Type ori"::"Test.Effect.Missing", '', '');
     end;
@@ -376,7 +561,7 @@ codeunit 96461 "Playbook Effect Tests ori"
         Executor.SetOmitCommit(true, 'XEXECUTOR', 70);
         asserterror Executor.Run();
         ExpectedError := GetLastErrorText();
-        Assert.IsTrue(ExpectedError.StartsWith('Playbook XEXECUTOR step 70 cannot run ' + TypeName + ' under Omit Commit:'), 'Runtime refusal identifies the exact caller and target.');
+        Assert.IsTrue(ExpectedError.StartsWith('Playbook XEXECUTOR step 70 cannot run ' + TypeName + ' '), 'Runtime refusal identifies the exact caller and target.');
         Assert.IsTrue(ExpectedError.Contains(Reason), 'Runtime refusal identifies the unsafe effect.');
         Assert.AreEqual('', Executor.GetResponseText(), 'Refusal cannot produce a dispatched response.');
     end;

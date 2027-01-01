@@ -1,6 +1,22 @@
+## Unreleased — #633 (next steps for refused copy runs)
+- `Orchestrator.CopyMapping.Run` now explains whether to wait for an active run or which batch runs can be resumed, in English and Icelandic. The `PreconditionFailed` code and `Blocked` name stay the same. A blocked mapping keeps its existing next step.
+- Refusal causes survive nested engine calls and are cleared for each operation. No new objects or permission changes. Changes in codeunits 10035488, 10035489 and 10035624; bilingual dispatcher tests in 96424.
+
 ## Unreleased — #630 (Schedule Now writes to the Activity Log)
 - With **Log Job Queue Activity** on, scheduling an entry by hand (Schedule Now, the API page, `Orchestrator.Entry.Schedule` and `Orchestrator.Entry.Restart` of an entry on hold) now writes **Task Scheduled** to the activity log of the entry. Before, only the management job wrote it. The Emit Telemetry setting is read for these callers too.
 - Limit: a user without the right to write table Activity Log still schedules, but no line is written. No permission set changes, no new objects or labels. Tests `T630_*` in 96411.
+## Unreleased — #600 (Playbook Execution Log: the list first, the confirmation in FactBoxes)
+- The page **Playbook Execution Log** now shows only the list. The title, the text and the expiry of the confirmation, and the prepared files, are in two FactBoxes. They are shown only when the selected run waits for confirmation, and they follow the selected line.
+- When a filter or a search empties the list, nothing of the earlier run stays in the FactBoxes. Only their captions can remain.
+- **Workspace** and **Waiting Runs** are no longer on this page. The run card shows the workspace, and the view **Waiting for Confirmation** lists the waiting runs.
+- Confirm, Reject and the other actions, the columns, the views and the permissions are unchanged. The help of the playbook message types says where the details and the workspace are shown.
+- New page 10035111 `Playbook Confirm Details ori`. Tests `AC600_*` in 96407.
+
+## Unreleased — #632 (a type can say that it commits when it runs)
+- A message type whose effect contract says `"commits": true` can no longer be a member of a **Commit After Step** group, because a later failure could not undo it. It is refused when its app declares it; until then it works as before.
+- Verify reports `CommitGroupSelfCommitting`, and a run is refused before any step of the group runs. **Run `Orchestrator.Playbook.Verify` on playbooks that have Commit After Step off.**
+- The refusal of a type that commits now says what to do: turn Commit After Step on for the step and for the step before it.
+- A `commits` value that is not true or false is refused as an invalid effect contract. Help and the field tooltip state the rule. No new objects, message types or parameters. Tests `Declared*` and `HelpStatesWhichStepsMustCommit` in 96461.
 
 ## Unreleased — #635 (whole numbers do not depend on the session format)
 - `Orchestrator.CopyMapping.Preview`, `.Run`, `.Enqueue` and `Orchestrator.CopyRun.Get`: a fractional number in a whole-number parameter (`sampleSize`, `expectedCount`, `version`, `batchSize`, `last`, `waitSeconds`, `maxWaitMinutes`) is now refused with `InvalidParameterFormat` in every session. Before, a session with Icelandic formats read `1.5` as 15. Whole numbers are read as before, also when written as `61.0`.
@@ -23,6 +39,7 @@
 - `Orchestrator.Playbook.Verify` has a new warning, `CommitGroupStartConditionIgnored`: a step has Start conditions but is not the first step of its commit group. A run ignores them; only the Start conditions of the first step decide whether the group starts. The next step says how to correct the playbook, in English and Icelandic.
 - `Orchestrator.Playbook.Run`, `Orchestrator.Playbook.Schedule` and the Schedule action check a playbook before they start it, so an existing playbook with such conditions is refused there until it is corrected or `ignoreWarnings` is true (the action asks). Existing schedules, `Orchestrator.Playbook.Enqueue` and job queue runs are not affected, and the run itself is unchanged.
 - The help of commit groups and of Verify lists the warning. No new objects, fields or parameters. Tests `Scenario_AC01_*` to `Scenario_AC13_*` in 96485.
+
 ## Unreleased — #551 (every refusal in the help of the copy mapping types)
 - The errors chapters of `Orchestrator.CopyMapping.Preview`, `.Run` and `.Enqueue` now list every refusal the type can answer. New entries: `sourceFilter`, the Data Exchange entry, `InvalidParameterFormat`, `ClassificationFailed`, `SetupModeRequired`, `ForegroundOnly`, `ParameterUnknown` of a stored rule and `Failed`. Preview also gets `level`, `sampleSize` and `VersionChanged`; Run an unsupported `onError`, `batchSize`, `resume` and `Blocked` of a run; Enqueue `DeleteSourceNotAllowed` and an `expectedCount` that does not match.
 - Preview declares the optional parameter `onError`, which it already read: `SkipRow` is refused when the preview is atomic, and any other value is ignored. Side effect: Foundation no longer adds its `UnknownParameter` warning for `onError` on Preview, and `strict:true` no longer refuses it.

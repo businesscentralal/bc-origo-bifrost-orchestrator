@@ -543,7 +543,14 @@ codeunit 10035488 "Copy Msg Common ori"
             'SetupModeRequired':
                 exit(SetupModeNextTok);
             'Blocked':
-                exit(BlockedNextTok);
+                case WorkBlockedCause of
+                    WorkBlockedCause::ActiveRun:
+                        exit(ActiveRunNextTok);
+                    WorkBlockedCause::Resume:
+                        exit(ResumeNextTok);
+                    else
+                        exit(BlockedNextTok);
+                end;
             'VersionChanged':
                 exit(VersionNextTok);
             'OpenTransaction':
@@ -566,6 +573,7 @@ codeunit 10035488 "Copy Msg Common ori"
         MappingCheck: Codeunit "Copy Mapping Check ori";
         Prefix: Text;
     begin
+        Clear(WorkBlockedCause);
         // Keep classifier errors outside the aggregate native-write error boundary.
         MappingCheck.CheckExecutionOwner(WorkMappingId);
         Mapping.Get(WorkMappingId);
@@ -602,6 +610,27 @@ codeunit 10035488 "Copy Msg Common ori"
     internal procedure RaisedCode(): Text
     begin
         exit(WorkFailure);
+    end;
+
+    /// <summary>Preserves the active-run cause through nested coded refusal boundaries.</summary>
+    internal procedure RaiseActiveRunBlocked()
+    begin
+        WorkBlockedCause := WorkBlockedCause::ActiveRun;
+        RaiseCode('Blocked', '');
+    end;
+
+    /// <summary>Preserves the unusable-resume cause through nested coded refusal boundaries.</summary>
+    internal procedure RaiseResumeBlocked()
+    begin
+        WorkBlockedCause := WorkBlockedCause::Resume;
+        RaiseCode('Blocked', '');
+    end;
+
+    /// <summary>Answers an unusable resume in a Commit After Step group without raising an engine error.</summary>
+    internal procedure RespondResumeBlocked(var Argument: Record "Message Argument ori")
+    begin
+        WorkBlockedCause := WorkBlockedCause::Resume;
+        RespondCode(Argument, 'Blocked');
     end;
 
     internal procedure RaiseCode(IssueName: Text; Detail: Text)
@@ -881,6 +910,7 @@ codeunit 10035488 "Copy Msg Common ori"
         NarrowFilterNextTok: Label 'Narrow the source filter.', Comment = 'is-IS=Þrengdu upprunasíuna.';
         AtomicLimitNextTok: Label 'Narrow the source filter or send atomic:false for a table source. For Data Exchange, split the import or contact the administrator.', Comment = 'is-IS=Þrengdu upprunasíuna eða sendu atomic:false fyrir töfluuppruna. Fyrir gagnaskipti skaltu skipta innflutningnum eða hafa samband við kerfisstjóra.';
         WorkOp: Integer;
+        WorkBlockedCause: Option Mapping,ActiveRun,Resume;
         WorkFailure: Text;
         CopyCodeErr: Label 'ORI-COPY-%1', Locked = true;
         CopyCodeDetailErr: Label 'ORI-COPY-%1: %2', Locked = true;
@@ -925,6 +955,8 @@ SourceFilterTok: Label 'sourceFilter', Locked = true;
         ClassificationFailedNextTok: Label 'The protection check of the app that owns the table failed. Ask that app''s administrator.', Comment = 'is-IS=Verndarskoðun appsins sem á töfluna mistókst. Leitaðu til stjórnanda þess apps.';
         ForegroundOnlyNextTok: Label 'Setup mode is on. Turn it off to queue the copy, or run the copy in the foreground with Orchestrator.CopyMapping.Run.', Comment = 'is-IS=Kveikt er á uppsetningarham. Slökktu á honum til að setja afritun í biðröð eða keyrðu hana í forgrunni með Orchestrator.CopyMapping.Run.';
         SetupModeNextTok: Label 'Copy Table runs only in setup mode. Turn on setup mode to import data.', Comment = 'is-IS=Copy Table keyrist aðeins í uppsetningarham. Kveiktu á uppsetningarham til að flytja inn gögn.';
+        ActiveRunNextTok: Label 'Another run of this mapping is still active. Wait until it has finished; Orchestrator.CopyRun.Get with the mapping code shows the status of your own runs. Then run Orchestrator.CopyMapping.Preview again and send the new version and expectedCount.', Comment = 'is-IS=Önnur keyrsla þessarar vörpunar er enn virk. Bíddu þar til henni er lokið; Orchestrator.CopyRun.Get með kóða vörpunarinnar sýnir stöðu þinna eigin keyrslna. Keyrðu síðan Orchestrator.CopyMapping.Preview aftur og sendu nýju gildin fyrir version og expectedCount.';
+        ResumeNextTok: Label 'resume cannot be used here. Only a Stopped or Failed run in batches can be resumed, with atomic false and outside a Commit After Step group. Otherwise leave resume out: run Orchestrator.CopyMapping.Preview and send Orchestrator.CopyMapping.Run without resume.', Comment = 'is-IS=Ekki er hægt að nota resume hér. Aðeins er hægt að halda áfram keyrslu í runum með stöðuna Stopped eða Failed, með atomic false og utan hóps með Bóka eftir skref. Annars skaltu sleppa resume: keyrðu Orchestrator.CopyMapping.Preview og sendu Orchestrator.CopyMapping.Run án resume.';
         BlockedNextTok: Label 'The mapping is Blocked. Clear Blocked with Data.Records.Set when the copy may run, then Preview again.', Comment = 'is-IS=Vörpunin er lokuð. Hreinsaðu Blocked með Data.Records.Set þegar afritun má keyra og forskoðaðu aftur.';
         VersionNextTok: Label 'The mapping changed after Preview. Run Orchestrator.CopyMapping.Preview again and send the new version.', Comment = 'is-IS=Vörpunin breyttist eftir forskoðun. Keyrðu Orchestrator.CopyMapping.Preview aftur og sendu nýju útgáfuna.';
         OpenTxNextTok: Label 'This request needs its own transaction. Call it outside a rollback chain (Omit Commit off).', Comment = 'is-IS=Þessi beiðni þarf eigin færslu. Kallaðu á hana utan afturkallanlegrar keðju (Omit Commit slökkt).';
