@@ -10039,6 +10039,49 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     end;
 
     [Test]
+    procedure M19_EventSetupGet_Refused()
+    var
+        Line: Record "Playbook Event ori";
+        Refusal: Codeunit "Orch Dispatch Helper ori";
+        Response: JsonObject;
+        RequestTok: Label '{"code":"E529S"}', Locked = true;
+        RefusedTok: Label 'You do not have permission to read the setup of playbook events.', Locked = true;
+        RefusedIsTok: Label 'Þú hefur ekki heimild til að lesa uppsetningu keðjuatburða.', Locked = true;
+        ResponseText: Text;
+        Raised: Boolean;
+        LanguageId: Integer;
+        Languages: List of [Integer];
+    begin
+        // Issue #529: a caller without the right is refused in 1033 and 1039; the same caller with only that right gets the line.
+        Initialize438();
+        SentLine537('E529S');
+        Languages.Add(1033);
+        Languages.Add(1039);
+        foreach LanguageId in Languages do begin
+            ResponseText := Refusal.DispatchLowered("Message Type ori"::"Orchestrator.EventSetup.Get", RequestTok, '', LanguageId, Raised);
+            Assert.IsFalse(Raised, ResponseText);
+            Assert.IsTrue(Response.ReadFrom(ResponseText), ResponseText);
+            Assert.AreEqual('Error', Response.GetText('status'), 'status');
+            Assert.AreEqual('PermissionDenied', Response.GetText('code'), 'code');
+            if LanguageId = 1039 then
+                Assert.AreEqual(RefusedIsTok, Response.GetText('error'), 'error')
+            else
+                Assert.AreEqual(RefusedTok, Response.GetText('error'), 'error');
+            Assert.IsFalse(ResponseText.Contains('Secret537'), 'description');
+            Assert.IsFalse(ResponseText.Contains('EVT438'), 'playbook code');
+            Assert.IsFalse(ResponseText.Contains('PRF537'), 'sending profile code');
+        end;
+        ResponseText := Refusal.DispatchLowered("Message Type ori"::"Orchestrator.EventSetup.Get", RequestTok, 'Orch T EventDoc ori', 1033, Raised);
+        Assert.IsFalse(Raised, ResponseText);
+        Assert.IsTrue(Response.ReadFrom(ResponseText), ResponseText);
+        Assert.AreEqual('Success', Response.GetText('status'), ResponseText);
+        Assert.AreEqual('E529S', FirstLine438(Response).GetText('code'), 'line');
+        DeleteSent537('E529S');
+        Line.Get('E529S');
+        Line.Delete(false);
+    end;
+
+    [Test]
     procedure M19_EventPreview_Refused()
     var
         Customer: Record Customer;
