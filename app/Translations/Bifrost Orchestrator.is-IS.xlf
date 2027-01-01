@@ -12785,8 +12785,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 2638307712 - NamedType 1681581328" size-unit="char" translate="yes" xml:space="preserve">
           <source>Enter the Telegram Chat ID of the calling user in Bifrost User Setup, or ask a Bifrost administrator to do it. Then send the same call again.</source>
-          <target>Skráðu Telegram-spjallauðkenni notandans sem sendir beiðnina í Uppsetningu notanda Bifröst eða biddu Bifröst stjórnanda um að gera það. Sendu síðan sömu beiðni aftur.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Skráðu Telegram-spjallauðkenni notandans sem sendir beiðnina í Uppsetningu notanda Bifröst eða biddu Bifröst stjórnanda um að gera það. Sendu síðan sömu beiðni aftur.</note>
+          <target>Skráðu Telegram-spjallauðkenni notandans sem sendir beiðnina í Uppsetningu notanda Bifröst eða biddu kerfisstjóra Bifröst um að gera það. Sendu síðan sömu beiðni aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skráðu Telegram-spjallauðkenni notandans sem sendir beiðnina í Uppsetningu notanda Bifröst eða biddu kerfisstjóra Bifröst um að gera það. Sendu síðan sömu beiðni aftur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Telegram Msg ori - NamedType ChatIdNextStepLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 2638307712 - NamedType 2077963866" size-unit="char" translate="yes" xml:space="preserve">

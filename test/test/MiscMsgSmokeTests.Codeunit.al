@@ -197,7 +197,7 @@ codeunit 96422 "Misc Msg Smoke Tests"
                 3, 4:
                     begin
                         ExpectedError := 'Ekkert Telegram-spjallauðkenni stillt fyrir núverandi notanda. Stilltu það í uppsetningu Bifröst notanda.';
-                        ExpectedNextStep := 'Skráðu Telegram-spjallauðkenni notandans sem sendir beiðnina í Uppsetningu notanda Bifröst eða biddu Bifröst stjórnanda um að gera það. Sendu síðan sömu beiðni aftur.';
+                        ExpectedNextStep := 'Skráðu Telegram-spjallauðkenni notandans sem sendir beiðnina í Uppsetningu notanda Bifröst eða biddu kerfisstjóra Bifröst um að gera það. Sendu síðan sömu beiðni aftur.';
                     end;
             end;
     end;
