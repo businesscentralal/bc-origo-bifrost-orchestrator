@@ -34,7 +34,7 @@ Central server. Each limit is at most half of the largest value that worked.
 | global variables, parameters and attribute sets together | 200 | 800 |
 | nested elements in the stylesheet | 50 | 184 |
 | chain of templates for the same element | 9 | 18 over 60 levels with parameters; 50 in the smallest templates |
-| variables and parameters in one template | 50 | 200 over 1 level |
+| variables, parameters and passed parameters (`xsl:with-param`) in one template | 50 | 200 over 1 level |
 | calls for the same element | 10,000 | time, not stack |
 | estimated stack of the deepest run | 80 KB | see below |
 

@@ -1,3 +1,11 @@
+## Unreleased — #644 (Transform XML and prepared lines: silent cases and wrong texts)
+- **Transform XML**: a row that has both a stylesheet and a path in Argument 1 now stops the run with the reason Verify gives. Before, the run used the path and ignored the stylesheet without a word. **A playbook that has both and runs today stops after the update: remove one of them.** `Orchestrator.Playbook.Verify` finds such rows.
+- **Prepared Lines**: when someone else changes the lines while the page is open, the page opens again with the newest lines and your edits on top, and names the values that both of you changed. Choose OK again to save. Before, the page closed and the edits were lost. The other refusals close the page with their reason, as before.
+- **Prepared Lines** says why it cannot open when the playbook changed while the run waited. Before, the action did nothing.
+- The help says which white space a stylesheet writes, and the help and the refusal say that `xsl:with-param` counts towards the limit of variables and parameters. The limit is the same.
+- Corrected the caption of enum 10035539 (Playbook Instance Status) and the tooltip of Step Kind in the step log. Texts in English and Icelandic; the help is in English.
+- No new objects, message types, parameters or permissions. Tests `L644_*` in 96407 and `Scenario_644_*` in 96468.
+
 ## Unreleased — #633 (next steps for refused copy runs)
 - `Orchestrator.CopyMapping.Run` now explains whether to wait for an active run or which batch runs can be resumed, in English and Icelandic. The `PreconditionFailed` code and `Blocked` name stay the same. A blocked mapping keeps its existing next step.
 - Refusal causes survive nested engine calls and are cleared for each operation. No new objects or permission changes. Changes in codeunits 10035488, 10035489 and 10035624; bilingual dispatcher tests in 96424.
