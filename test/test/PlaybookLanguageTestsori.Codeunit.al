@@ -7653,6 +7653,45 @@ codeunit 96407 "Playbook Language Tests ori"
         CleanLines();
     end;
 
+    /// <summary>Ruling 8288147097: escaped group labels can exceed the answer cap; a smaller totals page reaches them all.</summary>
+    [Test]
+    procedure L654_TotalsLargePageUsesSmallerTake()
+    var
+        Request: JsonObject;
+        Response: JsonObject;
+        Line: JsonObject;
+        Lines: JsonArray;
+        Include: JsonArray;
+        Id: Guid;
+        Index: Integer;
+        ControlCharacter: Char;
+    begin
+        BuildListSteps('@_initial.lines', 'lineNo', 'description');
+        SetSettings(10, '', 'amount', 'group');
+        Commit();
+        ControlCharacter := 1;
+        for Index := 1 to 1000 do begin
+            Clear(Line);
+            Line.Add('lineNo', Index);
+            Line.Add('amount', 1);
+            Line.Add('group', PadStr('', 245, Format(ControlCharacter)) + Format(Index, 0, 9));
+            Lines.Add(Line);
+        end;
+        Id := StartLines(AsText(Lines));
+        Include.Add('totals');
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('include', Include);
+        Request.Add('take', 1000);
+        Response := CallGet(Request);
+        Assert.AreEqual('Error', Response.GetText('status'), 'Escaped labels exceed the 1 MB answer cap.');
+        Assert.AreEqual('take', Response.GetText('parameter'), 'A smaller page is the remedy.');
+        AssertHasText(Response.GetText('error'), '1 MB', '1 MB');
+        Assert.AreEqual(500, ReadTotals654(Id, 0, 500).GetInteger('returned'), 'The first half fits.');
+        Assert.AreEqual(500, ReadTotals654(Id, 500, 500).GetInteger('returned'), 'The second half fits.');
+        AssertStillWaiting(Id);
+        CleanLines();
+    end;
+
     /// <summary>Total By over an object or a list: the totals hide what the lines hide.</summary>
     [Test]
     procedure L654_TotalByMasksNestedSecrets()
