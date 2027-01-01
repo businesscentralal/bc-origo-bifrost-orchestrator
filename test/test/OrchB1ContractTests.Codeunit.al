@@ -1,5 +1,6 @@
 namespace Origo.Bifrost.Orchestrator.Test;
 
+using System.Email;
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
 using System.TestLibraries.Utilities;
@@ -363,5 +364,25 @@ codeunit 96452 "Orch B1 Contract Tests"
             Assert.IsTrue(ValueToken.AsValue().AsText().Contains('commit'), Name + ' changes names the commit');
             Assert.IsTrue(ValueToken.AsValue().AsText().Contains('Omit Commit guard'), Name + ' changes names the Omit Commit guard');
         end;
+    end;
+
+    [Test]
+    procedure M19_EmailSend_Refused()
+    var
+        Outbox: Record "Email Outbox";
+        Refusal: Codeunit "Orch Dispatch Helper ori";
+        Email: Codeunit Email;
+        EmailMessage: Codeunit "Email Message";
+    begin
+        // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
+        EmailMessage.Create('orch529@example.com', 'Orch 529', 'Never sent');
+        Email.SaveAsDraft(EmailMessage);
+        Outbox.FindLast();
+        Refusal.ProtectValue('orch529@example.com');
+        Refusal.ProtectValue('Never sent');
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Email.Send", '{"outboxSystemId":"' + Format(Outbox.SystemId) + '"}', Database::"Email Outbox", false, 'Orch T Outbox ori', '{"outboxSystemId":"{11111111-2222-3333-4444-555555555555}"}', 'No email draft in the outbox has the SystemId');
+        if not Outbox.GetBySystemId(Outbox.SystemId) then
+            Error('The draft was sent or removed');
+        Outbox.Delete(true);
     end;
 }
