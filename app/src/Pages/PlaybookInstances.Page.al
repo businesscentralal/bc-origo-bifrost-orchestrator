@@ -165,6 +165,7 @@ page 10035550 "Playbook Instances ori"
                 Caption = 'Close Abandoned Runs', Comment = 'is-IS=Loka yfirgefnum keyrslum';
                 ToolTip = 'Marks the runs in this list that have been Running for more than 24 hours as Failed, with an error text and a completion time. Nothing is deleted and the step log stays.', Comment = 'is-IS=Merkir keyrslur á þessum lista sem hafa verið í gangi í meira en 24 klukkustundir sem mistókst, með villutexta og lokatíma. Engu er eytt og skrefaskráin helst.';
                 Image = Close;
+                AccessByPermission = tabledata "Playbook Instance ori" = M;
 
                 trigger OnAction()
                 var
@@ -174,7 +175,7 @@ page 10035550 "Playbook Instances ori"
                 begin
                     if not Confirm(CloseAbandonedQst) then
                         exit;
-                    Instance.CopyFilters(Rec);
+                    Instance.Copy(Rec);
                     Closed := LogMgt.CloseAbandonedInstances(Instance, 24);
                     CurrPage.Update(false);
                     Message(ClosedMsg, Closed);

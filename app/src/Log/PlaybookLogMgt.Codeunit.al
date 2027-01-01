@@ -100,9 +100,9 @@ codeunit 10035549 "Playbook Log Mgt ori"
     /// <summary>
     /// Closes instances that are still Running long after they started as Failed, with an error text and
     /// Completed At. Nothing is deleted; the step log rows stay. The header of each touched playbook is
-    /// stamped again from its newest started instance. Only instances in the record's current filter are touched.
+    /// stamped again from its newest started instance. Only instances inside the record's filters and marks are touched.
     /// </summary>
-    /// <param name="Instance">The instances to look at (filters are kept).</param>
+    /// <param name="Instance">The instances to look at (filters and marks are kept).</param>
     /// <param name="OlderThanHours">Only instances that started more than this many hours ago are closed.</param>
     /// <returns>The number of instances closed.</returns>
     procedure CloseAbandonedInstances(var Instance: Record "Playbook Instance ori"; OlderThanHours: Integer): Integer
@@ -112,9 +112,12 @@ codeunit 10035549 "Playbook Log Mgt ori"
         WaitMgt: Codeunit "Playbook Wait Mgt ori";
         Closed: Integer;
     begin
-        Candidate.CopyFilters(Instance);
+        Candidate.Copy(Instance);
+        // #652: a filter group of its own, so these limits narrow the caller's filters on the same fields instead of replacing them.
+        Candidate.FilterGroup(10);
         Candidate.SetRange(Status, Candidate.Status::Running);
         Candidate.SetFilter("Started At", '<%1', CurrentDateTime() - OlderThanHours * 3600000L);
+        Candidate.FilterGroup(0);
         if Candidate.FindSet(true) then
             repeat
                 // #430: a run that waited for days is Running again while a session makes its attempt.

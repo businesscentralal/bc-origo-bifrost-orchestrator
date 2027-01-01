@@ -11,6 +11,7 @@ page 10035604 "Copy Plan Card ori"
     Caption = 'Copy Plan', Comment = 'is-IS=Afritunaráætlun';
     PageType = Card;
     SourceTable = "Copy Plan ori";
+    UsageCategory = None;
     ApplicationArea = All;
     ContextSensitiveHelpPage = 'playbooks';
     layout

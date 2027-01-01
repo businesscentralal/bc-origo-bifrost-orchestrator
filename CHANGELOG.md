@@ -1,3 +1,8 @@
+## Unreleased — #652 (Close Abandoned Runs closes only runs the list shows)
+- **Close Abandoned Runs** in the Playbook Execution Log keeps the filters and marks of the list. Before, a filter on Status or Started At was replaced, and a list opened from **Runs to Confirm** was not respected, so runs the list did not show were closed.
+- The action needs modify rights to Playbook Instance, as **Stop Waiting Run** does.
+- No new objects, message types, labels or permissions. Changes in codeunit 10035549 and page 10035550; tests `Close652_*` in 96496.
+
 ## Unreleased — #644 (Transform XML and prepared lines: silent cases and wrong texts)
 - **Transform XML**: a row that has both a stylesheet and a path in Argument 1 now stops the run with the reason Verify gives. Before, the run used the path and ignored the stylesheet without a word. **A playbook that has both and runs today stops after the update: remove one of them.** `Orchestrator.Playbook.Verify` finds such rows.
 - **Prepared Lines**: when someone else changes the lines while the page is open, the page opens again with the newest lines and your edits on top, and names the values that both of you changed. Choose OK again to save. Before, the page closed and the edits were lost. The other refusals close the page with their reason, as before.
@@ -43,6 +48,8 @@
 - When a step runs another playbook, that playbook fails and the Success condition of the step does not hold, Error Text now shows the condition and then the error of the called playbook. Before, it showed only the condition, so you had to open the other run to find the cause. The same text is shown on the calling run and for each item of a repeating step.
 - A long text is cut at the end of the called error. When the called playbook gives no error text, the step says so. Steps that do not run another playbook, checks that answer no, and playbooks stopped by Stop with error show the same text as before.
 - The tooltips of Error Text and Outcome in the step log say what the fields hold, in English and Icelandic, and so do the help of `Orchestrator.Playbook.GetRun` and the playbook guide. No new objects, fields or parameters. Tests `Called639_*` in 96430.
+## Unreleased — #636 (maintenance: CodeCop and UICop in the build)
+- The build runs CodeCop and UICop for the app and the test app, and their warnings are fixed. Copy Plan Card, Webhook Event Setup, Playbook Event Params and Playbook Event Doc now state explicitly that they are not searchable; they were not found by search before either, and they open from the same pages as before. No new objects, texts or behaviour changes.
 
 ## Unreleased — #628 (what can be reviewed on prepared lines)
 - The help now says that **Prepared Lines** shows the line key and the properties that may be changed. Other values, such as the amount, stay unchanged and can be read in **Workspace** on the run. It advises including a description or explaining the lines in the confirmation text, without making a property editable just to show it.
