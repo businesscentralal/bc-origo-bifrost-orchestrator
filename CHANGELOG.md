@@ -1,3 +1,7 @@
+## Unreleased — #623 (Telegram setup refusals)
+- `Orchestrator.Telegram.Message` returns `PreconditionFailed` with a next step in the call language when HTTP requests are disabled, the bot token is absent, or the calling user has no Telegram Chat ID. A missing Bifrost User Setup record returns the same refusal as an empty Chat ID. Existing error texts and permission errors are preserved.
+- The English help errors chapter lists the three setup refusals. Tests in 96422 cover all four states in 1033 and 1039; 96452 checks the complete help chapter. Test permission set 96435 `Orch T AppSet ori` supplies only direct NAV App Setting read to the restricted caller; product permissions stay unchanged.
+
 ## Unreleased — #633 (next steps for refused copy runs)
 - `Orchestrator.CopyMapping.Run` now explains whether to wait for an active run or which batch runs can be resumed, in English and Icelandic. The `PreconditionFailed` code and `Blocked` name stay the same. A blocked mapping keeps its existing next step.
 - Refusal causes survive nested engine calls and are cleared for each operation. No new objects or permission changes. Changes in codeunits 10035488, 10035489 and 10035624; bilingual dispatcher tests in 96424.
