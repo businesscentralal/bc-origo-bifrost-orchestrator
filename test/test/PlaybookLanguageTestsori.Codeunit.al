@@ -7341,6 +7341,318 @@ codeunit 96407 "Playbook Language Tests ori"
         CleanLines();
     end;
 
+    /// <summary>Ruling 8288147097: 10,000 small lines remain readable when the complete grouped totals exceed 1 MB.</summary>
+    [Test]
+    procedure L654_TotalsPagingKeepsEveryGroupReachable()
+    var
+        Request: JsonObject;
+        Editable: JsonObject;
+        Include: JsonArray;
+        Id: Guid;
+    begin
+        BuildListSteps('@_initial.lines', 'lineNo', 'description');
+        SetRemovable(10);
+        SetSettings(10, '', 'amount', 'group');
+        Commit();
+        Id := StartLines(GroupedLines654(10000));
+        Include.Add('editable');
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('include', Include);
+        Request.Add('take', 0);
+        Editable := CallGet(Request).GetObject('editable');
+        AssertTotalsOmitted654(Editable, 10000);
+        Assert.AreEqual(0, Editable.GetInteger('returned'), 'No lines requested.');
+        Request.Replace('take', 1);
+        Editable := CallGet(Request).GetObject('editable');
+        AssertTotalsOmitted654(Editable, 10000);
+        Assert.AreEqual(1, Editable.GetInteger('returned'), 'One small line is reachable.');
+        Request.Add('skip', 9999);
+        Editable := CallGet(Request).GetObject('editable');
+        AssertTotalsOmitted654(Editable, 10000);
+        Assert.AreEqual(10000, FirstLine(AsText(Editable), 'lines').GetInteger('lineNo'), 'The last line is reachable.');
+        AssertTotalPages654(Id, 10000, 1);
+        AssertUpdated(Change654(Id, 1, '', '[1,5000,10000]'), 2, 0);
+        Editable := CallGet(Request).GetObject('editable');
+        AssertTotalsOmitted654(Editable, 9997);
+        Assert.AreEqual(3, Editable.GetInteger('removedCount'), 'Removed lines stay in the line pages.');
+        AssertTotalPages654(Id, 9997, 2);
+        AssertStillWaiting(Id);
+        CleanLines();
+    end;
+
+    local procedure GroupedLines654(Count: Integer): Text
+    var
+        Lines: JsonArray;
+        Line: JsonObject;
+        Position: Integer;
+    begin
+        for Position := 1 to Count do begin
+            Clear(Line);
+            Line.Add('lineNo', Position);
+            Line.Add('amount', 1);
+            Line.Add('group', PadStr('', 100 - StrLen(Format(Position, 0, 9)), '0') + Format(Position, 0, 9));
+            Lines.Add(Line);
+        end;
+        exit(AsText(Lines));
+    end;
+
+    local procedure AssertTotalsOmitted654(Editable: JsonObject; ExpectedCount: Integer)
+    begin
+        Assert.AreEqual(ExpectedCount, Editable.GetInteger('totalsCount'), 'Every remaining group is counted.');
+        Assert.IsFalse(Editable.Contains('totals'), 'No partial totals are returned.');
+        AssertHasText(Editable.GetText('nextStep'), 'Read them with include ["totals"]', 'Lestu þær með include ["totals"]');
+    end;
+
+    local procedure AssertTotalPages654(Id: Guid; ExpectedCount: Integer; ExpectedVersion: Integer)
+    var
+        Seen: Dictionary of [Text, Boolean];
+        Page: JsonObject;
+        Group: JsonToken;
+        Offset: Integer;
+        Sum: Decimal;
+    begin
+        repeat
+            Page := ReadTotals654(Id, Offset, 1000);
+            Assert.AreEqual(ExpectedVersion, Page.GetInteger('version'), 'All pages use the same saved list.');
+            Assert.AreEqual(ExpectedCount, Page.GetInteger('total'), 'All remaining groups.');
+            Assert.AreEqual(Offset, Page.GetInteger('skip'), 'Group offset.');
+            Assert.AreEqual(1000, Page.GetInteger('take'), 'Requested page size.');
+            Assert.AreEqual(Page.GetArray('groups').Count(), Page.GetInteger('returned'), 'Returned count.');
+            Assert.IsTrue(Page.GetInteger('returned') > 0, 'Every group can be reached.');
+            foreach Group in Page.GetArray('groups') do begin
+                Assert.IsFalse(Seen.ContainsKey(Group.AsObject().GetText('by')), 'No group is repeated.');
+                Seen.Add(Group.AsObject().GetText('by'), true);
+                Sum += Group.AsObject().GetDecimal('total');
+            end;
+            Offset += Page.GetInteger('returned');
+        until Offset >= ExpectedCount;
+        Assert.AreEqual(ExpectedCount, Seen.Count(), 'Every distinct group was returned.');
+        Assert.AreEqual(ExpectedCount, Sum, 'Every remaining amount is counted once.');
+        Assert.AreEqual(0, ReadTotals654(Id, ExpectedCount + 1, 1000).GetInteger('returned'), 'Past the end.');
+        Assert.AreEqual(0, ReadTotals654(Id, 0, 0).GetInteger('returned'), 'take zero.');
+    end;
+
+    local procedure ReadTotals654(Id: Guid; Skip: Integer; Take: Integer): JsonObject
+    var
+        Request: JsonObject;
+        Response: JsonObject;
+        Include: JsonArray;
+    begin
+        Include.Add('totals');
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('include', Include);
+        Request.Add('skip', Skip);
+        Request.Add('take', Take);
+        Response := CallGet(Request);
+        Assert.AreEqual('Success', Response.GetText('status'), AsText(Response));
+        Assert.IsTrue(StrLen(AsText(Response)) <= 1048576, 'The whole group page fits.');
+        Assert.IsFalse(Response.Contains('editable'), 'Totals page independently of lines.');
+        exit(Response.GetObject('totals'));
+    end;
+
+    /// <summary>Complete small totals and long labels: do not merge equal prefixes, and mask before cutting.</summary>
+    [Test]
+    procedure L654_TotalsCutAfterMaskingAndKeepPositions()
+    var
+        Editable: JsonObject;
+        Page: JsonObject;
+        Line: JsonObject;
+        Request: JsonObject;
+        Group: JsonToken;
+        Include: JsonArray;
+        Id: Guid;
+        Index: Integer;
+        Prefix: Text;
+    begin
+        BuildListSteps('@_initial.lines', 'lineNo', 'description');
+        SetRemovable(10);
+        SetSettings(10, '', 'amount', 'group');
+        Commit();
+        Prefix := PadStr('', 250, 'X');
+        Id := StartLines('[{"lineNo":1,"amount":1,"group":"' + Prefix + 'A"},' +
+            '{"lineNo":2,"amount":2,"group":"' + Prefix + 'B"},' +
+            '{"lineNo":3,"amount":4,"group":{"password":"synthetic-hidden-marker","padding":"' + Prefix + '"}},' +
+            '{"lineNo":4,"amount":8,"group":"' + Prefix + 'A"},' +
+            '{"lineNo":5,"amount":16,"group":"' + Prefix + '"}]');
+        Editable := GetRun(Id).GetObject('editable');
+        Assert.AreEqual(4, Editable.GetInteger('totalsCount'), 'Full labels, not their equal prefixes, define groups.');
+        Assert.AreEqual(4, Editable.GetArray('totals').Count(), 'Small totals are complete.');
+        Assert.IsFalse(Editable.Contains('nextStep'), 'No omission advice for complete totals.');
+        Page := ReadTotals654(Id, 0, 1000);
+        Assert.AreEqual(AsText(Editable.GetArray('totals')), AsText(Page.GetArray('groups')), 'Both representations use identical labels and sums.');
+        Assert.IsFalse(AsText(Page).Contains('synthetic-hidden-marker'), 'Nested secrets are masked before cutting.');
+        Include.Add('editable');
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('include', Include);
+        Request.Add('take', 1);
+        Request.Add('skip', 0);
+        for Index := 0 to 2 do begin
+            Page.GetArray('groups').Get(Index, Group);
+            Assert.IsTrue(Group.AsObject().GetBoolean('byCut'), 'Only the first 250 masked characters.');
+            Assert.AreEqual(250, StrLen(Group.AsObject().GetText('by')), 'Cut at 250.');
+            Assert.AreEqual(Index, Group.AsObject().GetInteger('linePosition'), 'First remaining line, from zero.');
+            Request.Replace('skip', Group.AsObject().GetInteger('linePosition'));
+            Line := FirstLine(AsText(CallGet(Request).GetObject('editable')), 'lines');
+            Assert.AreEqual(Index + 1, Line.GetInteger('lineNo'), 'The full value can be retrieved from the indicated line.');
+        end;
+        Page.GetArray('groups').Get(0, Group);
+        Assert.AreEqual(9, Group.AsObject().GetDecimal('total'), 'A group spans all remaining lines.');
+        Page.GetArray('groups').Get(2, Group);
+        Assert.IsTrue(Group.AsObject().GetText('by').Contains('[redacted]'), 'Masking precedes cutting.');
+        Page.GetArray('groups').Get(3, Group);
+        Assert.IsFalse(Group.AsObject().Contains('byCut'), 'Exactly 250 characters are complete.');
+        Assert.IsFalse(Group.AsObject().Contains('linePosition'), 'Only cut entries carry a line position.');
+        AssertUpdated(Change654(Id, 1, '', '[1]'), 2, 0);
+        Page := ReadTotals654(Id, 0, 1000);
+        Page.GetArray('groups').Get(2, Group);
+        Assert.AreEqual(3, Group.AsObject().GetInteger('linePosition'), 'After removal the first remaining A is at position 3.');
+        Assert.AreEqual(8, Group.AsObject().GetDecimal('total'), 'The removed amount is excluded.');
+        CleanLines();
+    end;
+
+    /// <summary>Totals are exclusive, use the ordinary page bounds and are absent for steps without editable lists.</summary>
+    [Test]
+    procedure L654_TotalsParametersAndEmptyCases()
+    var
+        Request: JsonObject;
+        Response: JsonObject;
+        Include: JsonArray;
+        Id: Guid;
+        Choice: Text;
+        Choices: Text;
+    begin
+        BuildLines('[{"lineNo":1,"text":"one"}]', Id);
+        Assert.AreEqual(0, GetRun(Id).GetObject('editable').GetInteger('totalsCount'), 'No summed property.');
+        Assert.AreEqual(0, ReadTotals654(Id, 0, 100).GetInteger('total'), 'No groups without Total Property.');
+        Include.Add('totals');
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('include', Include);
+        Response := CallGet(Request);
+        Assert.AreEqual(100, Response.GetObject('totals').GetInteger('take'), 'Default take is 100.');
+        Choices := 'editable,workspace,files,stepLog,totals';
+        foreach Choice in Choices.Split(',') do begin
+            Clear(Include);
+            Include.Add('totals');
+            Include.Add(Choice);
+            Request.Replace('include', Include);
+            AssertTotalsRefusal654(Request, 'include', 'include totals must be used alone', 'include totals verður að vera eitt og sér');
+        end;
+        Clear(Include);
+        Include.Add('totals');
+        Request.Replace('include', Include);
+        Request.Add('stagingId', Format(CreateGuid(), 0, 4));
+        AssertTotalsRefusal654(Request, 'include', 'without stagingId', 'án stagingId');
+        Request.Remove('stagingId');
+        Request.Add('stepNo', 10);
+        AssertTotalsRefusal654(Request, 'stepNo', 'stepNo only with include stepLog', 'stepNo aðeins með include stepLog');
+        Request.Remove('stepNo');
+        Request.Add('take', 1001);
+        AssertTotalsRefusal654(Request, 'skip/take', 'take', 'take');
+        Request.Replace('take', -1);
+        AssertTotalsRefusal654(Request, 'skip/take', 'take', 'take');
+        Request.Replace('take', 1);
+        Request.Add('skip', -1);
+        AssertTotalsRefusal654(Request, 'skip/take', 'skip', 'skip');
+        Request.Remove('skip');
+        AssertAccepted(Id, 'reject', '');
+        Assert.IsFalse(CallGet(Request).Contains('totals'), 'A run that does not wait has no totals object.');
+        CleanLines();
+        BuildListSteps('', 'lineNo', 'text');
+        Id := StartLines('[]');
+        Request.Replace('instanceId', Format(Id, 0, 4));
+        Assert.IsFalse(CallGet(Request).Contains('totals'), 'A waiting step without an editable list has no totals object.');
+        CleanLines();
+    end;
+
+    local procedure AssertTotalsRefusal654(Request: JsonObject; Parameter: Text; English: Text; Icelandic: Text)
+    var
+        Response: JsonObject;
+    begin
+        Response := CallGet(Request);
+        Assert.AreEqual('Error', Response.GetText('status'), AsText(Response));
+        Assert.AreEqual(Parameter, Response.GetText('parameter'), 'The invalid parameter.');
+        AssertHasText(Response.GetText('error'), English, Icelandic);
+        Assert.AreNotEqual('', Response.GetText('nextStep'), 'The refusal has a next step.');
+    end;
+
+    /// <summary>Totals are omitted before size checks also when skip/take page staged rows or a step log.</summary>
+    [Test]
+    procedure L654_TotalsOmittedWhilePagingOtherContent()
+    var
+        Request: JsonObject;
+        Response: JsonObject;
+        Include: JsonArray;
+        FileId: Guid;
+        Id: Guid;
+        Content: Text;
+    begin
+        Content := GroupedLines654(10000).Replace('"group":', '"currency":');
+        BuildFileRunWith('{"rows":' + Content + '}', FileId, Id);
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('stagingId', Format(FileId, 0, 4));
+        Request.Add('take', 0);
+        Response := CallGet(Request);
+        Assert.AreEqual('Success', Response.GetText('status'), AsText(Response));
+        AssertTotalsOmitted654(Response.GetObject('editable'), 10000);
+        Assert.AreEqual(0, Response.GetArray('rows').Count(), 'take pages the staged rows.');
+        Assert.IsFalse(Response.GetObject('editable').Contains('lines'), 'No editable lines on a staged-row page.');
+        Request.Remove('stagingId');
+        Include.Add('editable');
+        Include.Add('stepLog');
+        Request.Add('include', Include);
+        Request.Add('stepNo', 10);
+        Response := CallGet(Request);
+        Assert.AreEqual('Success', Response.GetText('status'), AsText(Response));
+        AssertTotalsOmitted654(Response.GetObject('editable'), 10000);
+        Assert.AreEqual(0, Response.GetObject('stepLog').GetInteger('returned'), 'take pages the step log.');
+        Assert.IsFalse(Response.GetObject('editable').Contains('lines'), 'No editable lines on a log page.');
+        CleanLines();
+    end;
+
+    /// <summary>One oversized group value still has a reachable total, and empty/ungrouped lists use ordinary sums.</summary>
+    [Test]
+    procedure L654_TotalsSingleLargeValueAndUngrouped()
+    var
+        Request: JsonObject;
+        Page: JsonObject;
+        Group: JsonToken;
+        Include: JsonArray;
+        Id: Guid;
+    begin
+        BuildListSteps('@_initial.lines', 'lineNo', 'description');
+        SetSettings(10, '', 'amount', 'group');
+        Commit();
+        Id := StartLines('[{"lineNo":1,"amount":3,"group":"' + PadStr('', 1100000, 'X') + '"}]');
+        Page := ReadTotals654(Id, 0, 1);
+        Assert.AreEqual(1, Page.GetInteger('returned'), 'A single cut group always fits.');
+        Page.GetArray('groups').Get(0, Group);
+        Assert.AreEqual(250, StrLen(Group.AsObject().GetText('by')), 'Only the bounded label is sent.');
+        Assert.AreEqual(3, Group.AsObject().GetDecimal('total'), 'The complete sum.');
+        Include.Add('editable');
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('include', Include);
+        Request.Add('skip', Group.AsObject().GetInteger('linePosition'));
+        Request.Add('take', 1);
+        AssertHasText(CallGet(Request).GetText('error'), 'Line 1 of the list does not fit', 'Lína 1 í listanum rúmast ekki');
+        CleanLines();
+        BuildListSteps('@_initial.lines', 'lineNo', 'description');
+        SetSettings(10, '', 'amount', '');
+        Commit();
+        Id := StartLines('[]');
+        Assert.AreEqual(0, ReadTotals654(Id, 0, 100).GetInteger('total'), 'An empty list has no groups.');
+        CleanLines();
+        BuildListSteps('@_initial.lines', 'lineNo', 'description');
+        SetSettings(10, '', 'amount', '');
+        Commit();
+        Id := StartLines('[{"lineNo":1,"amount":5},{"lineNo":2,"amount":7}]');
+        Page := ReadTotals654(Id, 0, 100);
+        Assert.AreEqual(1, Page.GetInteger('total'), 'One ungrouped total.');
+        Page.GetArray('groups').Get(0, Group);
+        Assert.AreEqual(12, Group.AsObject().GetDecimal('total'), 'All remaining lines are summed.');
+        Assert.IsFalse(Group.AsObject().Contains('by'), 'No by without Total By.');
+        CleanLines();
+    end;
+
     /// <summary>Total By over an object or a list: the totals hide what the lines hide.</summary>
     [Test]
     procedure L654_TotalByMasksNestedSecrets()

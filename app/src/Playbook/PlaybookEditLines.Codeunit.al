@@ -951,6 +951,13 @@ codeunit 10035131 "Playbook Edit Lines ori"
     /// <param name="Totals">Receives the total of each group, in the order the groups appear.</param>
     internal procedure SumLines(Lines: JsonArray; Out: Dictionary of [Integer, Boolean]; SumName: Text; GroupName: Text; var Totals: Dictionary of [Text, Decimal])
     var
+        FirstPositions: Dictionary of [Text, Integer];
+    begin
+        SumLinesWithPositions(Lines, Out, SumName, GroupName, Totals, FirstPositions);
+    end;
+
+    local procedure SumLinesWithPositions(Lines: JsonArray; Out: Dictionary of [Integer, Boolean]; SumName: Text; GroupName: Text; var Totals: Dictionary of [Text, Decimal]; var FirstPositions: Dictionary of [Text, Integer])
+    var
         Line: JsonToken;
         Value: JsonToken;
         GroupText: Text;
@@ -958,6 +965,7 @@ codeunit 10035131 "Playbook Edit Lines ori"
         Position: Integer;
     begin
         Clear(Totals);
+        Clear(FirstPositions);
         Position := 0;
         foreach Line in Lines do begin
             if not Out.ContainsKey(Position) then begin
@@ -971,8 +979,10 @@ codeunit 10035131 "Playbook Edit Lines ori"
                         Number := Value.AsValue().AsDecimal();
                 if Totals.ContainsKey(GroupText) then
                     Totals.Set(GroupText, Totals.Get(GroupText) + Number)
-                else
+                else begin
                     Totals.Add(GroupText, Number);
+                    FirstPositions.Add(GroupText, Position);
+                end;
             end;
             Position += 1;
         end;
@@ -1027,24 +1037,58 @@ codeunit 10035131 "Playbook Edit Lines ori"
         exit(999999999999999.99);
     end;
 
-    local procedure GetTotals(Editable: JsonObject) Result: JsonArray
+    local procedure GetTotals(Editable: JsonObject; Skip: Integer; Take: Integer; var Count: Integer) Result: JsonArray
     var
         Totals: Dictionary of [Text, Decimal];
+        FirstPositions: Dictionary of [Text, Integer];
         Out: Dictionary of [Integer, Boolean];
         Total: JsonObject;
         GroupText: Text;
+        Position: Integer;
     begin
+        Count := 0;
         if GetSetting(Editable, TotalPropertyTok) = '' then
             exit;
         GetRemovedPositions(Editable, Out);
-        SumLines(Editable.GetArray(LinesTok), Out, GetSetting(Editable, TotalPropertyTok), GetSetting(Editable, TotalByTok), Totals);
+        SumLinesWithPositions(Editable.GetArray(LinesTok), Out, GetSetting(Editable, TotalPropertyTok), GetSetting(Editable, TotalByTok), Totals, FirstPositions);
+        Count := Totals.Count();
+        Position := 0;
         foreach GroupText in Totals.Keys() do begin
-            Clear(Total);
-            if GetSetting(Editable, TotalByTok) <> '' then
-                Total.Add('by', GroupText);
-            Total.Add('total', Totals.Get(GroupText));
-            Result.Add(Total);
+            if (Position >= Skip) and (Result.Count() < Take) then begin
+                Clear(Total);
+                if GetSetting(Editable, TotalByTok) <> '' then begin
+                    // Group on the complete masked text; shorten only the serialized label.
+                    Total.Add('by', CopyStr(GroupText, 1, 250));
+                    if StrLen(GroupText) > 250 then begin
+                        Total.Add('byCut', true);
+                        Total.Add('linePosition', FirstPositions.Get(GroupText));
+                    end;
+                end;
+                Total.Add('total', Totals.Get(GroupText));
+                Result.Add(Total);
+            end;
+            Position += 1;
         end;
+    end;
+
+    /// <summary>Pages complete group sums independently of editable lines. Version identifies the saved list.</summary>
+    /// <param name="State">The saved state of the run.</param>
+    /// <param name="Skip">Groups to skip, from zero.</param>
+    /// <param name="Take">Groups to return.</param>
+    internal procedure GetTotalsPage(State: JsonObject; Skip: Integer; Take: Integer) Result: JsonObject
+    var
+        Editable: JsonObject;
+        Groups: JsonArray;
+        Count: Integer;
+    begin
+        Editable := State.GetObject(EditableTok);
+        Groups := GetTotals(Editable, Skip, Take, Count);
+        Result.Add('version', Editable.GetInteger(VersionTok));
+        Result.Add('total', Count);
+        Result.Add('skip', Skip);
+        Result.Add('take', Take);
+        Result.Add('returned', Groups.Count());
+        Result.Add('groups', Groups);
     end;
 
     /// <summary>
@@ -1145,6 +1189,8 @@ codeunit 10035131 "Playbook Edit Lines ori"
         Editable: JsonObject;
         Lines: JsonArray;
         PageLines: JsonArray;
+        Totals: JsonArray;
+        TotalsCount: Integer;
         Line: JsonToken;
         Total: Integer;
         Position: Integer;
@@ -1161,7 +1207,9 @@ codeunit 10035131 "Playbook Edit Lines ori"
         Result.Add(ShownTok, GetShownArray(Editable));
         Result.Add('removedCount', GetRemovedCount(Editable));
         Result.Add('remaining', GetRemaining(Editable));
-        Result.Add('totals', GetTotals(Editable));
+        Totals := GetTotals(Editable, 0, 2147483647, TotalsCount);
+        Result.Add('totalsCount', TotalsCount);
+        Result.Add('totals', Totals);
         if not WithLines then
             exit;
         Last := Total;

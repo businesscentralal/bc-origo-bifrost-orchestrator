@@ -7287,6 +7287,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=stepNo aðeins með include stepLog</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType StepNoOnlyTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2562596661 - NamedType 973819868" size-unit="char" translate="yes" xml:space="preserve">
+          <source>include totals must be used alone and without stagingId</source>
+          <target>include totals verður að vera eitt og sér og án stagingId</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=include totals verður að vera eitt og sér og án stagingId</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType TotalsAloneTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2562596661 - NamedType 1635313234" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Totals are omitted because of the answer size. Read them with include ["totals"], using skip and take to page the groups.</source>
+          <target>Samtölum er sleppt vegna stærðar svarsins. Lestu þær með include ["totals"] og notaðu skip og take til að fletta hópunum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Samtölum er sleppt vegna stærðar svarsins. Lestu þær með include ["totals"] og notaðu skip og take til að fletta hópunum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType TotalsNextTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2562596661 - NamedType 1668614503" size-unit="char" translate="yes" xml:space="preserve">
           <source>The run is unknown or is not waiting for confirmation.</source>
           <target>Keyrslan er óþekkt eða bíður ekki staðfestingar.</target>

@@ -5,6 +5,7 @@
 - The limit of 1,000 lines of #560 is removed (Gunnar, 01.01.2027). The limit of 1,000 choices of a question is unchanged.
 - In a changed file the way a number is written may differ (1500.00 comes back with one decimal), and a number with more than about 15 significant digits can lose digits (20 digits keep 17), also in a line that was not changed; write such values as text.
 - A number in Total Property that is too large to add up (more than 999,999,999,999,999.99 in all) stops the step before it waits, and is refused in an update. Total By masks secret-like properties inside an object or a list. When `GetRun` is above 1 MB only because of the workspace or the files, the refusal says to use `include ["editable"]`. **Prepared Lines** opens also when a shown number is larger than Business Central can format.
+- `GetRun` keeps large grouped totals from blocking line pages: `editable.totalsCount` always counts all groups; `editable.totals` is complete or omitted with a translated next step before size refusals. Read all groups through `include ["totals"]` alone, with `skip`/`take` and version-aware paging. Group labels are cut after masking to 250 characters, with `byCut` and `linePosition` to read the full value, without merging equal prefixes. No page or permission changes.
 - New table 10035109 `Playbook Prepared Line ori` (temporary). Tests `L654_*` in 96407.
 - The playbook help describes the new settings, with a payment file as the example, and suggests at most 10,000 lines in a file and 5,000 in the workspace, from measured times.
 
