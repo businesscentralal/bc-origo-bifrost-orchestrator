@@ -655,15 +655,12 @@ page 10035108 "Playbook Prepared Lines ori"
 
     local procedure HasColumnFilters(): Boolean
     var
-        RowRef: RecordRef;
-        Column: Integer;
+        TempFilters: Record "Playbook Prepared Line ori";
     begin
-        RowRef.GetTable(Rec);
-        RowRef.SetView(Rec.GetView(false));
-        for Column := 1 to ColumnsPerPage() do
-            if RowRef.Field(10 + Column).GetFilter() <> '' then
-                exit(true);
-        exit(false);
+        TempFilters.CopyFilters(Rec);
+        TempFilters.SetRange("Line Key");
+        TempFilters.SetRange(Status);
+        exit(TempFilters.GetFilters() <> '');
     end;
 
     // Writes the texts of one line to its row; the row keeps the full value in CurrentLines.
