@@ -1,3 +1,7 @@
+## Unreleased — #630 (Schedule Now writes to the Activity Log)
+- With **Log Job Queue Activity** on, scheduling an entry by hand (Schedule Now, the API page, `Orchestrator.Entry.Schedule` and `Orchestrator.Entry.Restart` of an entry on hold) now writes **Task Scheduled** to the activity log of the entry. Before, only the management job wrote it. The Emit Telemetry setting is read for these callers too.
+- Limit: a user without the right to write table Activity Log still schedules, but no line is written. No permission set changes, no new objects or labels. Tests `T630_*` in 96411.
+
 ## Unreleased — #635 (whole numbers do not depend on the session format)
 - `Orchestrator.CopyMapping.Preview`, `.Run`, `.Enqueue` and `Orchestrator.CopyRun.Get`: a fractional number in a whole-number parameter (`sampleSize`, `expectedCount`, `version`, `batchSize`, `last`, `waitSeconds`, `maxWaitMinutes`) is now refused with `InvalidParameterFormat` in every session. Before, a session with Icelandic formats read `1.5` as 15. Whole numbers are read as before, also when written as `61.0`.
 - `Orchestrator.Playbook.Verify`: `1.8` as the table of a `Data.Records.Get` step is no longer read as table 18 in such a session.
