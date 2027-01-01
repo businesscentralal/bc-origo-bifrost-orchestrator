@@ -21,7 +21,9 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         WaitingRunTxt: Label 'a run you started that waits for confirmation', Comment = 'is-IS=keyrsla sem þú ræstir og bíður staðfestingar';
         UpdateNextTxt: Label 'Read your run with Orchestrator.Playbook.GetRun, then call UpdateRun directly as its starter while it waits.', Comment = 'is-IS=Lestu keyrsluna þína með Orchestrator.Playbook.GetRun og kallaðu síðan beint á UpdateRun sem upphafsnotandi meðan hún bíður.';
         SessionNextTxt: Label 'Call Orchestrator.Playbook.Resume again with background false.', Comment = 'is-IS=Kallaðu aftur á Orchestrator.Playbook.Resume með background false.';
+        EditableAloneTok: Label 'workspace,workspaceSize,nextStep,files', Locked = true;
         LargeLineTxt: Label 'Line %1 of the list does not fit in an answer of 1 MB. Open Prepared Lines in Business Central to see it. The run is still waiting.', Comment = '%1 = position of the line, is-IS=Lína %1 í listanum rúmast ekki í 1 MB svari. Opnaðu Tilbúnar línur í Business Central til að sjá hana. Keyrslan bíður enn.';
+        EditableAloneTxt: Label 'The answer is larger than 1 MB, but the lines fit without the workspace and the files. Send the call again with include ["editable"] and the same skip and take. The run is still waiting.', Comment = 'is-IS=Svarið er stærra en 1 MB en línurnar rúmast án vinnusvæðisins og skránna. Sendu kallið aftur með include ["editable"] og sama skip og take. Keyrslan bíður enn.';
         SmallerNextTxt: Label 'Request fewer rows with take, or ask for files without workspace. The complete result was not returned.', Comment = 'is-IS=Biðja skal um færri raðir með take eða skrár án vinnusvæðis. Heildarniðurstöðunni var ekki skilað.';
         WorkspaceNextTxt: Label 'Workspace exceeds 1 MB; ask with include files. workspaceSize gives its complete size in bytes.', Comment = 'is-IS=Vinnusvæðið er stærra en 1 MB; biddu um include files. workspaceSize gefur alla stærð þess í bætum.';
         LargeStepLogTxt: Label 'The step log answer is larger than 1 MB. Request fewer entries with take. Download a single entry that is too large on the run card.', Comment = 'is-IS=Svar atburðaskrárinnar er stærra en 1 MB. Biddu um færri færslur með take. Sæktu staka færslu sem er of stór á keyrsluspjaldinu.';
@@ -191,14 +193,36 @@ codeunit 10035118 "Playbook Confirm Handler ori"
             if IncludeStepLog then
                 Refuse(Argument, LargeStepLogTxt, 'take', 'smaller page')
             else
-                if (Take = 1) and IncludeEditable and IsNullGuid(FileId) and EditLines.HasList(State) then
-                    // One line alone does not fit: the page Prepared Lines still shows it.
-                    Refuse(Argument, StrSubstNo(LargeLineTxt, Skip + 1), 'take', '')
+                if not IncludeEditable or not IsNullGuid(FileId) or not EditLines.HasList(State) then
+                    Refuse(Argument, SmallerNextTxt, 'take', 'smaller page')
                 else
-                    Refuse(Argument, SmallerNextTxt, 'take', 'smaller page');
+                    case true of
+                        EditableAloneFits(Response):
+                            Refuse(Argument, EditableAloneTxt, 'include', 'editable');
+                        Take = 1:
+                            // One line alone does not fit: the page Prepared Lines still shows it.
+                            Refuse(Argument, StrSubstNo(LargeLineTxt, Skip + 1), 'take', '');
+                        else
+                            Refuse(Argument, SmallerNextTxt, 'take', 'smaller page');
+                    end;
             exit;
         end;
         Argument.SetResponseJson(Response);
+    end;
+
+    // The answer that include ["editable"] gives: the same one without the workspace and the files.
+    local procedure EditableAloneFits(Response: JsonObject): Boolean
+    var
+        Alone: JsonObject;
+        Name: Text;
+        Value: Text;
+    begin
+        Alone := Response.Clone().AsObject();
+        foreach Name in EditableAloneTok.Split(',') do
+            if Alone.Contains(Name) then
+                Alone.Remove(Name);
+        Alone.WriteTo(Value);
+        exit(Utf8Size(Value) <= 1048576);
     end;
 
     /// <summary>Records the direct starter answer, then returns the same invariant run summary as Run.</summary>

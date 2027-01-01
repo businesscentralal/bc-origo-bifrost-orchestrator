@@ -55,6 +55,10 @@ codeunit 10035131 "Playbook Edit Lines ori"
         TotalByErr: Label 'Step %1 has Total By but no Total Property.', Comment = '%1 = step number, is-IS=Skref %1 er með Samtala eftir en enga samtölueigind.';
         OnNoLineErr: Label '%2 of step %1 names %3, which is on no line of the list.', Comment = '%1 = step number, %2 = setting, %3 = property name, is-IS=%2 í skrefi %1 nefnir %3 sem er ekki í neinni línu listans.';
         TotalNotNumberErr: Label 'Line %2 of the list of step %1 has a value in %3 that is not a number, so there can be no total.', Comment = '%1 = step number, %2 = position of the line, %3 = property name, is-IS=Lína %2 í listanum í skrefi %1 er með gildi í %3 sem er ekki tala og því er engin samtala möguleg.';
+        TotalTooLargeErr: Label 'Line %2 of the list of step %1 has a number in %3 that is too large to add up, so there can be no total.', Comment = '%1 = step number, %2 = position of the line, %3 = property name, is-IS=Lína %2 í listanum í skrefi %1 er með tölu í %3 sem er of stór til að leggja saman og því er engin samtala möguleg.';
+        SumTooLargeErr: Label 'The numbers in %2 in the list of step %1 are too large to add up, so there can be no total.', Comment = '%1 = step number, %2 = property name, is-IS=Tölurnar í %2 í listanum í skrefi %1 eru of stórar til að leggja saman og því er engin samtala möguleg.';
+        NewSumTooLargeErr: Label 'With the new value the numbers in %1 are too large to add up.', Comment = '%1 = property name, is-IS=Með nýja gildinu eru tölurnar í %1 of stórar til að leggja saman.';
+        NumberTooLargeTxt: Label 'the number is too large to add up.', Comment = 'is-IS=talan er of stór til að leggja saman.';
         NothingSentErr: Label 'Send lines, remove or both.', Comment = 'is-IS=Sendu lines, remove eða hvort tveggja.';
         RemoveNotAllowedErr: Label 'This confirmation step does not allow lines to be removed.', Comment = 'is-IS=Þetta staðfestingarskref leyfir ekki að línur séu fjarlægðar.';
         RemoveShapeErr: Label 'remove must be a list of line keys.', Comment = 'is-IS=remove verður að vera listi af línulyklum.';
@@ -349,6 +353,7 @@ codeunit 10035131 "Playbook Edit Lines ori"
         Value: JsonToken;
         Name: Text;
         TotalText: Text;
+        Number: Decimal;
         LineNo: Integer;
     begin
         if Lines.Count() = 0 then
@@ -365,8 +370,14 @@ codeunit 10035131 "Playbook Edit Lines ori"
             LineNo += 1;
             if Line.AsObject().Get(TotalText, Value) then
                 if not (GetKind(Value) in ['number', 'null']) then
-                    Error(TotalNotNumberErr, Step."Step No.", LineNo, TotalText);
+                    Error(TotalNotNumberErr, Step."Step No.", LineNo, TotalText)
+                else
+                    if GetKind(Value) = 'number' then
+                        if not ReadAmount(Value, Number) then
+                            Error(TotalTooLargeErr, Step."Step No.", LineNo, TotalText);
         end;
+        if not CanAddUp(Lines, TotalText, -1, 0) then
+            Error(SumTooLargeErr, Step."Step No.", TotalText);
     end;
 
     local procedure CheckOnALine(Step: Record "Playbook Step ori"; Setting: Text; Name: Text; Lines: JsonArray)
@@ -588,6 +599,9 @@ codeunit 10035131 "Playbook Edit Lines ori"
             if not ApplyLine(Editable, Change.AsObject(), KeyText, Positions.Get(KeyText), ChangedLines, Refusal) then
                 exit(false);
         end;
+        if (ChangedLines > 0) and (GetSetting(Editable, TotalPropertyTok) <> '') then
+            if not CanAddUp(Editable.GetArray(LinesTok), GetSetting(Editable, TotalPropertyTok), -1, 0) then
+                exit(RefuseLines(StrSubstNo(NewSumTooLargeErr, GetSetting(Editable, TotalPropertyTok)), Refusal));
         Changed := ChangedLines > 0;
         if HasRemove then
             if SetRemoved(Editable, Out) then
@@ -811,6 +825,7 @@ codeunit 10035131 "Playbook Edit Lines ori"
     internal procedure GetValueError(OriginalLine: JsonObject; Name: Text; Value: JsonToken): Text
     var
         LogMgt: Codeunit "Playbook Log Mgt ori";
+        Number: Decimal;
         Kind: Text;
         OriginalKind: Text;
     begin
@@ -832,6 +847,9 @@ codeunit 10035131 "Playbook Edit Lines ori"
         // The property that is summed takes only a number, also where the original is empty.
         if (OriginalKind = 'null') and (Name = TotalName) and (Kind <> 'number') then
             exit(NeedNumberTxt);
+        if (Kind = 'number') and (Name = TotalName) then
+            if not ReadAmount(Value, Number) then
+                exit(NumberTooLargeTxt);
         if OriginalKind in ['null', Kind] then
             exit('');
         exit(GetKindError(OriginalKind));
@@ -948,9 +966,9 @@ codeunit 10035131 "Playbook Edit Lines ori"
                     GroupText := ToCellText(Line.AsObject(), GroupName);
                 Number := 0;
                 if Line.AsObject().Get(SumName, Value) then
+                    // Every number here was checked when the run stopped and at each change, so missing and null alone count as 0.
                     if GetKind(Value) = 'number' then
-                        if not TryReadNumber(Value, Number) then
-                            Number := 0;
+                        Number := Value.AsValue().AsDecimal();
                 if Totals.ContainsKey(GroupText) then
                     Totals.Set(GroupText, Totals.Get(GroupText) + Number)
                 else
@@ -958,6 +976,55 @@ codeunit 10035131 "Playbook Edit Lines ori"
             end;
             Position += 1;
         end;
+    end;
+
+    /// <summary>Raises an error when the numbers of the summed property cannot be added up after one of them changes.</summary>
+    /// <param name="Lines">All current lines, before the change.</param>
+    /// <param name="Position">The position, from 0, of the line that changes.</param>
+    /// <param name="NewValue">The new number of that line.</param>
+    internal procedure CheckNewTotal(Lines: JsonArray; Position: Integer; NewValue: JsonToken)
+    begin
+        if not CanAddUp(Lines, TotalName, Position, NewValue.AsValue().AsDecimal()) then
+            Error(NewSumTooLargeErr, TotalName);
+    end;
+
+    // Adds the sizes without the signs: when that sum fits, so does every total, whatever lines are removed.
+    local procedure CanAddUp(Lines: JsonArray; SumName: Text; ChangedPosition: Integer; ChangedNumber: Decimal): Boolean
+    var
+        Line: JsonToken;
+        Value: JsonToken;
+        Number: Decimal;
+        Sum: Decimal;
+        Position: Integer;
+    begin
+        Position := 0;
+        Sum := Abs(ChangedNumber);
+        foreach Line in Lines do begin
+            if Position <> ChangedPosition then
+                if Line.AsObject().Get(SumName, Value) then
+                    if GetKind(Value) = 'number' then begin
+                        if not ReadAmount(Value, Number) then
+                            exit(false);
+                        Sum += Abs(Number);
+                        if Sum > MaxAmount() then
+                            exit(false);
+                    end;
+            Position += 1;
+        end;
+        exit(Sum <= MaxAmount());
+    end;
+
+    local procedure ReadAmount(Value: JsonToken; var Number: Decimal): Boolean
+    begin
+        if not TryReadNumber(Value, Number) then
+            exit(false);
+        exit((Number <= MaxAmount()) and (Number >= -MaxAmount()));
+    end;
+
+    // The largest number that Business Central can show; Format raises an error above it.
+    local procedure MaxAmount(): Decimal
+    begin
+        exit(999999999999999.99);
     end;
 
     local procedure GetTotals(Editable: JsonObject) Result: JsonArray
@@ -980,11 +1047,15 @@ codeunit 10035131 "Playbook Edit Lines ori"
         end;
     end;
 
-    /// <summary>A value as the user reads it: a number and true/false in the user's regional format.</summary>
+    /// <summary>
+    /// A value as the user reads it: a number and true/false in the user's regional format, and an object or a list as JSON
+    /// with its secret-like properties masked, as in the lines.
+    /// </summary>
     /// <param name="Line">The line.</param>
     /// <param name="Name">The property.</param>
     internal procedure ToCellText(Line: JsonObject; Name: Text) Result: Text
     var
+        LogMgt: Codeunit "Playbook Log Mgt ori";
         Token: JsonToken;
         Number: Decimal;
     begin
@@ -999,7 +1070,10 @@ codeunit 10035131 "Playbook Edit Lines ori"
                 exit(Format(Token.AsValue().AsBoolean()));
         end;
         Token.WriteTo(Result);
-        if TryReadNumber(Token, Number) then
+        if not Token.IsValue() then
+            exit(LogMgt.MaskSecrets(Result));
+        // A number that Business Central cannot show is shown as it is written in the list.
+        if ReadAmount(Token, Number) then
             Result := Format(Number, 0, '<Precision,0:18><Standard Format,1>');
     end;
 

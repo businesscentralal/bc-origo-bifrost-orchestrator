@@ -7227,6 +7227,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Lestu keyrsluna þína með Orchestrator.Playbook.GetRun og kallaðu síðan beint á Resume sem upphafsnotandi.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType DirectNextTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2562596661 - NamedType 1143857785" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The answer is larger than 1 MB, but the lines fit without the workspace and the files. Send the call again with include ["editable"] and the same skip and take. The run is still waiting.</source>
+          <target>Svarið er stærra en 1 MB en línurnar rúmast án vinnusvæðisins og skránna. Sendu kallið aftur með include ["editable"] og sama skip og take. Keyrslan bíður enn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Svarið er stærra en 1 MB en línurnar rúmast án vinnusvæðisins og skránna. Sendu kallið aftur með include ["editable"] og sama skip og take. Keyrslan bíður enn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType EditableAloneTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2562596661 - NamedType 321589460" size-unit="char" translate="yes" xml:space="preserve">
           <source>instanceId must be a non-empty GUID.</source>
           <target>instanceId verður að vera gilt GUID-auðkenni.</target>
@@ -7629,6 +7635,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=ekki er hægt að nota hlut eða lista.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType NestedTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 4008197980 - NamedType 4097607781" size-unit="char" translate="yes" xml:space="preserve">
+          <source>With the new value the numbers in %1 are too large to add up.</source>
+          <target>Með nýja gildinu eru tölurnar í %1 of stórar til að leggja saman.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = property name, is-IS=Með nýja gildinu eru tölurnar í %1 of stórar til að leggja saman.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType NewSumTooLargeErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 4008197980 - NamedType 3359697259" size-unit="char" translate="yes" xml:space="preserve">
           <source>lines must be a list with at least one changed line.</source>
           <target>lines verður að vera listi með að minnsta kosti einni breyttri línu.</target>
@@ -7694,6 +7706,12 @@
           <target>null er ekki gildi. Slepptu eigindinni til að halda henni óbreyttri.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=null er ekki gildi. Slepptu eigindinni til að halda henni óbreyttri.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType NullTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4008197980 - NamedType 1205975830" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the number is too large to add up.</source>
+          <target>talan er of stór til að leggja saman.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=talan er of stór til að leggja saman.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType NumberTooLargeTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 4008197980 - NamedType 2875918645" size-unit="char" translate="yes" xml:space="preserve">
           <source>%2 of step %1 names %3, which is on no line of the list.</source>
@@ -7785,6 +7803,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = step number, %2 = property name, is-IS=Skref %1 nefnir %2 bæði í sýndum og breytanlegum eigindum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType ShownEditableErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 4008197980 - NamedType 825534105" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The numbers in %2 in the list of step %1 are too large to add up, so there can be no total.</source>
+          <target>Tölurnar í %2 í listanum í skrefi %1 eru of stórar til að leggja saman og því er engin samtala möguleg.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step number, %2 = property name, is-IS=Tölurnar í %2 í listanum í skrefi %1 eru of stórar til að leggja saman og því er engin samtala möguleg.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType SumTooLargeErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 4008197980 - NamedType 2956387248" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1 has Total By but no Total Property.</source>
           <target>Skref %1 er með Samtala eftir en enga samtölueigind.</target>
@@ -7796,6 +7820,12 @@
           <target>Lína %2 í listanum í skrefi %1 er með gildi í %3 sem er ekki tala og því er engin samtala möguleg.</target>
           <note from="Developer" annotates="general" priority="2">%1 = step number, %2 = position of the line, %3 = property name, is-IS=Lína %2 í listanum í skrefi %1 er með gildi í %3 sem er ekki tala og því er engin samtala möguleg.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType TotalNotNumberErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4008197980 - NamedType 3696014906" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Line %2 of the list of step %1 has a number in %3 that is too large to add up, so there can be no total.</source>
+          <target>Lína %2 í listanum í skrefi %1 er með tölu í %3 sem er of stór til að leggja saman og því er engin samtala möguleg.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step number, %2 = position of the line, %3 = property name, is-IS=Lína %2 í listanum í skrefi %1 er með tölu í %3 sem er of stór til að leggja saman og því er engin samtala möguleg.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType TotalTooLargeErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 4008197980 - NamedType 1171719781" size-unit="char" translate="yes" xml:space="preserve">
           <source>There is no line with %1 %2. Lines cannot be added.</source>

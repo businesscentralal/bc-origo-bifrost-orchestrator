@@ -677,7 +677,7 @@ page 10035108 "Playbook Prepared Lines ori"
     // The search has its own filter group, so that it works together with the filters of the user.
     local procedure FindLines()
     var
-        TempRow: Record "Playbook Prepared Line ori";
+        TempRow: Record "Playbook Prepared Line ori" temporary;
     begin
         if SearchText <> '' then begin
             TempRow.Copy(Rec, true);
@@ -713,7 +713,7 @@ page 10035108 "Playbook Prepared Lines ori"
 
     local procedure HasColumnFilters(): Boolean
     var
-        TempFilters: Record "Playbook Prepared Line ori";
+        TempFilters: Record "Playbook Prepared Line ori" temporary;
     begin
         TempFilters.CopyFilters(Rec);
         TempFilters.SetRange("Line Key");
@@ -724,7 +724,7 @@ page 10035108 "Playbook Prepared Lines ori"
     // Writes the texts of one line to its row; the row keeps the full value in CurrentLines.
     local procedure RefreshRow(Position: Integer)
     var
-        TempRow: Record "Playbook Prepared Line ori";
+        TempRow: Record "Playbook Prepared Line ori" temporary;
         RowRef: RecordRef;
         CurrentLine: JsonObject;
         Column: Integer;
@@ -787,6 +787,8 @@ page 10035108 "Playbook Prepared Lines ori"
         CellText := RowRef.Field(10 + Column).Value;
         if CellText <> GetCellText(CurrentLine, Name) then begin
             Value := EditLines.FromCellText(GetLine(OriginalLines, Rec."Line No."), Name, CellText);
+            if Name = TotalName then
+                EditLines.CheckNewTotal(CurrentLines, Rec."Line No." - 1, Value);
             SetCurrentValue(CurrentLine, Rec."Line No.", Name, Value);
         end;
         RefreshRow(Rec."Line No.");
@@ -797,7 +799,7 @@ page 10035108 "Playbook Prepared Lines ori"
 
     local procedure MarkSelected(TakeOut: Boolean)
     var
-        TempSelected: Record "Playbook Prepared Line ori";
+        TempSelected: Record "Playbook Prepared Line ori" temporary;
         Positions: List of [Integer];
         Position: Integer;
     begin

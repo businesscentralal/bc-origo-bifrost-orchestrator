@@ -6531,6 +6531,8 @@ codeunit 96407 "Playbook Language Tests ori"
                 EditManyColumns(LinesPage);
             '654':
                 Remove654(LinesPage);
+            '654total':
+                LargeTotal654(LinesPage);
             '654filter':
                 Filter654(LinesPage);
             '654search':
@@ -7310,6 +7312,105 @@ codeunit 96407 "Playbook Language Tests ori"
         Assert.AreEqual('Success', CallGet(Request).GetText('status'), 'The next line is read alone.');
         AssertStillWaiting(Id);
         CleanLines();
+    end;
+
+    /// <summary>Ruling 1: when the workspace makes the answer too large, the refusal says how to read the line.</summary>
+    [Test]
+    procedure L654_Ruling1_WorkspaceMakesTheAnswerTooLarge()
+    var
+        Request: JsonObject;
+        Response: JsonObject;
+        Include: JsonArray;
+        Id: Guid;
+    begin
+        BuildLines('[{"lineNo":1,"text":"' + PadStr('', 600000, 'A') + '"},{"lineNo":2,"text":"b"}]', Id);
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('take', 1);
+        Response := CallGet(Request);
+        Assert.AreEqual('Error', Response.GetText('status'), 'The line and the workspace do not fit together.');
+        AssertHasText(Response.GetText('error'), 'the lines fit without the workspace', 'línurnar rúmast án vinnusvæðisins');
+        Assert.AreEqual('include', Response.GetText('parameter'), 'The parameter that helps.');
+        Request.Replace('take', 2);
+        AssertHasText(CallGet(Request).GetText('error'), 'the lines fit without the workspace', 'línurnar rúmast án vinnusvæðisins');
+        Include.Add('editable');
+        Request.Add('include', Include);
+        Response := CallGet(Request);
+        Assert.AreEqual('Success', Response.GetText('status'), 'The advice works.');
+        Assert.AreEqual(2, Response.GetObject('editable').GetInteger('returned'), 'Both lines are returned.');
+        AssertStillWaiting(Id);
+        CleanLines();
+    end;
+
+    /// <summary>Total By over an object or a list: the totals hide what the lines hide.</summary>
+    [Test]
+    procedure L654_TotalByMasksNestedSecrets()
+    var
+        Editable: JsonObject;
+        Total: JsonToken;
+        Id: Guid;
+    begin
+        BuildListSteps('@_initial.lines', 'lineNo', 'description');
+        SetSettings(10, '', 'amount', 'meta');
+        Commit();
+        Id := StartLines('[{"lineNo":1,"amount":5,"meta":{"bank":"A","password":"marker-one"}},{"lineNo":2,"amount":7,"meta":{"bank":"A","password":"marker-two"}},' +
+            '{"lineNo":3,"amount":11,"meta":[{"deep":{"clientSecret":"marker-three"}}]},{"lineNo":4,"amount":13,"meta":{"bank":"B"}}]');
+        Editable := GetRun(Id).GetObject('editable');
+        Assert.IsFalse(AsText(Editable).Contains('marker-'), AsText(Editable));
+        Assert.AreEqual(3, Editable.GetArray('totals').Count(), 'One total for each text that is shown.');
+        Editable.GetArray('totals').Get(0, Total);
+        Assert.AreEqual(12, Total.AsObject().GetDecimal('total'), 'Two lines that look the same share a total.');
+        Assert.IsTrue(Total.AsObject().GetText('by').Contains('[redacted]'), Total.AsObject().GetText('by'));
+        Editable.GetArray('totals').Get(1, Total);
+        Assert.AreEqual(11, Total.AsObject().GetDecimal('total'), 'The list.');
+        Editable.GetArray('totals').Get(2, Total);
+        Assert.AreEqual('{"bank":"B"}', Total.AsObject().GetText('by'), 'Nothing to hide.');
+        CleanLines();
+    end;
+
+    /// <summary>A number that cannot be added up is refused and never counted as 0; missing and null count as 0.</summary>
+    [Test]
+    [HandlerFunctions('PreparedLinesDialog')]
+    procedure L654_NumbersTooLargeForATotal()
+    var
+        Total: JsonToken;
+        Id: Guid;
+    begin
+        AssertTotalFails('[{"lineNo":1,"amount":5},{"lineNo":2,"amount":1e30}]', 'Line 2 of the list of step 10 has a number', 'Lína 2 í listanum í skrefi 10 er með tölu');
+        AssertTotalFails('[{"lineNo":1,"amount":700000000000000},{"lineNo":2,"amount":-700000000000000}]',
+            'The numbers in amount', 'Tölurnar í amount');
+
+        BuildListSteps('@_initial.lines', 'lineNo', 'amount');
+        SetSettings(10, 'ref', 'amount', '');
+        Commit();
+        Id := StartLines('[{"lineNo":1,"ref":12345678901234567,"amount":700000000000000},{"lineNo":2,"amount":5},{"lineNo":3,"amount":null},{"lineNo":4}]');
+        AssertRemovalRefused(Id, '[{"lineNo":2,"amount":1e30}]', '', 'the number is too large', 'talan er of stór');
+        AssertRemovalRefused(Id, '[{"lineNo":3,"amount":1e30}]', '', 'the number is too large', 'talan er of stór');
+        AssertRemovalRefused(Id, '[{"lineNo":2,"amount":700000000000000}]', '', 'With the new value', 'Með nýja gildinu');
+        LinesMode := '654total';
+        Confirmation644.OpenLines(Id, 0DT);
+        Assert.AreEqual(2, VersionOf(Id), 'Only the value that fits was saved.');
+        AssertUpdated(Change654(Id, 2, '[{"lineNo":1,"amount":1}]', ''), 3, 1);
+        GetRun(Id).GetObject('editable').GetArray('totals').Get(0, Total);
+        Assert.AreEqual(7, Total.AsObject().GetDecimal('total'), 'Missing and null count as 0.');
+        CleanLines();
+    end;
+
+    local procedure LargeTotal654(var LinesPage: TestPage "Playbook Prepared Lines ori")
+    begin
+        LinesPage.First();
+        Assert.AreEqual('12345678901234567', LinesPage.Column1.Value(), 'Larger than Business Central can format.');
+        LinesPage.Next();
+        asserterror LinesPage.Column2.SetValue('700000000000000');
+        AssertHasText(GetLastErrorText(), 'With the new value', 'Með nýja gildinu');
+        LinesPage.Column2.SetValue('6');
+    end;
+
+    local procedure AssertTotalFails(LinesJson: Text; English: Text; Icelandic: Text)
+    begin
+        BuildListSteps('@_initial.lines', 'lineNo', 'description');
+        SetSettings(10, '', 'amount', '');
+        Commit();
+        AssertFailedBeforeWait(StartLines(LinesJson), English, Icelandic);
     end;
 
     /// <summary>Ruling 8: the summed property takes only a number also where its original is null.</summary>
