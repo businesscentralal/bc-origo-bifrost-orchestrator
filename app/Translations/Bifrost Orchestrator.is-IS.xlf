@@ -4245,6 +4245,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=InvalidRule: ekki er hægt að breyta upprunategund og gagnaskiptakóðum meðan vörpunin hefur reglur. Næsta skref: eyddu reglunum fyrst.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType SourceChangeErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 3122961118" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Another run of this mapping is still active. Wait until it has finished; Orchestrator.CopyRun.Get with the mapping code shows the status of your own runs. Then run Orchestrator.CopyMapping.Preview again and send the new version and expectedCount.</source>
+          <target>Önnur keyrsla þessarar vörpunar er enn virk. Bíddu þar til henni er lokið; Orchestrator.CopyRun.Get með kóða vörpunarinnar sýnir stöðu þinna eigin keyrslna. Keyrðu síðan Orchestrator.CopyMapping.Preview aftur og sendu nýju gildin fyrir version og expectedCount.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Önnur keyrsla þessarar vörpunar er enn virk. Bíddu þar til henni er lokið; Orchestrator.CopyRun.Get með kóða vörpunarinnar sýnir stöðu þinna eigin keyrslna. Keyrðu síðan Orchestrator.CopyMapping.Preview aftur og sendu nýju gildin fyrir version og expectedCount.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType ActiveRunNextTok</note>
+        </trans-unit>
         <trans-unit id="Codeunit 790225063 - NamedType 2279959488" size-unit="char" translate="yes" xml:space="preserve">
           <source>New mappings are atomic by default. atomic overrides the mapping for this run only; Data Exchange always stays atomic. An atomic run first trials every row without triggers or validation, then writes all batches in one transaction. Trial cannot find trigger or Validate errors; a failure in the write pass still rolls back every target row and reports one aggregate issue. Stored SkipRow is ignored; explicit onError:SkipRow is refused. Atomic Max Rows bounds the filtered source count; atomic:false keeps per-batch commits and resume for table sources. Atomic runs cannot resume. Under Omit Commit only an atomic run that is a Commit After Step group member is allowed; a non-atomic run is refused.</source>
           <target>Nýjar varpanir eru sjálfgefið allt eða ekkert. atomic yfirskrifar vörpunina aðeins fyrir þessa keyrslu; gagnaskipti eru alltaf allt eða ekkert. Heildarkeyrsla prófar fyrst allar færslur án kveikja eða sannprófunar og skrifar síðan allar lotur í einni færslu. Prófun finnur ekki kveikju- eða Validate-villur; villa í skriftarskrefi afturkallar samt allar viðtökufærslur og skilar einni safnvillu. Vistað SkipRow er hunsað; onError:SkipRow er hafnað ef það er sent. Atomic Max Rows takmarkar fjölda síaðra upprunafærslna; atomic:false heldur lotustaðfestingum og áframhaldi fyrir töfluuppruna. Ekki er hægt að halda heildarkeyrslum áfram. Með Omit Commit er aðeins heildarkeyrsla sem er hluti af Commit After Step hóp leyfð; keyrsla með atomic:false er hafnað.</target>
@@ -4442,6 +4448,12 @@
           <target>%1: beiðninni var hafnað og engu var skrifað.</target>
           <note from="Developer" annotates="general" priority="2">%1 = aggregate issue code, is-IS=%1: beiðninni var hafnað og engu var skrifað.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType RefusedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 953000570" size-unit="char" translate="yes" xml:space="preserve">
+          <source>resume cannot be used here. Only a Stopped or Failed run in batches can be resumed, with atomic false and outside a Commit After Step group. Otherwise leave resume out: run Orchestrator.CopyMapping.Preview and send Orchestrator.CopyMapping.Run without resume.</source>
+          <target>Ekki er hægt að nota resume hér. Aðeins er hægt að halda áfram keyrslu í runum með stöðuna Stopped eða Failed, með atomic false og utan hóps með Bóka eftir skref. Annars skaltu sleppa resume: keyrðu Orchestrator.CopyMapping.Preview og sendu Orchestrator.CopyMapping.Run án resume.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að nota resume hér. Aðeins er hægt að halda áfram keyrslu í runum með stöðuna Stopped eða Failed, með atomic false og utan hóps með Bóka eftir skref. Annars skaltu sleppa resume: keyrðu Orchestrator.CopyMapping.Preview og sendu Orchestrator.CopyMapping.Run án resume.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType ResumeNextTok</note>
         </trans-unit>
         <trans-unit id="Codeunit 790225063 - NamedType 1782130261" size-unit="char" translate="yes" xml:space="preserve">
           <source>Copy Table runs only in setup mode. Turn on setup mode to import data.</source>

@@ -36,6 +36,259 @@ codeunit 96424 "Data Copy Run Tests ori"
         Lookup407FieldNo: Integer;
         Lookup407Found: Boolean;
 
+    /// <summary>#633 AC01_ActiveRunSaysWait: bilingual public dispatcher refusal with unchanged copy data.</summary>
+    [Test]
+    procedure Scenario_AC01_ActiveRunSaysWait()
+    begin
+        RunScenario633(1, false);
+    end;
+
+    /// <summary>#633 AC02_ActiveRunDoesNotNameClearBlocked: bilingual public dispatcher refusal with unchanged copy data.</summary>
+    [Test]
+    procedure Scenario_AC02_ActiveRunDoesNotNameClearBlocked()
+    begin
+        RunScenario633(2, false);
+    end;
+
+    /// <summary>#633 AC03_ResumeCompletedRun: bilingual public dispatcher refusal with unchanged copy data.</summary>
+    [Test]
+    procedure Scenario_AC03_ResumeCompletedRun()
+    begin
+        RunScenario633(3, false);
+        RunScenario633(3, true);
+    end;
+
+    /// <summary>#633 AC04_ResumeAtomicRun: bilingual public dispatcher refusal with unchanged copy data.</summary>
+    [Test]
+    procedure Scenario_AC04_ResumeAtomicRun()
+    begin
+        RunScenario633(4, false);
+    end;
+
+    /// <summary>#633 AC05_ResumeWithAtomicMapping: bilingual public dispatcher refusal with unchanged copy data.</summary>
+    [Test]
+    procedure Scenario_AC05_ResumeWithAtomicMapping()
+    begin
+        RunScenario633(5, false);
+    end;
+
+    /// <summary>#633 AC06_ResumeWithAtomicRequest: bilingual public dispatcher refusal with unchanged copy data.</summary>
+    [Test]
+    procedure Scenario_AC06_ResumeWithAtomicRequest()
+    begin
+        RunScenario633(6, false);
+    end;
+
+    /// <summary>#633 AC07_ResumeInGroup: bilingual public dispatcher refusal with unchanged copy data.</summary>
+    [Test]
+    procedure Scenario_AC07_ResumeInGroup()
+    begin
+        RunScenario633(7, false);
+    end;
+
+    /// <summary>#633 AC08_BlockedMappingKeepsStep: bilingual public dispatcher refusal with unchanged copy data.</summary>
+    [Test]
+    procedure Scenario_AC08_BlockedMappingKeepsStep()
+    begin
+        RunScenario633(8, false);
+    end;
+
+    /// <summary>#633 AC09_BlockedMappingWithResume: bilingual public dispatcher refusal with unchanged copy data.</summary>
+    [Test]
+    procedure Scenario_AC09_BlockedMappingWithResume()
+    begin
+        RunScenario633(9, false);
+    end;
+
+    /// <summary>#633 AC10_BlockedAfterActiveRun: bilingual public dispatcher refusal with unchanged copy data.</summary>
+    [Test]
+    procedure Scenario_AC10_BlockedAfterActiveRun()
+    begin
+        RunScenario633(10, false);
+    end;
+
+    /// <summary>#633 AC11_BlockedAfterResumeRefusal: bilingual public dispatcher refusal with unchanged copy data.</summary>
+    [Test]
+    procedure Scenario_AC11_BlockedAfterResumeRefusal()
+    begin
+        RunScenario633(11, false);
+    end;
+
+    /// <summary>#633 633_ActiveResumeSaysWait: bilingual public dispatcher refusal with unchanged copy data.</summary>
+    [Test]
+    procedure Scenario_633_ActiveResumeSaysWait()
+    begin
+        RunScenario633(12, false);
+    end;
+
+    local procedure RunScenario633(Scenario: Integer; Restricted: Boolean)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Request: JsonObject;
+        Response: JsonObject;
+        RunId: Guid;
+        SavedLanguage: Integer;
+        LanguageId: Integer;
+        ExpectedCause: Integer;
+        RunsBefore: Text;
+        TargetsBefore: Text;
+    begin
+        SavedLanguage := GlobalLanguage();
+        foreach LanguageId in Languages496() do begin
+            GlobalLanguage(LanguageId);
+            // [GIVEN] A real stopped batch run, or a completed batch/atomic run, with its target rows.
+            if Scenario = 4 then begin
+                Setup496(Mapping, 5);
+                Mapping.Atomic := true;
+                SetBlocked496(Mapping, false);
+                Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLib.MsgConfirm(Mapping, 5));
+                CopyLib.MsgAssertSuccess(Response);
+                Evaluate(RunId, CopyLib.MsgGetText(Response, 'runId'));
+                Mapping.Atomic := false;
+                SetBlocked496(Mapping, false);
+            end else begin
+                RunId := StoppedRun496(Mapping, '');
+                if not (Scenario in [8, 9]) then
+                    SetBlocked496(Mapping, false);
+                if Scenario in [3, 11] then
+                    CopyLib.MsgAssertSuccess(CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Resume496(Mapping, RunId)));
+            end;
+            if Scenario in [1, 2, 10, 12] then begin
+                CopyRun.Get(RunId);
+                StoreRunning499(CopyRun, true);
+            end;
+            if Scenario in [5, 7] then begin
+                Mapping.Atomic := true;
+                SetBlocked496(Mapping, false);
+            end;
+            Request := Resume496(Mapping, RunId);
+            if Scenario in [1, 2, 8, 10] then
+                Request.Remove('resume');
+            if Scenario = 5 then
+                Request.Remove('atomic');
+            if Scenario = 6 then
+                Request.Replace('atomic', true);
+            ExpectedCause := 2;
+            if Scenario in [1, 2, 10, 12] then
+                ExpectedCause := 1;
+            if Scenario in [8, 9] then
+                ExpectedCause := 0;
+            RunsBefore := Runs633(Mapping.ID);
+            TargetsBefore := Targets633();
+            if Restricted then begin
+                LowerPermissions.SetExactPermissionSet('BIFROST Full ori');
+                LowerPermissions.AddPermissionSet('BIFROST API ori');
+                LowerPermissions.AddPermissionSet('BIFROST Orchestr ori');
+                LowerPermissions.AddPermissionSet('BIFROST CopyExec ori');
+                LowerPermissions.AddPermissionSet('Copy Marker Read ori');
+                LowerPermissions.AddPermissionSet('Copy Marker Wr ori');
+            end;
+            // [WHEN] Run is dispatched, also inside a Commit After Step group and with restricted permissions.
+            if Scenario = 7 then
+                Response := CopyLib.MsgDispatchOmit("Message Type ori"::"Orchestrator.CopyMapping.Run", Request)
+            else
+                Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Request);
+            // [THEN] The code and name stay compatible and the next step explains this cause in this language.
+            AssertBlocked633(Response, ExpectedCause, LanguageId);
+            if Restricted then
+                LowerPermissions.SetOutsideO365Scope();
+            Assert.AreEqual(RunsBefore, Runs633(Mapping.ID), 'RunRows: refusal preserves run count, status, issue and counters');
+            Assert.AreEqual(TargetsBefore, Targets633(), 'TargetRows: refusal preserves every target row');
+            if Scenario in [10, 11] then begin
+                // [WHEN] The very next call in this session is refused by a Blocked mapping.
+                SetBlocked496(Mapping, true);
+                // [THEN] The first cause, asserted above, cannot leak into this refusal.
+                AssertBlocked633(CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Request), 0, LanguageId);
+                Assert.AreEqual(RunsBefore, Runs633(Mapping.ID), 'RunRows: subsequent refusal preserves runs');
+                Assert.AreEqual(TargetsBefore, Targets633(), 'TargetRows: subsequent refusal preserves targets');
+            end;
+            CopyLib.MsgCleanup();
+        end;
+        GlobalLanguage(SavedLanguage);
+    end;
+
+    local procedure AssertBlocked633(Response: JsonObject; Cause: Integer; LanguageId: Integer)
+    var
+        Expected: Text;
+        CheckName: Text;
+    begin
+        Assert.AreEqual('PreconditionFailed', CopyLib.MsgGetText(Response, 'code'), 'Code: existing refusal code');
+        Assert.AreEqual('Blocked', CopyLib.MsgGetText(Response, 'received'), 'Received: existing refusal name');
+        Assert.AreEqual('code', CopyLib.MsgGetText(Response, 'parameter'), 'Code: existing parameter');
+        case Cause of
+            0:
+                if LanguageId = 1039 then
+                    Expected := 'Vörpunin er lokuð. Hreinsaðu Blocked með Data.Records.Set þegar afritun má keyra og forskoðaðu aftur.'
+                else
+                    Expected := 'The mapping is Blocked. Clear Blocked with Data.Records.Set when the copy may run, then Preview again.';
+            1:
+                if LanguageId = 1039 then
+                    Expected := 'Önnur keyrsla þessarar vörpunar er enn virk. Bíddu þar til henni er lokið; Orchestrator.CopyRun.Get með kóða vörpunarinnar sýnir stöðu þinna eigin keyrslna. Keyrðu síðan Orchestrator.CopyMapping.Preview aftur og sendu nýju gildin fyrir version og expectedCount.'
+                else
+                    Expected := 'Another run of this mapping is still active. Wait until it has finished; Orchestrator.CopyRun.Get with the mapping code shows the status of your own runs. Then run Orchestrator.CopyMapping.Preview again and send the new version and expectedCount.';
+            2:
+                if LanguageId = 1039 then
+                    Expected := 'Ekki er hægt að nota resume hér. Aðeins er hægt að halda áfram keyrslu í runum með stöðuna Stopped eða Failed, með atomic false og utan hóps með Bóka eftir skref. Annars skaltu sleppa resume: keyrðu Orchestrator.CopyMapping.Preview og sendu Orchestrator.CopyMapping.Run án resume.'
+                else
+                    Expected := 'resume cannot be used here. Only a Stopped or Failed run in batches can be resumed, with atomic false and outside a Commit After Step group. Otherwise leave resume out: run Orchestrator.CopyMapping.Preview and send Orchestrator.CopyMapping.Run without resume.';
+        end;
+        CheckName := 'NextStep' + Format(LanguageId, 0, 9);
+        Assert.AreEqual(Expected, CopyLib.MsgGetText(Response, 'nextStep'), CheckName + ': cause-specific advice');
+        if Cause <> 0 then
+            Assert.IsFalse(CopyLib.MsgGetText(Response, 'nextStep').Contains('Data.Records.Set'), CheckName + ': never advises clearing Blocked');
+    end;
+
+    local procedure Runs633(MappingId: Guid) Snapshot: Text
+    var
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Rows: JsonArray;
+        Row: JsonObject;
+    begin
+        CopyRun.SetRange("Mapping ID", MappingId);
+        CopyRun.SetLoadFields(ID, Status, "Issue Code", Inserted, Modified, Skipped, Failed, Batches, "Trial Duration", "Write Duration");
+        if CopyRun.FindSet() then
+            repeat
+                Clear(Row);
+                Row.Add('id', Format(CopyRun.ID, 0, 4));
+                Row.Add('status', CopyRun.Status.AsInteger());
+                Row.Add('issue', CopyRun."Issue Code".AsInteger());
+                Row.Add('inserted', CopyRun.Inserted);
+                Row.Add('modified', CopyRun.Modified);
+                Row.Add('skipped', CopyRun.Skipped);
+                Row.Add('failed', CopyRun.Failed);
+                Row.Add('batches', CopyRun.Batches);
+                Row.Add('trial', CopyRun."Trial Duration");
+                Row.Add('write', CopyRun."Write Duration");
+                Rows.Add(Row);
+            until CopyRun.Next() = 0;
+        Rows.WriteTo(Snapshot);
+    end;
+
+    local procedure Targets633() Snapshot: Text
+    var
+        Target: Record "Copy Marker Target ori";
+        Rows: JsonArray;
+        Row: JsonObject;
+    begin
+        Target.SetLoadFields("No.", Value, Amount, "Parent No.", Validated, "Insert Marker", "Modify Marker", Picture);
+        if Target.FindSet() then
+            repeat
+                Clear(Row);
+                Row.Add('no', Target."No.");
+                Row.Add('value', Target.Value);
+                Row.Add('amount', Target.Amount);
+                Row.Add('parent', Target."Parent No.");
+                Row.Add('validated', Target.Validated);
+                Row.Add('insertMarker', Target."Insert Marker");
+                Row.Add('modifyMarker', Target."Modify Marker");
+                Row.Add('picture', Format(Target.Picture.MediaId(), 0, 4));
+                Rows.Add(Row);
+            until Target.Next() = 0;
+        Rows.WriteTo(Snapshot);
+    end;
+
     /// <summary>#360 AC4: a direct Run at or below 5000 rows still copies. The exemption adds no commit and no enqueue of its own.</summary>
     [Test]
     procedure Scenario_AC360_DirectAtOrBelowCap_Unchanged()
