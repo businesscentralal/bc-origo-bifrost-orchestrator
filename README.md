@@ -878,7 +878,7 @@ joined groups in Argument 2, as a list of objects with the property `value`; no 
 
 **Transform XML** converts XML with an XSLT 1.0 stylesheet into XML, text or HTML. The stylesheet is on the
 row (**Edit Stylesheet**, **Import Stylesheet**, **Export Stylesheet**), or Argument 1 points to a staging id, XML
-text or base64 from an earlier step. A stylesheet that could run without end is refused before it runs, because it
+text or base64 from an earlier step. A row that has both is refused. A stylesheet that could run without end is refused before it runs, because it
 would stop the whole service. See [docs/transform-555-xslt.md](docs/transform-555-xslt.md).
 
 **Format Number** and **Format Date** write a number or a date as text. Argument 1 is a .NET format

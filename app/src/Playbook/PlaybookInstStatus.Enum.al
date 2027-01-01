@@ -6,7 +6,7 @@ namespace Origo.Bifrost.Orchestrator;
 enum 10035539 "Playbook Inst. Status ori"
 {
     Extensible = false;
-    Caption = 'Playbook Instan"Bifrost Status', Comment = 'is-IS=Staða keðjukeyrslu';
+    Caption = 'Playbook Instance Status', Comment = 'is-IS=Staða keðjukeyrslu';
 
     value(0; Draft)
     {
