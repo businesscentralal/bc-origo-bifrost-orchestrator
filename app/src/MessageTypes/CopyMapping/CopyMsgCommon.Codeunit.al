@@ -704,11 +704,27 @@ codeunit 10035488 "Copy Msg Common ori"
             if Token.AsValue().IsNull() then
                 exit(true);
         Token.WriteTo(Written);
-        if not Token.IsValue() or not Evaluate(Value, Written) then begin
+        if not Token.IsValue() or not TryParseInteger(Written, Value) then begin
             Argument.RespondWithError("Bifrost Error Code ori"::InvalidParameterFormat, StrSubstNo(NotIntegerErr, KeyName), KeyName, '', WholeNumberTok, StrSubstNo(NotIntegerNextTok, KeyName));
             exit(false);
         end;
         Present := true;
+        exit(true);
+    end;
+
+    /// <summary>Reads a JSON number as an integer, independently of the session format. False for a fraction, a value outside the Integer range and a value that is not a number.</summary>
+    local procedure TryParseInteger(Written: Text; var Value: Integer): Boolean
+    var
+        Number: Decimal;
+    begin
+        // JSON writes 61.0 and 7e1 with a decimal point, so the number is read as a decimal first.
+        if not Evaluate(Number, Written, 9) then
+            exit(false);
+        if (Number < -2147483647) or (Number > 2147483647) then
+            exit(false);
+        if Number <> Round(Number, 1) then
+            exit(false);
+        Value := Number;
         exit(true);
     end;
 
