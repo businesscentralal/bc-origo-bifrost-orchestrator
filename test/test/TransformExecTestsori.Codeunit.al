@@ -5149,7 +5149,9 @@ codeunit 96468 "Transform Exec Tests ori"
         CreateTransform(Step);
         for ArgumentNo := 1 to 3 do begin
             SetSingleMapping(Step, "Transform Operation ori"::"Transform XML", '', '');
-            StoreStylesheet(Step, TextSheet('<xsl:template match="/">ok</xsl:template>'));
+            // A row with a path has no stylesheet of its own (#644).
+            if ArgumentNo > 1 then
+                StoreStylesheet(Step, TextSheet('<xsl:template match="/">ok</xsl:template>'));
             Mapping.Get(Step."Playbook Code", Step."Step No.", 10000);
             case ArgumentNo of
                 1:
