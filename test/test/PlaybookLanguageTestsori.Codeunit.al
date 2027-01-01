@@ -7411,6 +7411,7 @@ codeunit 96407 "Playbook Language Tests ori"
         Offset: Integer;
         Sum: Decimal;
     begin
+        Offset := 0;
         repeat
             Page := ReadTotals654(Id, Offset, 1000);
             Assert.AreEqual(ExpectedVersion, Page.GetInteger('version'), 'All pages use the same saved list.');
