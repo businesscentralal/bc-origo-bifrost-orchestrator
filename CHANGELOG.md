@@ -1,3 +1,7 @@
+## Unreleased — #624 (tests that send a Telegram message)
+- Tests only, no change for users: `T624_*` in 96403 run `Orchestrator.Telegram.Message` past the setup checks. They answer the request themselves and check the POST, the answer, the error in English and Icelandic, and that the bot token is in no answer or error text.
+- `Telegram Send ori` (10035586) has a new internal event, `OnBeforeSendRequest`, that only the test app can subscribe to. It never carries the bot token or the address. No new objects or labels.
+
 ## Unreleased — #630 (Schedule Now writes to the Activity Log)
 - With **Log Job Queue Activity** on, scheduling an entry by hand (Schedule Now, the API page, `Orchestrator.Entry.Schedule` and `Orchestrator.Entry.Restart` of an entry on hold) now writes **Task Scheduled** to the activity log of the entry. Before, only the management job wrote it. The Emit Telemetry setting is read for these callers too.
 - Limit: a user without the right to write table Activity Log still schedules, but no line is written. No permission set changes, no new objects or labels. Tests `T630_*` in 96411.
