@@ -1,3 +1,12 @@
+## Unreleased — #630 (Schedule Now writes to the Activity Log)
+- With **Log Job Queue Activity** on, scheduling an entry by hand (Schedule Now, the API page, `Orchestrator.Entry.Schedule` and `Orchestrator.Entry.Restart` of an entry on hold) now writes **Task Scheduled** to the activity log of the entry. Before, only the management job wrote it. The Emit Telemetry setting is read for these callers too.
+- Limit: a user without the right to write table Activity Log still schedules, but no line is written. No permission set changes, no new objects or labels. Tests `T630_*` in 96411.
+
+## Unreleased — #635 (whole numbers do not depend on the session format)
+- `Orchestrator.CopyMapping.Preview`, `.Run`, `.Enqueue` and `Orchestrator.CopyRun.Get`: a fractional number in a whole-number parameter (`sampleSize`, `expectedCount`, `version`, `batchSize`, `last`, `waitSeconds`, `maxWaitMinutes`) is now refused with `InvalidParameterFormat` in every session. Before, a session with Icelandic formats read `1.5` as 15. Whole numbers are read as before, also when written as `61.0`.
+- `Orchestrator.Playbook.Verify`: `1.8` as the table of a `Data.Records.Get` step is no longer read as table 18 in such a session.
+- The errors chapters of the four types name fractional numbers; `Orchestrator.CopyRun.Get` has a new `InvalidParameterFormat` entry. No new objects, labels or translations. Tests `Scenario_AC01_*` to `Scenario_AC28_*` in 96424 and 96497.
+
 ## Unreleased — #639 (the step log shows why a called playbook failed)
 - When a step runs another playbook, that playbook fails and the Success condition of the step does not hold, Error Text now shows the condition and then the error of the called playbook. Before, it showed only the condition, so you had to open the other run to find the cause. The same text is shown on the calling run and for each item of a repeating step.
 - A long text is cut at the end of the called error. When the called playbook gives no error text, the step says so. Steps that do not run another playbook, checks that answer no, and playbooks stopped by Stop with error show the same text as before.
@@ -42,6 +51,11 @@
 - The refusal for a profile without an enabled event line says to send with the profile unchanged. Updated the event guide documentation and Icelandic translations. No behaviour changes or new object IDs.
 
 # Changelog
+
+## Unreleased — #543 (confirmation sources and the full permission set)
+- The run card shows Answer Source in the reader's language: Run log / Keyrsluskrá and Message type / Skilaboðagerð. Existing and new stored audit values stay unchanged, blank stays blank and unknown values are shown as stored. The raw field cannot be added through personalization.
+- The full Orchestrator role includes internal confirmation access, so a starter can inspect prepared files and confirm or reject their own run on the card and through GetRun/Resume. Rights to answer another user's run remain separate. Corrected the full-role description to identify its separate capability sets.
+- No new object IDs. Tests `Confirm543_*` extend codeunit 96407; existing cue grants are retained.
 
 ## Unreleased — #616 (deleting a Data Exchange entry does not wait for another import)
 - Two files imported at the same time with different mappings no longer stop each other. When one import deleted its Data Exchange entry, it could wait for the other import and fail with a lock timeout, and the whole playbook run was rolled back. The delete now touches only the rows of its own entry.

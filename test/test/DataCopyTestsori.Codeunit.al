@@ -3750,7 +3750,7 @@ codeunit 96476 "Data Copy Tests ori"
         Mapping.Modify(true);
         Commit();
         Mapping.Get(Mapping.ID);
-        Assert.IsTrue(Mapping.GetFiltersAsTextDisplay().Contains('Date'), 'The saved mapping shows the FlowFilter');
+        Assert.IsTrue(Mapping.GetFiltersAsTextDisplay().Contains(Customer.FieldCaption("Date Filter")), 'The saved mapping shows the FlowFilter');
         Request := MsgConfirm(Mapping, 1);
         Request.Add('level', 'schema');
         Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", Request);

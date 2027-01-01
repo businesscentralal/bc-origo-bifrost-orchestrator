@@ -1,7 +1,9 @@
 namespace Origo.Bifrost.Orchestrator.Test;
 
 using Microsoft.Sales.Reports;
+using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
+using Microsoft.Utilities;
 using System.DateTime;
 using System.EMail;
 using System.Environment;
@@ -2131,6 +2133,252 @@ codeunit 96411 "Orchestrator Unit Tests"
         JobQueueSchedulerHandler.ScheduleTask(OrchestratorEntry);
         OrchestratorEntry.Get(OrchestratorEntry.ID);
     end;
+    [Test]
+    procedure T630_ScheduleNowOnCardWritesOneLine()
+    var
+        OrchestratorEntry: Record "Scheduled Entry ori";
+        LibraryJobQueue: Codeunit "Library Orchestrator";
+        SecondLibraryJobQueue: Codeunit "Library Orchestrator";
+        Card: TestPage "Scheduled Entry Card ori";
+    begin
+        // [SCENARIO #630 AC1] Schedule Now on the card writes one Task Scheduled line, each time
+        BeginLogFixture(OrchestratorEntry, true);
+        BindSubscription(LibraryJobQueue);
+        Card.OpenEdit();
+        Card.GoToRecord(OrchestratorEntry);
+        Card.ScheduleNow.Invoke();
+        Assert.AreEqual(1, ScheduledLineCount(OrchestratorEntry), 'One line for one Schedule Now');
+        // A fresh mock: it collects each job ID once
+        UnbindSubscription(LibraryJobQueue);
+        BindSubscription(SecondLibraryJobQueue);
+        Card.ScheduleNow.Invoke();
+        Assert.AreEqual(2, ScheduledLineCount(OrchestratorEntry), 'One more line for the next call');
+        Card.Close();
+        UnbindSubscription(SecondLibraryJobQueue);
+        EndLogFixture(OrchestratorEntry);
+    end;
+
+    [Test]
+    procedure T630_ScheduleNowOnSubformWritesOneLine()
+    var
+        OrchestratorEntry: Record "Scheduled Entry ori";
+        LibraryJobQueue: Codeunit "Library Orchestrator";
+        SetupPage: TestPage "Scheduler Setup ori";
+    begin
+        // [SCENARIO #630 AC1] Schedule Now on the setup list writes one Task Scheduled line
+        BeginLogFixture(OrchestratorEntry, true);
+        BindSubscription(LibraryJobQueue);
+        SetupPage.OpenEdit();
+        SetupPage."Job Queues".GoToRecord(OrchestratorEntry);
+        SetupPage."Job Queues".ScheduleNow.Invoke();
+        SetupPage.Close();
+        UnbindSubscription(LibraryJobQueue);
+        Assert.AreEqual(1, ScheduledLineCount(OrchestratorEntry), 'One line for one Schedule Now');
+        EndLogFixture(OrchestratorEntry);
+    end;
+
+    [Test]
+    procedure T630_ScheduleAndRestartMessagesWriteOneLine()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        OrchestratorEntry: Record "Scheduled Entry ori";
+        JobQueueEntry: Record "Job Queue Entry";
+        Handler: Codeunit "SE Msg Handler ori";
+        LibraryJobQueue: Codeunit "Library Orchestrator";
+    begin
+        // [SCENARIO #630 AC1] Orchestrator.Entry.Schedule, and Restart of an On Hold entry, write one line each
+        BeginLogFixture(OrchestratorEntry, true);
+        SetEntrySubject(TempArgument, OrchestratorEntry);
+        BindSubscription(LibraryJobQueue);
+        Handler.ExecuteSchedule(TempArgument);
+        Assert.AreEqual(1, ScheduledLineCount(OrchestratorEntry), 'One line for Schedule');
+
+        JobQueueEntry.Get(OrchestratorEntry.ID);
+        JobQueueEntry.Status := JobQueueEntry.Status::"On Hold";
+        JobQueueEntry.Modify();
+        Handler.ExecuteRestart(TempArgument);
+        Assert.AreEqual(2, ScheduledLineCount(OrchestratorEntry), 'One line for Restart from On Hold');
+
+        // A Ready entry is left alone, so no line
+        Handler.ExecuteRestart(TempArgument);
+        Assert.AreEqual(2, ScheduledLineCount(OrchestratorEntry), 'No line when nothing is scheduled');
+
+        // An entry in Error keeps only its Failed line
+        JobQueueEntry.Get(OrchestratorEntry.ID);
+        JobQueueEntry.Status := JobQueueEntry.Status::Error;
+        JobQueueEntry."Error Message" := 'Test error';
+        JobQueueEntry.Modify();
+        Handler.ExecuteRestart(TempArgument);
+        UnbindSubscription(LibraryJobQueue);
+        Assert.AreEqual(2, ScheduledLineCount(OrchestratorEntry), 'No Task Scheduled line for an entry in Error');
+        EndLogFixture(OrchestratorEntry);
+    end;
+
+    [Test]
+    procedure T630_SettingOffSchedulesWithoutLine()
+    var
+        OrchestratorEntry: Record "Scheduled Entry ori";
+    begin
+        // [SCENARIO #630 AC2] Setting off: scheduled as before, nothing written
+        BeginLogFixture(OrchestratorEntry, false);
+        ScheduleAndVerifyNoLine(OrchestratorEntry);
+        EndLogFixture(OrchestratorEntry);
+    end;
+
+    [Test]
+    procedure T630_NoSetupSchedulesWithoutLine()
+    var
+        OrchestratorEntry: Record "Scheduled Entry ori";
+        SchedulerSetup: Record "Scheduler Setup ori";
+    begin
+        // [SCENARIO #630 AC2] No setup record: scheduled as before, nothing written, no error
+        BeginLogFixture(OrchestratorEntry, true);
+        SchedulerSetup.Get();
+        SchedulerSetup.Delete();
+        ScheduleAndVerifyNoLine(OrchestratorEntry);
+        EndLogFixture(OrchestratorEntry);
+    end;
+
+    [Test]
+    procedure T630_FutureStartScheduleNowWritesNoLine()
+    var
+        OrchestratorEntry: Record "Scheduled Entry ori";
+        JobQueueEntry: Record "Job Queue Entry";
+        SchedulerHandler: Codeunit "Scheduler Handler ori";
+    begin
+        // [SCENARIO #630 AC1] No job queue entry is made for a future start, so no line
+        BeginLogFixture(OrchestratorEntry, true);
+        OrchestratorEntry."Earliest Start Date/Time" := CurrentDateTime() + 86400000;
+        OrchestratorEntry.Modify();
+        SchedulerHandler.ScheduleTask(OrchestratorEntry);
+        Assert.IsFalse(JobQueueEntry.Get(OrchestratorEntry.ID), 'No job for a future start');
+        Assert.AreEqual(0, ScheduledLineCount(OrchestratorEntry), 'No line without a job');
+        EndLogFixture(OrchestratorEntry);
+    end;
+
+    [Test]
+    procedure T630_RestartReadyResetsCounterWithAnyTelemetrySetting()
+    var
+        OrchestratorEntry: Record "Scheduled Entry ori";
+        JobQueueEntry: Record "Job Queue Entry";
+        JobQueueLogEntry: Record "Job Queue Log Entry";
+        SchedulerSetup: Record "Scheduler Setup ori";
+        SchedulerHandler: Codeunit "Scheduler Handler ori";
+        Telemetry: Integer;
+    begin
+        // [SCENARIO #630 AC3] The Emit Telemetry check runs on the stored setup: on, off and missing
+        BeginLogFixture(OrchestratorEntry, true);
+        JobQueueEntry.ID := OrchestratorEntry.ID;
+        JobQueueEntry."Object Type to Run" := OrchestratorEntry."Object Type to Run";
+        JobQueueEntry."Object ID to Run" := OrchestratorEntry."Object ID to Run";
+        JobQueueEntry.Status := JobQueueEntry.Status::Ready;
+        JobQueueEntry.Insert();
+        JobQueueLogEntry.ID := OrchestratorEntry.ID;
+        JobQueueLogEntry.Status := JobQueueLogEntry.Status::Success;
+        JobQueueLogEntry.Insert();
+
+        for Telemetry := 1 to 3 do begin
+            SchedulerSetup.Get();
+            if Telemetry = 3 then
+                SchedulerSetup.Delete()
+            else begin
+                SchedulerSetup."Emit Telemetry" := Telemetry = 1;
+                SchedulerSetup.Modify();
+            end;
+            OrchestratorEntry."Errors Since Last Success" := 2;
+            OrchestratorEntry.Modify();
+            SchedulerHandler.ScheduleTask(OrchestratorEntry);
+            OrchestratorEntry.Get(OrchestratorEntry.ID);
+            Assert.AreEqual(0, OrchestratorEntry."Errors Since Last Success", 'Counter reset');
+        end;
+        Assert.AreEqual(0, ScheduledLineCount(OrchestratorEntry), 'No line for a Ready entry');
+        EndLogFixture(OrchestratorEntry);
+    end;
+
+    [Test]
+    procedure T630_CallerWithoutActivityLogRightStillSchedules()
+    var
+        OrchestratorEntry: Record "Scheduled Entry ori";
+        JobQueueEntry: Record "Job Queue Entry";
+        ActivityLog: Record "Activity Log";
+        SchedulerHandler: Codeunit "Scheduler Handler ori";
+        LibraryJobQueue: Codeunit "Library Orchestrator";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        CanWriteLog: Boolean;
+    begin
+        // [SCENARIO #630 AC1] Setting on, no right to Activity Log: scheduled, no line, no error
+        BeginLogFixture(OrchestratorEntry, true);
+        BindSubscription(LibraryJobQueue);
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetExactPermissionSet('LOGIN');
+        LowerPermissions.AddPermissionSet('BIFROST Orchestr ori');
+        LowerPermissions.AddPermissionSet('Orch NoLog Sched ori');
+        CanWriteLog := ActivityLog.WritePermission();
+        SchedulerHandler.ScheduleTask(OrchestratorEntry);
+        LowerPermissions.StopLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        UnbindSubscription(LibraryJobQueue);
+        Assert.IsFalse(CanWriteLog, 'The caller must lack the right for this test to mean anything');
+        Assert.IsTrue(JobQueueEntry.Get(OrchestratorEntry.ID), 'Scheduled');
+        Assert.AreEqual(0, ScheduledLineCount(OrchestratorEntry), 'No line');
+        EndLogFixture(OrchestratorEntry);
+    end;
+
+    local procedure BeginLogFixture(var OrchestratorEntry: Record "Scheduled Entry ori"; LogActivity: Boolean)
+    var
+        SchedulerSetup: Record "Scheduler Setup ori";
+        LibraryOrchestrator: Codeunit "Library Orchestrator";
+    begin
+        BeginFixture();
+        LibraryOrchestrator.EnsureSchedulerSetup();
+        SchedulerSetup.Get();
+        SchedulerSetup."Log Job Queue Activity" := LogActivity;
+        SchedulerSetup.Modify();
+        CreateRetryPolicyTestEntry(OrchestratorEntry, OrchestratorEntry."Retry Policy"::Never, 0);
+        OrchestratorEntry.Blocked := false;
+        OrchestratorEntry.Modify();
+    end;
+
+    local procedure EndLogFixture(OrchestratorEntry: Record "Scheduled Entry ori")
+    var
+        ActivityLog: Record "Activity Log";
+    begin
+        ActivityLog.SetRange("Record ID", OrchestratorEntry.RecordId());
+        ActivityLog.DeleteAll();
+        DeleteOwnedEntry(OrchestratorEntry.ID);
+        EndFixture();
+    end;
+
+    local procedure ScheduleAndVerifyNoLine(OrchestratorEntry: Record "Scheduled Entry ori")
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+        SchedulerHandler: Codeunit "Scheduler Handler ori";
+        LibraryJobQueue: Codeunit "Library Orchestrator";
+    begin
+        BindSubscription(LibraryJobQueue);
+        SchedulerHandler.ScheduleTask(OrchestratorEntry);
+        UnbindSubscription(LibraryJobQueue);
+        Assert.IsTrue(JobQueueEntry.Get(OrchestratorEntry.ID), 'Scheduled');
+        Assert.AreEqual(0, ScheduledLineCount(OrchestratorEntry), 'No line');
+    end;
+
+    local procedure ScheduledLineCount(OrchestratorEntry: Record "Scheduled Entry ori"): Integer
+    var
+        ActivityLog: Record "Activity Log";
+    begin
+        // Task Scheduled is the only Success line on a Scheduled Entry; its text follows the session language.
+        ActivityLog.SetRange("Record ID", OrchestratorEntry.RecordId());
+        ActivityLog.SetRange(Status, ActivityLog.Status::Success);
+        exit(ActivityLog.Count());
+    end;
+
+    local procedure SetEntrySubject(var TempArgument: Record "Message Argument ori" temporary; OrchestratorEntry: Record "Scheduled Entry ori")
+    begin
+        TempArgument.Init();
+        TempArgument.Subject := Format(OrchestratorEntry.ID, 0, 4);
+        TempArgument.Insert();
+    end;
+
     local procedure BeginFixture()
     var
         JobQueueCategory: Record "Job Queue Category";

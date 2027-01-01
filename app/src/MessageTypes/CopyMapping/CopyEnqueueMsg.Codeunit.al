@@ -104,7 +104,7 @@ codeunit 10035486 "Copy Enqueue Msg ori" implements "Msg Interface ori", "Msg Di
         CountCauseLbl: Label 'The number of source rows differs from expectedCount.', Locked = true;
         CountFixLbl: Label 'Preview again and send the returned expectedCount.', Locked = true;
         FormatErrorLbl: Label 'expectedCount or version: not a whole number.', Locked = true;
-        FormatCauseLbl: Label 'The parameter was sent as a text, true or false, an object or an array.', Locked = true;
+        FormatCauseLbl: Label 'The parameter was sent as a fractional number such as 1.5, a text, true or false, an object or an array.', Locked = true;
         FormatFixLbl: Label 'Send the parameter as a JSON whole number, as Orchestrator.CopyMapping.Preview returned it.', Locked = true;
         SetupErrorLbl: Label 'SetupModeRequired: the mapping is restricted and setup mode is off.', Locked = true;
         SetupCauseLbl: Label 'The mapping reads a protected source or writes a restricted target, itself or through a mapping that belongs to it. A restricted mapping cannot be queued.', Locked = true;
