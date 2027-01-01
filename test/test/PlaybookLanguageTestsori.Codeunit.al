@@ -7685,7 +7685,7 @@ codeunit 96407 "Playbook Language Tests ori"
         Response := CallGet(Request);
         Assert.AreEqual('Error', Response.GetText('status'), 'Escaped labels exceed the 1 MB answer cap.');
         Assert.AreEqual('take', Response.GetText('parameter'), 'A smaller page is the remedy.');
-        AssertHasText(Response.GetText('error'), '1 MB', '1 MB');
+        AssertHasText(Response.GetText('error'), 'Request fewer rows with take', 'Biðja skal um færri raðir með take');
         Assert.AreEqual(500, ReadTotals654(Id, 0, 500).GetInteger('returned'), 'The first half fits.');
         Assert.AreEqual(500, ReadTotals654(Id, 500, 500).GetInteger('returned'), 'The second half fits.');
         AssertStillWaiting(Id);
