@@ -79,6 +79,9 @@ codeunit 10035121 "Playbook Confirm Verify ori"
     begin
         foreach Path in WaitStep."Confirmation Files".Split(',') do
             Named.Add(Path.Trim().TrimStart('@'));
+        // The editable file is held with the run without being named in Confirmation Files.
+        if WaitStep."Editable File" <> '' then
+            Named.Add(WaitStep."Editable File".TrimStart('@'));
         Later.SetRange("Playbook Code", WaitStep."Playbook Code");
         Later.SetFilter("Step No.", '>%1', WaitStep."Step No.");
         Later.SetRange(Disabled, false);

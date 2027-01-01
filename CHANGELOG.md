@@ -1,3 +1,11 @@
+## Unreleased — #654 (confirmation step: remove lines and edit allowed columns in a staged file)
+- New settings on a Wait for Confirmation step: **Editable File**, **Lines May Be Removed**, **Shown Properties**, **Total Property** and **Total By** (fields 184–188). The list can be inside a staged JSON file, which is held with the run; confirming makes a new file with the lines that are left and the changed values. A file without changes keeps its exact bytes.
+- `Orchestrator.Playbook.UpdateRun` takes `remove`, the complete list of line keys that are out; `lines` is now optional. The answer adds `removedLines` and `remaining`. `GetRun` adds `mayRemove`, `shown`, `removed`, `removedCount`, `remaining` and `totals`. Later steps read `@<step>.data` and `@<step>.removed`.
+- **Prepared Lines** shows the shown properties, the editable ones and the line key, with totals, lines left, **Remove Lines** and **Put Back Lines**, and search and filter on the columns.
+- The limit of 1,000 lines of #560 is removed (Gunnar, 01.01.2027). The limit of 1,000 choices of a question is unchanged.
+- In a changed file a number with more than about 15 significant digits can lose digits, also in a line that was not changed; write such values as text.
+- New table 10035109 `Playbook Prepared Line ori` (temporary). Tests `L654_*` in 96407.
+
 ## Unreleased — #652 (Close Abandoned Runs closes only runs the list shows)
 - **Close Abandoned Runs** in the Playbook Execution Log keeps the filters and marks of the list. Before, a filter on Status or Started At was replaced, and a list opened from **Runs to Confirm** was not respected, so runs the list did not show were closed.
 - The action needs modify rights to Playbook Instance, as **Stop Waiting Run** does.

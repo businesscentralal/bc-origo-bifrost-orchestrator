@@ -290,7 +290,7 @@ table 10035540 "Playbook Step ori"
         {
             Caption = 'Editable List', Comment = 'is-IS=Breytanlegur listi';
             AllowInCustomizations = AsReadWrite;
-            ToolTip = 'Specifies the workspace list of objects that may be changed before the run is confirmed, for example @50.result. At most 1,000 lines. Later steps read it as @<step>.data. Leave blank when nothing may be changed.', Comment = 'is-IS=Tilgreinir lista af hlutum í vinnusvæðinu sem má breyta áður en keyrslan er staðfest, til dæmis @50.result. Í mesta lagi 1.000 línur. Síðari skref lesa hann sem @<skref>.data. Skildu eftir autt þegar engu má breyta.';
+            ToolTip = 'Specifies the workspace list of objects that may be changed before the run is confirmed, for example @50.result. With Editable File it is the name of the list inside the file. Later steps read it as @<step>.data. Leave blank when nothing may be changed.', Comment = 'is-IS=Tilgreinir lista af hlutum í vinnusvæðinu sem má breyta áður en keyrslan er staðfest, til dæmis @50.result. Með breytanlegri skrá er það heiti listans í skránni. Síðari skref lesa hann sem @<skref>.data. Skildu eftir autt þegar engu má breyta.';
         }
         field(182; "Line Key"; Text[250])
         {
@@ -303,6 +303,36 @@ table 10035540 "Playbook Step ori"
             Caption = 'Editable Properties', Comment = 'is-IS=Breytanlegar eigindir';
             AllowInCustomizations = AsReadWrite;
             ToolTip = 'Specifies the properties of a line that may be changed, separated by commas, for example accountNo,dimensionCode,description.', Comment = 'is-IS=Tilgreinir þær eigindir línu sem má breyta, aðskildar með kommum, til dæmis accountNo,dimensionCode,description.';
+        }
+        field(184; "Editable File"; Text[250])
+        {
+            Caption = 'Editable File', Comment = 'is-IS=Breytanleg skrá';
+            AllowInCustomizations = AsReadWrite;
+            ToolTip = 'Specifies the staging id of a staged JSON file whose list may be changed before the run is confirmed, for example @20.stagingId. Editable List is then the name of the list inside the file, or empty when the file is a list. Leave blank when the list is in the workspace.', Comment = 'is-IS=Tilgreinir sviðsetningarauðkenni JSON-skrár með lista sem má breyta áður en keyrslan er staðfest, til dæmis @20.stagingId. Breytanlegur listi er þá heiti listans í skránni, eða auður þegar skráin er sjálf listi. Skildu eftir autt þegar listinn er í vinnusvæðinu.';
+        }
+        field(185; "Lines May Be Removed"; Boolean)
+        {
+            Caption = 'Lines May Be Removed', Comment = 'is-IS=Fjarlægja má línur';
+            AllowInCustomizations = AsReadWrite;
+            ToolTip = 'Specifies whether lines can be taken out of the list before the run is confirmed. Lines can never be added.', Comment = 'is-IS=Tilgreinir hvort taka megi línur úr listanum áður en keyrslan er staðfest. Aldrei er hægt að bæta við línum.';
+        }
+        field(186; "Shown Properties"; Text[2048])
+        {
+            Caption = 'Shown Properties', Comment = 'is-IS=Sýndar eigindir';
+            AllowInCustomizations = AsReadWrite;
+            ToolTip = 'Specifies the properties of a line that are shown but cannot be changed, separated by commas, in the order they are shown.', Comment = 'is-IS=Tilgreinir þær eigindir línu sem sjást en ekki er hægt að breyta, aðskildar með kommum, í þeirri röð sem þær birtast.';
+        }
+        field(187; "Total Property"; Text[250])
+        {
+            Caption = 'Total Property', Comment = 'is-IS=Samtölueigind';
+            AllowInCustomizations = AsReadWrite;
+            ToolTip = 'Specifies a number property that is summed over the lines that are left. Leave blank for no total.', Comment = 'is-IS=Tilgreinir tölueigind sem lögð er saman yfir þær línur sem eftir eru. Skildu eftir autt til að sleppa samtölu.';
+        }
+        field(188; "Total By"; Text[250])
+        {
+            Caption = 'Total By', Comment = 'is-IS=Samtala eftir';
+            AllowInCustomizations = AsReadWrite;
+            ToolTip = 'Specifies a property, for example Currency, so that one total is shown for each of its values. Needs Total Property.', Comment = 'is-IS=Tilgreinir eigind, til dæmis Currency, svo ein samtala birtist fyrir hvert gildi hennar. Krefst samtölueigindar.';
         }
     }
 

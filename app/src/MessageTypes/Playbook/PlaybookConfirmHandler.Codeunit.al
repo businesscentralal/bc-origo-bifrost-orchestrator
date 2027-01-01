@@ -21,6 +21,7 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         WaitingRunTxt: Label 'a run you started that waits for confirmation', Comment = 'is-IS=keyrsla sem þú ræstir og bíður staðfestingar';
         UpdateNextTxt: Label 'Read your run with Orchestrator.Playbook.GetRun, then call UpdateRun directly as its starter while it waits.', Comment = 'is-IS=Lestu keyrsluna þína með Orchestrator.Playbook.GetRun og kallaðu síðan beint á UpdateRun sem upphafsnotandi meðan hún bíður.';
         SessionNextTxt: Label 'Call Orchestrator.Playbook.Resume again with background false.', Comment = 'is-IS=Kallaðu aftur á Orchestrator.Playbook.Resume með background false.';
+        LargeLineTxt: Label 'Line %1 of the list does not fit in an answer of 1 MB. Open Prepared Lines in Business Central to see it. The run is still waiting.', Comment = '%1 = position of the line, is-IS=Lína %1 í listanum rúmast ekki í 1 MB svari. Opnaðu Tilbúnar línur í Business Central til að sjá hana. Keyrslan bíður enn.';
         SmallerNextTxt: Label 'Request fewer rows with take, or ask for files without workspace. The complete result was not returned.', Comment = 'is-IS=Biðja skal um færri raðir með take eða skrár án vinnusvæðis. Heildarniðurstöðunni var ekki skilað.';
         WorkspaceNextTxt: Label 'Workspace exceeds 1 MB; ask with include files. workspaceSize gives its complete size in bytes.', Comment = 'is-IS=Vinnusvæðið er stærra en 1 MB; biddu um include files. workspaceSize gefur alla stærð þess í bætum.';
         LargeStepLogTxt: Label 'The step log answer is larger than 1 MB. Request fewer entries with take. Download a single entry that is too large on the run card.', Comment = 'is-IS=Svar atburðaskrárinnar er stærra en 1 MB. Biddu um færri færslur með take. Sæktu staka færslu sem er of stór á keyrsluspjaldinu.';
@@ -190,7 +191,11 @@ codeunit 10035118 "Playbook Confirm Handler ori"
             if IncludeStepLog then
                 Refuse(Argument, LargeStepLogTxt, 'take', 'smaller page')
             else
-                Refuse(Argument, SmallerNextTxt, 'take', 'smaller page');
+                if (Take = 1) and IncludeEditable and IsNullGuid(FileId) and EditLines.HasList(State) then
+                    // One line alone does not fit: the page Prepared Lines still shows it.
+                    Refuse(Argument, StrSubstNo(LargeLineTxt, Skip + 1), 'take', '')
+                else
+                    Refuse(Argument, SmallerNextTxt, 'take', 'smaller page');
             exit;
         end;
         Argument.SetResponseJson(Response);
@@ -265,6 +270,11 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         Response: JsonObject;
         Token: JsonToken;
         Lines: JsonToken;
+        Remove: JsonToken;
+        RemovedLines: Integer;
+        Remaining: Integer;
+        HasLines: Boolean;
+        HasRemove: Boolean;
         Id: Guid;
         NewVersion: Integer;
         ChangedLines: Integer;
@@ -280,9 +290,9 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         end;
         if Request.Get('version', Token) then
             Confirmation.SetVersion(Token);
-        if not Request.Get('lines', Lines) then
-            Lines := Request.AsToken();
-        if not Confirmation.UpdateLines(Id, Lines, false, NewVersion, ChangedLines, Refusal) then begin
+        HasLines := Request.Get('lines', Lines);
+        HasRemove := Request.Get('remove', Remove);
+        if not Confirmation.UpdateRun(Id, HasLines, Lines, HasRemove, Remove, false, NewVersion, ChangedLines, RemovedLines, Remaining, Refusal) then begin
             if Confirmation.GetListRefusal(Parameter, Expected, NextStep) then
                 Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, Refusal, Parameter, '', Expected, NextStep)
             else
@@ -295,6 +305,8 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         Response.Add('playbookStatus', Workspace.StatusToText(Instance.Status));
         Response.Add('version', NewVersion);
         Response.Add('changedLines', ChangedLines);
+        Response.Add('removedLines', RemovedLines);
+        Response.Add('remaining', Remaining);
         Argument.SetResponseJson(Response);
     end;
 

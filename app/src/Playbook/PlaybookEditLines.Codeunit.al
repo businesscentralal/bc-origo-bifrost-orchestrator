@@ -14,6 +14,7 @@ codeunit 10035131 "Playbook Edit Lines ori"
         VersionGiven: Boolean;
         ListRefused: Boolean;
         RefusedParameter: Text;
+        TotalName: Text;
         ExpectedText: Text;
         NextStepText: Text;
         EditableTok: Label 'editable', Locked = true;
@@ -37,7 +38,6 @@ codeunit 10035131 "Playbook Edit Lines ori"
         SecretNameErr: Label 'Step %1 uses the property %2 in its editable list. A property with such a name is masked, so nobody could see what they change or confirm.', Comment = '%1 = step number, %2 = property name, is-IS=Skref %1 notar eigindina %2 í breytanlega listanum. Eigind með slíku heiti er hulin og því gæti enginn séð hverju er breytt eða hvað er staðfest.';
         ListMissingErr: Label 'Step %1 cannot find the editable list %2 in the workspace.', Comment = '%1 = step number, %2 = path, is-IS=Skref %1 finnur ekki breytanlega listann %2 í vinnusvæðinu.';
         NotListErr: Label 'The editable list %2 of step %1 is not a list of objects.', Comment = '%1 = step number, %2 = path, is-IS=Breytanlegi listinn %2 í skrefi %1 er ekki listi af hlutum.';
-        TooManyErr: Label 'The editable list %2 of step %1 has %3 lines. The largest number is %4.', Comment = '%1 = step number, %2 = path, %3 = number of lines, %4 = largest number, is-IS=Breytanlegi listinn %2 í skrefi %1 er með %3 línur. Hámarkið er %4.';
         NotObjectErr: Label 'Line %2 of the editable list of step %1 is not an object.', Comment = '%1 = step number, %2 = position of the line, is-IS=Lína %2 í breytanlega listanum í skrefi %1 er ekki hlutur.';
         KeyMissingErr: Label 'Line %2 of the editable list of step %1 needs %3 as a text of 1 to 250 characters or a whole number.', Comment = '%1 = step number, %2 = position of the line, %3 = line key property, is-IS=Lína %2 í breytanlega listanum í skrefi %1 þarf %3 sem texta með 1 til 250 stöfum eða heiltölu.';
         KeyTwiceErr: Label 'Lines %2 and %3 of the editable list of step %1 have the same %4.', Comment = '%1 = step number, %2 and %3 = positions of the lines, %4 = line key property, is-IS=Línur %2 og %3 í breytanlega listanum í skrefi %1 eru með sama %4.';
@@ -46,6 +46,33 @@ codeunit 10035131 "Playbook Edit Lines ori"
         VersionNeededErr: Label 'version is needed because this confirmation step has an editable list. The run is still waiting.', Comment = 'is-IS=version vantar því þetta staðfestingarskref er með breytanlegan lista. Keyrslan bíður enn.';
         VersionShapeErr: Label 'version must be a whole number. The run is still waiting.', Comment = 'is-IS=version verður að vera heiltala. Keyrslan bíður enn.';
         VersionOldErr: Label 'The lines are at version %1, not version %2. Read the run again before you continue. The run is still waiting.', Comment = '%1 = current version, %2 = version that was sent, is-IS=Línurnar eru í útgáfu %1 en ekki útgáfu %2. Lestu keyrsluna aftur áður en þú heldur áfram. Keyrslan bíður enn.';
+        FileCountErr: Label 'Editable File of step %1 is %2. It must give exactly one staging id.', Comment = '%1 = step number, %2 = path, is-IS=Breytanleg skrá í skrefi %1 er %2. Hún verður að gefa nákvæmlega eitt sviðsetningarauðkenni.';
+        FileContentErr: Label 'The file of step %1 is not JSON with the list %2.', Comment = '%1 = step number, %2 = name of the list, is-IS=Skráin í skrefi %1 er ekki JSON með listanum %2.';
+        FileListNameErr: Label 'Editable List of step %1 is %2. With Editable File, write the name of one list in the file, without @ and dots, or leave it empty.', Comment = '%1 = step number, %2 = name, is-IS=Breytanlegur listi í skrefi %1 er %2. Með breytanlegri skrá skaltu skrifa heiti eins lista í skránni, án @ og punkta, eða skilja reitinn eftir auðan.';
+        SettingsNoListErr: Label 'Step %1 has Lines May Be Removed, Shown Properties, Total Property or Total By but no Editable List or Editable File.', Comment = '%1 = step number, is-IS=Skref %1 er með Fjarlægja má línur, Sýndar eigindir, Samtölueigind eða Samtala eftir en engan breytanlegan lista eða breytanlega skrá.';
+        NameInvalidErr: Label '%2 of step %1 has the name %3. Use names of properties of a line, without dots, each one once.', Comment = '%1 = step number, %2 = setting, %3 = property name, is-IS=%2 í skrefi %1 er með heitið %3. Notaðu heiti eiginda línu, án punkta, hvert einu sinni.';
+        ShownEditableErr: Label 'Step %1 names %2 both in Shown Properties and in Editable Properties.', Comment = '%1 = step number, %2 = property name, is-IS=Skref %1 nefnir %2 bæði í sýndum og breytanlegum eigindum.';
+        TotalByErr: Label 'Step %1 has Total By but no Total Property.', Comment = '%1 = step number, is-IS=Skref %1 er með Samtala eftir en enga samtölueigind.';
+        OnNoLineErr: Label '%2 of step %1 names %3, which is on no line of the list.', Comment = '%1 = step number, %2 = setting, %3 = property name, is-IS=%2 í skrefi %1 nefnir %3 sem er ekki í neinni línu listans.';
+        TotalNotNumberErr: Label 'Line %2 of the list of step %1 has a value in %3 that is not a number, so there can be no total.', Comment = '%1 = step number, %2 = position of the line, %3 = property name, is-IS=Lína %2 í listanum í skrefi %1 er með gildi í %3 sem er ekki tala og því er engin samtala möguleg.';
+        NothingSentErr: Label 'Send lines, remove or both.', Comment = 'is-IS=Sendu lines, remove eða hvort tveggja.';
+        RemoveNotAllowedErr: Label 'This confirmation step does not allow lines to be removed.', Comment = 'is-IS=Þetta staðfestingarskref leyfir ekki að línur séu fjarlægðar.';
+        RemoveShapeErr: Label 'remove must be a list of line keys.', Comment = 'is-IS=remove verður að vera listi af línulyklum.';
+        RemoveEntryErr: Label 'Entry %1 in remove is not a %2 as a text or a whole number.', Comment = '%1 = position in the request, %2 = line key property, is-IS=Færsla %1 í remove er ekki %2 sem texti eða heiltala.';
+        RemoveUnknownErr: Label 'There is no line with %1 %2 to remove.', Comment = '%1 = line key property, %2 = its value, is-IS=Engin lína með %1 %2 er til að fjarlægja.';
+        RemoveTwiceErr: Label 'The line with %1 %2 is in remove more than once.', Comment = '%1 = line key property, %2 = its value, is-IS=Línan með %1 %2 er oftar en einu sinni í remove.';
+        ChangeRemovedErr: Label 'The line with %1 %2 is removed, so it cannot be changed. Put it back first.', Comment = '%1 = line key property, %2 = its value, is-IS=Línan með %1 %2 er fjarlægð og því er ekki hægt að breyta henni. Settu hana fyrst aftur inn.';
+        NoneLeftErr: Label 'Every line is removed, so there is nothing to confirm. Put at least one line back or reject the run. The run is still waiting.', Comment = 'is-IS=Allar línur eru fjarlægðar og því er ekkert að staðfesta. Settu að minnsta kosti eina línu aftur inn eða hafnaðu keyrslunni. Keyrslan bíður enn.';
+        FileTok: Label 'fileId', Locked = true;
+        ListNameTok: Label 'listName', Locked = true;
+        MayRemoveTok: Label 'mayRemove', Locked = true;
+        ShownTok: Label 'shown', Locked = true;
+        TotalPropertyTok: Label 'totalProperty', Locked = true;
+        TotalByTok: Label 'totalBy', Locked = true;
+        OriginalsTok: Label 'originals', Locked = true;
+        RemovedTok: Label 'removed', Locked = true;
+        RemovalsTok: Label 'removals', Locked = true;
+        RemoveTok: Label 'remove', Locked = true;
         NoLinesErr: Label 'lines must be a list with at least one changed line.', Comment = 'is-IS=lines verður að vera listi með að minnsta kosti einni breyttri línu.';
         EntryShapeErr: Label 'Entry %1 in lines is not an object.', Comment = '%1 = position in the request, is-IS=Færsla %1 í lines er ekki hlutur.';
         EntryKeyErr: Label 'Entry %1 in lines needs %2 as a text or a whole number.', Comment = '%1 = position in the request, %2 = line key property, is-IS=Færsla %1 í lines þarf %2 sem texta eða heiltölu.';
@@ -68,10 +95,80 @@ codeunit 10035131 "Playbook Edit Lines ori"
 
     // ---- The step ----
 
-    /// <summary>The largest number of lines in an editable list.</summary>
-    internal procedure MaxLines(): Integer
+    /// <summary>True when the step has a list that can be changed: in the workspace or in a staged file.</summary>
+    internal procedure StepHasList(Step: Record "Playbook Step ori"): Boolean
     begin
-        exit(1000);
+        exit((Step."Editable List" <> '') or (Step."Editable File" <> ''));
+    end;
+
+    /// <summary>Why the settings that need a list cannot be used without one; empty when they can.</summary>
+    internal procedure GetWithoutListError(Step: Record "Playbook Step ori"): Text
+    begin
+        if StepHasList(Step) then
+            exit('');
+        if Step."Lines May Be Removed" or (Step."Shown Properties" <> '') or (Step."Total Property" <> '') or (Step."Total By" <> '') then
+            exit(StrSubstNo(SettingsNoListErr, Step."Step No."));
+        exit('');
+    end;
+
+    /// <summary>Why Shown Properties, Total Property or Total By cannot be used; empty when they can.</summary>
+    /// <param name="Step">The confirmation step.</param>
+    /// <param name="Shown">Receives the shown names in the order of the setting.</param>
+    internal procedure GetShownError(Step: Record "Playbook Step ori"; var Shown: List of [Text]): Text
+    var
+        Name: Text;
+        Error: Text;
+    begin
+        Clear(Shown);
+        if Step."Shown Properties".Trim() <> '' then
+            foreach Name in Step."Shown Properties".Split(',') do begin
+                Name := Name.Trim();
+                if Shown.Contains(Name) then
+                    exit(StrSubstNo(NameInvalidErr, Step."Step No.", Step.FieldCaption("Shown Properties"), Name));
+                Error := GetNameError(Step, Step.FieldCaption("Shown Properties"), Name);
+                if Error <> '' then
+                    exit(Error);
+                Shown.Add(Name);
+            end;
+        if Step."Editable Properties".Trim() <> '' then
+            foreach Name in Step."Editable Properties".Split(',') do
+                if Shown.Contains(Name.Trim()) then
+                    exit(StrSubstNo(ShownEditableErr, Step."Step No.", Name.Trim()));
+        if Step."Total Property".Trim() <> '' then begin
+            Error := GetNameError(Step, Step.FieldCaption("Total Property"), Step."Total Property".Trim());
+            if Error <> '' then
+                exit(Error);
+        end;
+        if Step."Total By".Trim() = '' then
+            exit('');
+        if Step."Total Property".Trim() = '' then
+            exit(StrSubstNo(TotalByErr, Step."Step No."));
+        exit(GetNameError(Step, Step.FieldCaption("Total By"), Step."Total By".Trim()));
+    end;
+
+    local procedure GetNameError(Step: Record "Playbook Step ori"; Setting: Text; Name: Text): Text
+    begin
+        if not IsValidName(Name) then
+            exit(StrSubstNo(NameInvalidErr, Step."Step No.", Setting, Name));
+        exit(GetSecretNameError(Step, Name));
+    end;
+
+    /// <summary>Why Editable List is not the name of a list in the file; empty when it is.</summary>
+    internal procedure GetFileListError(Step: Record "Playbook Step ori"): Text
+    begin
+        if (Step."Editable List" = '') or IsValidName(Step."Editable List") then
+            exit('');
+        exit(StrSubstNo(FileListNameErr, Step."Step No.", Step."Editable List"));
+    end;
+
+    /// <summary>Why Editable File is not one @ path; empty when it is.</summary>
+    internal procedure GetFilePathError(Step: Record "Playbook Step ori"): Text
+    var
+        Question: Codeunit "Playbook Question ori";
+    begin
+        if Question.IsValidPath(Step."Editable File") then
+            exit('');
+        exit(StrSubstNo(FileCountErr, Step."Step No.", Step."Editable File"));
     end;
 
     /// <summary>Why the Editable List path cannot be used; empty when it can.</summary>
@@ -101,6 +198,8 @@ codeunit 10035131 "Playbook Edit Lines ori"
         SecretError: Text;
     begin
         Clear(Properties);
+        if Step."Lines May Be Removed" and (Step."Editable Properties".Trim() = '') then
+            exit('');
         foreach Name in Step."Editable Properties".Split(',') do begin
             Name := Name.Trim();
             if Name = '' then
@@ -140,28 +239,144 @@ codeunit 10035131 "Playbook Edit Lines ori"
     /// <param name="Step">The confirmation step.</param>
     /// <param name="Version">The version of the copy.</param>
     /// <param name="State">The state that is saved with the run.</param>
-    internal procedure AddList(Step: Record "Playbook Step ori"; Version: Integer; var State: JsonObject)
+    internal procedure AddList(Step: Record "Playbook Step ori"; InstanceId: Guid; Version: Integer; var State: JsonObject)
     var
         Editable: JsonObject;
         PropertyArray: JsonArray;
         Lines: JsonArray;
         History: JsonArray;
+        Removals: JsonArray;
+        ShownArray: JsonArray;
+        Originals: JsonObject;
+        Removed: JsonObject;
         Properties: List of [Text];
+        Shown: List of [Text];
         Name: Text;
+        FileId: Guid;
     begin
-        RaiseWhenSet(GetPathError(Step));
+        if Step."Editable File" = '' then
+            RaiseWhenSet(GetPathError(Step))
+        else begin
+            RaiseWhenSet(GetFilePathError(Step));
+            RaiseWhenSet(GetFileListError(Step));
+        end;
         RaiseWhenSet(GetKeyError(Step));
         RaiseWhenSet(GetPropertiesError(Step, Properties));
-        ReadList(Step, Properties, Lines);
+        RaiseWhenSet(GetShownError(Step, Shown));
+        if Step."Editable File" = '' then
+            ReadWorkspaceList(Step, Lines)
+        else
+            ReadFileList(Step, InstanceId, Lines, FileId);
+        CheckLines(Step, Properties, Lines);
+        CheckNamesOnLines(Step, Shown, Lines);
         foreach Name in Properties do
             PropertyArray.Add(Name);
+        foreach Name in Shown do
+            ShownArray.Add(Name);
         Editable.Add(VersionTok, Version);
         Editable.Add(LineKeyTok, Step."Line Key".Trim());
         Editable.Add(PropertiesTok, PropertyArray);
-        Editable.Add(OriginalTok, Lines.Clone().AsArray());
+        // Only what is changed or removed is saved next to the one list: originals and removed are by position.
         Editable.Add(LinesTok, Lines.Clone().AsArray());
+        Editable.Add(OriginalsTok, Originals);
         Editable.Add(HistoryTok, History);
+        Editable.Add(RemovedTok, Removed);
+        Editable.Add(RemovalsTok, Removals);
+        Editable.Add(MayRemoveTok, Step."Lines May Be Removed");
+        Editable.Add(ShownTok, ShownArray);
+        Editable.Add(TotalPropertyTok, Step."Total Property".Trim());
+        Editable.Add(TotalByTok, Step."Total By".Trim());
+        if not IsNullGuid(FileId) then begin
+            Editable.Add(FileTok, Format(FileId, 0, 4));
+            Editable.Add(ListNameTok, Step."Editable List");
+        end;
         State.Add(EditableTok, Editable);
+    end;
+
+    local procedure ReadWorkspaceList(Step: Record "Playbook Step ori"; var Lines: JsonArray)
+    var
+        Workspace: Codeunit "Playbook Workspace ori";
+        ListToken: JsonToken;
+    begin
+        if not Workspace.GetToken(CopyStr(Step."Editable List", 2), ListToken) then
+            Error(ListMissingErr, Step."Step No.", Step."Editable List");
+        if not ListToken.IsArray() then
+            Error(NotListErr, Step."Step No.", Step."Editable List");
+        Lines := ListToken.AsArray();
+    end;
+
+    // The file is already held with the run, so the list is read from the held bytes.
+    local procedure ReadFileList(Step: Record "Playbook Step ori"; InstanceId: Guid; var Lines: JsonArray; var FileId: Guid)
+    var
+        Workspace: Codeunit "Playbook Workspace ori";
+        Files: Codeunit "Playbook Confirm Files ori";
+        IdToken: JsonToken;
+        Root: JsonToken;
+        ListToken: JsonToken;
+    begin
+        if not Workspace.GetToken(CopyStr(Step."Editable File", 2), IdToken) then
+            Error(FileCountErr, Step."Step No.", Step."Editable File");
+        if not IdToken.IsValue() then
+            Error(FileCountErr, Step."Step No.", Step."Editable File");
+        if IdToken.AsValue().IsNull() then
+            Error(FileCountErr, Step."Step No.", Step."Editable File");
+        if not Evaluate(FileId, IdToken.AsValue().AsText()) then
+            Error(FileCountErr, Step."Step No.", Step."Editable File");
+        if not Files.ReadHeldFile(InstanceId, FileId, Root) then
+            Error(FileContentErr, Step."Step No.", Step."Editable List");
+        if not GetList(Root, Step."Editable List", ListToken) then
+            Error(FileContentErr, Step."Step No.", Step."Editable List");
+        Lines := ListToken.AsArray();
+    end;
+
+    local procedure GetList(Root: JsonToken; ListName: Text; var ListToken: JsonToken): Boolean
+    begin
+        if ListName = '' then
+            ListToken := Root
+        else begin
+            if not Root.IsObject() then
+                exit(false);
+            if not Root.AsObject().Get(ListName, ListToken) then
+                exit(false);
+        end;
+        exit(ListToken.IsArray());
+    end;
+
+    // A name that is on no line is a spelling mistake: a total of 0 or an empty column would hide the amount.
+    local procedure CheckNamesOnLines(Step: Record "Playbook Step ori"; Shown: List of [Text]; Lines: JsonArray)
+    var
+        Line: JsonToken;
+        Value: JsonToken;
+        Name: Text;
+        TotalText: Text;
+        LineNo: Integer;
+    begin
+        if Lines.Count() = 0 then
+            exit;
+        foreach Name in Shown do
+            CheckOnALine(Step, Step.FieldCaption("Shown Properties"), Name, Lines);
+        TotalText := Step."Total Property".Trim();
+        if TotalText = '' then
+            exit;
+        CheckOnALine(Step, Step.FieldCaption("Total Property"), TotalText, Lines);
+        if Step."Total By".Trim() <> '' then
+            CheckOnALine(Step, Step.FieldCaption("Total By"), Step."Total By".Trim(), Lines);
+        foreach Line in Lines do begin
+            LineNo += 1;
+            if Line.AsObject().Get(TotalText, Value) then
+                if not (GetKind(Value) in ['number', 'null']) then
+                    Error(TotalNotNumberErr, Step."Step No.", LineNo, TotalText);
+        end;
+    end;
+
+    local procedure CheckOnALine(Step: Record "Playbook Step ori"; Setting: Text; Name: Text; Lines: JsonArray)
+    var
+        Line: JsonToken;
+    begin
+        foreach Line in Lines do
+            if Line.AsObject().Contains(Name) then
+                exit;
+        Error(OnNoLineErr, Step."Step No.", Setting, Name);
     end;
 
     local procedure RaiseWhenSet(ErrorText: Text)
@@ -170,11 +385,9 @@ codeunit 10035131 "Playbook Edit Lines ori"
             Error(ErrorText);
     end;
 
-    local procedure ReadList(Step: Record "Playbook Step ori"; Properties: List of [Text]; var Lines: JsonArray)
+    local procedure CheckLines(Step: Record "Playbook Step ori"; Properties: List of [Text]; Lines: JsonArray)
     var
-        Workspace: Codeunit "Playbook Workspace ori";
         Seen: Dictionary of [Text, Integer];
-        ListToken: JsonToken;
         Line: JsonToken;
         Value: JsonToken;
         KeyName: Text;
@@ -183,13 +396,6 @@ codeunit 10035131 "Playbook Edit Lines ori"
         LineNo: Integer;
     begin
         KeyName := Step."Line Key".Trim();
-        if not Workspace.GetToken(CopyStr(Step."Editable List", 2), ListToken) then
-            Error(ListMissingErr, Step."Step No.", Step."Editable List");
-        if not ListToken.IsArray() then
-            Error(NotListErr, Step."Step No.", Step."Editable List");
-        Lines := ListToken.AsArray();
-        if Lines.Count() > MaxLines() then
-            Error(TooManyErr, Step."Step No.", Step."Editable List", Lines.Count(), MaxLines());
         foreach Line in Lines do begin
             LineNo += 1;
             if not Line.IsObject() then
@@ -271,8 +477,13 @@ codeunit 10035131 "Playbook Edit Lines ori"
         ListRefused := false;
         if IsReject then
             exit(true);
-        if HasList(State) then
-            exit(CheckVersion(State, Refusal));
+        if HasList(State) then begin
+            if not CheckVersion(State, Refusal) then
+                exit(false);
+            if (GetRemovedCount(State.GetObject(EditableTok)) > 0) and (GetRemaining(State.GetObject(EditableTok)) = 0) then
+                exit(Refuse(NoneLeftErr, RemoveTok, '', ReadNextTxt, Refusal));
+            exit(true);
+        end;
         if VersionGiven then
             exit(Refuse(NoListErr, VersionTok, '', NoVersionNextTxt, Refusal));
         exit(true);
@@ -309,6 +520,27 @@ codeunit 10035131 "Playbook Edit Lines ori"
     /// <param name="Refusal">Receives why the update is refused.</param>
     internal procedure ApplyChanges(var State: JsonObject; Changes: JsonToken; var ChangedLines: Integer; var Refusal: Text): Boolean
     var
+        Remove: JsonToken;
+        Changed: Boolean;
+    begin
+        exit(ApplyUpdate(State, true, Changes, false, Remove, ChangedLines, Changed, Refusal));
+    end;
+
+    /// <summary>
+    /// Like ApplyChanges, with the complete list of lines that are taken out. The request is checked against its end state.
+    /// </summary>
+    /// <param name="State">The saved state of the run.</param>
+    /// <param name="HasChanges">True when lines was sent.</param>
+    /// <param name="Changes">The changed lines.</param>
+    /// <param name="HasRemove">True when remove was sent; false keeps the removed lines.</param>
+    /// <param name="Remove">The line keys that are out after the update.</param>
+    /// <param name="ChangedLines">Receives the number of lines with a changed value.</param>
+    /// <param name="Changed">Receives true when a value or a removal changed, and so the version.</param>
+    /// <param name="Refusal">Receives why the update is refused.</param>
+    internal procedure ApplyUpdate(var State: JsonObject; HasChanges: Boolean; Changes: JsonToken; HasRemove: Boolean; Remove: JsonToken; var ChangedLines: Integer; var Changed: Boolean; var Refusal: Text): Boolean
+    var
+        Out: Dictionary of [Integer, Boolean];
+        Entries: JsonArray;
         Editable: JsonObject;
         Change: JsonToken;
         Positions: Dictionary of [Text, Integer];
@@ -319,18 +551,28 @@ codeunit 10035131 "Playbook Edit Lines ori"
     begin
         ListRefused := false;
         ChangedLines := 0;
+        Changed := false;
         if not HasList(State) then
             exit(Refuse(NoListErr, 'instanceId', '', NoListNextTxt, Refusal));
         if not CheckVersion(State, Refusal) then
             exit(false);
-        if not Changes.IsArray() then
-            exit(RefuseLines(NoLinesErr, Refusal));
-        if Changes.AsArray().Count() = 0 then
-            exit(RefuseLines(NoLinesErr, Refusal));
+        if not HasChanges and not HasRemove then
+            exit(Refuse(NothingSentErr, LinesTok + ', ' + RemoveTok, '', CorrectNextTxt, Refusal));
+        if HasChanges then begin
+            if not Changes.IsArray() then
+                exit(RefuseLines(NoLinesErr, Refusal));
+            if Changes.AsArray().Count() = 0 then
+                exit(RefuseLines(NoLinesErr, Refusal));
+            Entries := Changes.AsArray();
+        end;
         Editable := State.GetObject(EditableTok);
         KeyName := Editable.GetText(LineKeyTok);
         GetPositions(Editable, Positions);
-        foreach Change in Changes.AsArray() do begin
+        GetRemovedPositions(Editable, Out);
+        if HasRemove then
+            if not ReadRemove(Editable, Remove, Positions, Out, Refusal) then
+                exit(false);
+        foreach Change in Entries do begin
             EntryNo += 1;
             if not Change.IsObject() then
                 exit(RefuseLines(StrSubstNo(EntryShapeErr, EntryNo), Refusal));
@@ -341,13 +583,163 @@ codeunit 10035131 "Playbook Edit Lines ori"
             if Seen.Contains(KeyText) then
                 exit(RefuseLines(StrSubstNo(LineTwiceErr, KeyName, KeyText), Refusal));
             Seen.Add(KeyText);
+            if Out.ContainsKey(Positions.Get(KeyText)) then
+                exit(RefuseLines(StrSubstNo(ChangeRemovedErr, KeyName, KeyText), Refusal));
             if not ApplyLine(Editable, Change.AsObject(), KeyText, Positions.Get(KeyText), ChangedLines, Refusal) then
                 exit(false);
         end;
-        if ChangedLines > 0 then
+        Changed := ChangedLines > 0;
+        if HasRemove then
+            if SetRemoved(Editable, Out) then
+                Changed := true;
+        if Changed then
             Editable.Replace(VersionTok, Editable.GetInteger(VersionTok) + 1);
         State.Replace(EditableTok, Editable);
         exit(true);
+    end;
+
+    local procedure ReadRemove(Editable: JsonObject; Remove: JsonToken; Positions: Dictionary of [Text, Integer]; var Out: Dictionary of [Integer, Boolean]; var Refusal: Text): Boolean
+    var
+        Holder: JsonObject;
+        Entry: JsonToken;
+        KeyName: Text;
+        KeyText: Text;
+        EntryNo: Integer;
+    begin
+        KeyName := Editable.GetText(LineKeyTok);
+        if not GetFlag(Editable, MayRemoveTok) then
+            exit(Refuse(RemoveNotAllowedErr, RemoveTok, '', CorrectNextTxt, Refusal));
+        if not Remove.IsArray() then
+            exit(Refuse(RemoveShapeErr, RemoveTok, 'array', CorrectNextTxt, Refusal));
+        Clear(Out);
+        foreach Entry in Remove.AsArray() do begin
+            EntryNo += 1;
+            Clear(Holder);
+            Holder.Add(KeyName, Entry.Clone());
+            if not ReadKey(Holder, KeyName, KeyText) then
+                exit(Refuse(StrSubstNo(RemoveEntryErr, EntryNo, KeyName), RemoveTok, '', CorrectNextTxt, Refusal));
+            if not Positions.ContainsKey(KeyText) then
+                exit(Refuse(StrSubstNo(RemoveUnknownErr, KeyName, KeyText), RemoveTok, '', CorrectNextTxt, Refusal));
+            if Out.ContainsKey(Positions.Get(KeyText)) then
+                exit(Refuse(StrSubstNo(RemoveTwiceErr, KeyName, KeyText), RemoveTok, '', CorrectNextTxt, Refusal));
+            Out.Add(Positions.Get(KeyText), true);
+        end;
+        exit(true);
+    end;
+
+    // Saves who took out or put back each line. True when anything changed.
+    local procedure SetRemoved(var Editable: JsonObject; Out: Dictionary of [Integer, Boolean]) Changed: Boolean
+    var
+        Removed: JsonObject;
+        Mark: JsonObject;
+        Before: Dictionary of [Integer, Boolean];
+        Line: JsonToken;
+        Position: Integer;
+    begin
+        GetRemovedPositions(Editable, Before);
+        Removed := Editable.GetObject(RemovedTok);
+        Position := 0;
+        foreach Line in Editable.GetArray(LinesTok) do begin
+            if Out.ContainsKey(Position) and not Before.ContainsKey(Position) then begin
+                Clear(Mark);
+                Mark.Add('user', UserId());
+                Mark.Add('time', CurrentDateTime());
+                Removed.Add(Format(Position, 0, 9), Mark);
+                AddRemoval(Editable, Line.AsObject(), 'removed');
+                Changed := true;
+            end;
+            if Before.ContainsKey(Position) and not Out.ContainsKey(Position) then begin
+                Removed.Remove(Format(Position, 0, 9));
+                AddRemoval(Editable, Line.AsObject(), 'putBack');
+                Changed := true;
+            end;
+            Position += 1;
+        end;
+    end;
+
+    local procedure AddRemoval(var Editable: JsonObject; Line: JsonObject; Action: Text)
+    var
+        Entry: JsonObject;
+        KeyToken: JsonToken;
+    begin
+        Line.Get(Editable.GetText(LineKeyTok), KeyToken);
+        Entry.Add(LineTok, KeyToken.Clone());
+        Entry.Add('action', Action);
+        Entry.Add('user', UserId());
+        Entry.Add('time', CurrentDateTime());
+        Editable.GetArray(RemovalsTok).Add(Entry);
+    end;
+
+    // A run saved before #654 has none of the new values.
+    local procedure GetFlag(Editable: JsonObject; Name: Text): Boolean
+    begin
+        if not Editable.Contains(Name) then
+            exit(false);
+        exit(Editable.GetBoolean(Name));
+    end;
+
+    local procedure GetSetting(Editable: JsonObject; Name: Text): Text
+    begin
+        if not Editable.Contains(Name) then
+            exit('');
+        exit(Editable.GetText(Name));
+    end;
+
+    // The positions, from 0, of the removed lines.
+    local procedure GetRemovedPositions(Editable: JsonObject; var Out: Dictionary of [Integer, Boolean])
+    var
+        PositionText: Text;
+        Position: Integer;
+    begin
+        Clear(Out);
+        if not Editable.Contains(RemovedTok) then
+            exit;
+        foreach PositionText in Editable.GetObject(RemovedTok).Keys() do begin
+            Evaluate(Position, PositionText, 9);
+            Out.Add(Position, true);
+        end;
+    end;
+
+    local procedure GetRemovedCount(Editable: JsonObject): Integer
+    begin
+        if not Editable.Contains(RemovedTok) then
+            exit(0);
+        exit(Editable.GetObject(RemovedTok).Keys().Count());
+    end;
+
+    local procedure GetRemaining(Editable: JsonObject): Integer
+    begin
+        exit(Editable.GetArray(LinesTok).Count() - GetRemovedCount(Editable));
+    end;
+
+    /// <summary>The number of removed lines and of lines left.</summary>
+    internal procedure GetCounts(State: JsonObject; var RemovedLines: Integer; var Remaining: Integer)
+    begin
+        RemovedLines := GetRemovedCount(State.GetObject(EditableTok));
+        Remaining := GetRemaining(State.GetObject(EditableTok));
+    end;
+
+    local procedure GetOriginalLine(Editable: JsonObject; Position: Integer): JsonObject
+    var
+        Token: JsonToken;
+    begin
+        // A run saved before #654 has the whole original list.
+        if Editable.Contains(OriginalTok) then
+            Editable.GetArray(OriginalTok).Get(Position, Token)
+        else
+            if not Editable.GetObject(OriginalsTok).Get(Format(Position, 0, 9), Token) then
+                Editable.GetArray(LinesTok).Get(Position, Token);
+        exit(Token.AsObject());
+    end;
+
+    local procedure GetOriginalLines(Editable: JsonObject) Result: JsonArray
+    var
+        Position: Integer;
+    begin
+        if Editable.Contains(OriginalTok) then
+            exit(Editable.GetArray(OriginalTok).Clone().AsArray());
+        for Position := 0 to Editable.GetArray(LinesTok).Count() - 1 do
+            Result.Add(GetOriginalLine(Editable, Position).Clone());
     end;
 
     local procedure GetPositions(Editable: JsonObject; var Positions: Dictionary of [Text, Integer])
@@ -377,9 +769,13 @@ codeunit 10035131 "Playbook Edit Lines ori"
         LineChanged: Boolean;
     begin
         KeyName := Editable.GetText(LineKeyTok);
+        SetTotalName(GetSetting(Editable, TotalPropertyTok));
         GetProperties(Editable, Properties);
-        Editable.GetArray(OriginalTok).Get(Position, Original);
+        Original := GetOriginalLine(Editable, Position).Clone();
         Editable.GetArray(LinesTok).Get(Position, Line);
+        if not Editable.Contains(OriginalTok) then
+            if not Editable.GetObject(OriginalsTok).Contains(Format(Position, 0, 9)) then
+                Editable.GetObject(OriginalsTok).Add(Format(Position, 0, 9), Original.Clone());
         foreach Name in Change.Keys() do
             if Name <> KeyName then begin
                 NamedProperties += 1;
@@ -397,6 +793,12 @@ codeunit 10035131 "Playbook Edit Lines ori"
         if LineChanged then
             ChangedLines += 1;
         exit(true);
+    end;
+
+    /// <summary>The property that is summed; an empty original of it then takes only a number.</summary>
+    internal procedure SetTotalName(NewName: Text)
+    begin
+        TotalName := NewName;
     end;
 
     /// <summary>
@@ -427,6 +829,9 @@ codeunit 10035131 "Playbook Edit Lines ori"
                 end;
         end;
         OriginalKind := GetValueKind(OriginalLine, Name);
+        // The property that is summed takes only a number, also where the original is empty.
+        if (OriginalKind = 'null') and (Name = TotalName) and (Kind <> 'number') then
+            exit(NeedNumberTxt);
         if OriginalKind in ['null', Kind] then
             exit('');
         exit(GetKindError(OriginalKind));
@@ -495,8 +900,84 @@ codeunit 10035131 "Playbook Edit Lines ori"
         Result.Add(VersionTok, Editable.GetInteger(VersionTok));
         Result.Add(LineKeyTok, Editable.GetText(LineKeyTok));
         Result.Add(PropertiesTok, Editable.GetArray(PropertiesTok).Clone());
-        Result.Add(OriginalTok, MaskLines(Editable.GetArray(OriginalTok)));
+        Result.Add(OriginalTok, MaskLines(GetOriginalLines(Editable)));
         Result.Add(LinesTok, MaskLines(Editable.GetArray(LinesTok)));
+        Result.Add(MayRemoveTok, GetFlag(Editable, MayRemoveTok));
+        Result.Add(ShownTok, GetShownArray(Editable));
+        Result.Add(TotalPropertyTok, GetSetting(Editable, TotalPropertyTok));
+        Result.Add(TotalByTok, GetSetting(Editable, TotalByTok));
+        Result.Add(RemovedTok, GetRemovedArray(Editable));
+    end;
+
+    local procedure GetShownArray(Editable: JsonObject) Result: JsonArray
+    begin
+        if Editable.Contains(ShownTok) then
+            Result := Editable.GetArray(ShownTok).Clone().AsArray();
+    end;
+
+    local procedure GetRemovedArray(Editable: JsonObject) Result: JsonArray
+    var
+        Out: Dictionary of [Integer, Boolean];
+        Position: Integer;
+    begin
+        GetRemovedPositions(Editable, Out);
+        foreach Position in Out.Keys() do
+            Result.Add(Position);
+    end;
+
+    /// <summary>The sum of one number property over the lines that are not removed, per value of the group property.</summary>
+    /// <param name="Lines">All lines.</param>
+    /// <param name="Out">The positions, from 0, of removed lines.</param>
+    /// <param name="SumName">The property that is summed.</param>
+    /// <param name="GroupName">The property to group by; empty for one total.</param>
+    /// <param name="Totals">Receives the total of each group, in the order the groups appear.</param>
+    internal procedure SumLines(Lines: JsonArray; Out: Dictionary of [Integer, Boolean]; SumName: Text; GroupName: Text; var Totals: Dictionary of [Text, Decimal])
+    var
+        Line: JsonToken;
+        Value: JsonToken;
+        GroupText: Text;
+        Number: Decimal;
+        Position: Integer;
+    begin
+        Clear(Totals);
+        Position := 0;
+        foreach Line in Lines do begin
+            if not Out.ContainsKey(Position) then begin
+                GroupText := '';
+                if GroupName <> '' then
+                    GroupText := ToCellText(Line.AsObject(), GroupName);
+                Number := 0;
+                if Line.AsObject().Get(SumName, Value) then
+                    if GetKind(Value) = 'number' then
+                        if not TryReadNumber(Value, Number) then
+                            Number := 0;
+                if Totals.ContainsKey(GroupText) then
+                    Totals.Set(GroupText, Totals.Get(GroupText) + Number)
+                else
+                    Totals.Add(GroupText, Number);
+            end;
+            Position += 1;
+        end;
+    end;
+
+    local procedure GetTotals(Editable: JsonObject) Result: JsonArray
+    var
+        Totals: Dictionary of [Text, Decimal];
+        Out: Dictionary of [Integer, Boolean];
+        Total: JsonObject;
+        GroupText: Text;
+    begin
+        if GetSetting(Editable, TotalPropertyTok) = '' then
+            exit;
+        GetRemovedPositions(Editable, Out);
+        SumLines(Editable.GetArray(LinesTok), Out, GetSetting(Editable, TotalPropertyTok), GetSetting(Editable, TotalByTok), Totals);
+        foreach GroupText in Totals.Keys() do begin
+            Clear(Total);
+            if GetSetting(Editable, TotalByTok) <> '' then
+                Total.Add('by', GroupText);
+            Total.Add('total', Totals.Get(GroupText));
+            Result.Add(Total);
+        end;
     end;
 
     /// <summary>A value as the user reads it: a number and true/false in the user's regional format.</summary>
@@ -534,8 +1015,12 @@ codeunit 10035131 "Playbook Edit Lines ori"
         Holder: JsonObject;
         Number: Decimal;
         YesNo: Boolean;
+        Kind: Text;
     begin
-        case GetValueKind(OriginalLine, Name) of
+        Kind := GetValueKind(OriginalLine, Name);
+        if (Kind = 'null') and (Name = TotalName) then
+            Kind := 'number';
+        case Kind of
             'number':
                 begin
                     if not Evaluate(Number, CellText) or (CellText.Trim() = '') then
@@ -598,6 +1083,11 @@ codeunit 10035131 "Playbook Edit Lines ori"
         Result.Add(LineKeyTok, Editable.GetText(LineKeyTok));
         Result.Add(PropertiesTok, Editable.GetArray(PropertiesTok).Clone());
         Result.Add('total', Total);
+        Result.Add(MayRemoveTok, GetFlag(Editable, MayRemoveTok));
+        Result.Add(ShownTok, GetShownArray(Editable));
+        Result.Add('removedCount', GetRemovedCount(Editable));
+        Result.Add('remaining', GetRemaining(Editable));
+        Result.Add('totals', GetTotals(Editable));
         if not WithLines then
             exit;
         Last := Total;
@@ -612,6 +1102,34 @@ codeunit 10035131 "Playbook Edit Lines ori"
         Result.Add('returned', PageLines.Count());
         Result.Add(LinesTok, MaskLines(PageLines));
         Result.Add('changes', GetChanges(Editable, Skip, Last));
+        Result.Add(RemovedTok, GetRemovedEntries(Editable, Skip, Last));
+    end;
+
+    // The removed lines among the returned ones.
+    local procedure GetRemovedEntries(Editable: JsonObject; First: Integer; Last: Integer) Result: JsonArray
+    var
+        Removed: JsonObject;
+        Entry: JsonObject;
+        Mark: JsonToken;
+        Line: JsonToken;
+        Value: JsonToken;
+        Position: Integer;
+    begin
+        if GetRemovedCount(Editable) = 0 then
+            exit;
+        Removed := Editable.GetObject(RemovedTok);
+        for Position := First to Last - 1 do
+            if Removed.Get(Format(Position, 0, 9), Mark) then begin
+                Editable.GetArray(LinesTok).Get(Position, Line);
+                Line.AsObject().Get(Editable.GetText(LineKeyTok), Value);
+                Clear(Entry);
+                Entry.Add(LineTok, Value.Clone());
+                Mark.AsObject().Get('user', Value);
+                Entry.Add('removedBy', Value.Clone());
+                Mark.AsObject().Get('time', Value);
+                Entry.Add('removedAt', Value.Clone());
+                Result.Add(Entry);
+            end;
     end;
 
     local procedure GetChanges(Editable: JsonObject; First: Integer; Last: Integer) Changes: JsonArray
@@ -631,7 +1149,7 @@ codeunit 10035131 "Playbook Edit Lines ori"
             exit;
         GetProperties(Editable, Properties);
         for Position := First to Last - 1 do begin
-            Editable.GetArray(OriginalTok).Get(Position, Original);
+            Original := GetOriginalLine(Editable, Position).AsToken();
             Editable.GetArray(LinesTok).Get(Position, Line);
             foreach Name in Properties do begin
                 CellKey := StrSubstNo(CellTok, Position, Name);
@@ -702,7 +1220,7 @@ codeunit 10035131 "Playbook Edit Lines ori"
         Editable := State.GetObject(EditableTok);
         Content.Add(LineKeyTok, Editable.GetText(LineKeyTok));
         Content.Add(PropertiesTok, Editable.GetArray(PropertiesTok).Clone());
-        Content.Add(LinesTok, Editable.GetArray(OriginalTok).Clone());
+        Content.Add(LinesTok, GetOriginalLines(Editable));
         Content.WriteTo(Result);
     end;
 
@@ -736,6 +1254,8 @@ codeunit 10035131 "Playbook Edit Lines ori"
         end;
         Content.Add(VersionTok, Editable.GetInteger(VersionTok));
         Content.Add('changes', Changes);
+        if Editable.Contains(RemovalsTok) then
+            Content.Add(RemovalsTok, Editable.GetArray(RemovalsTok).Clone());
         Content.WriteTo(Result);
     end;
 
@@ -754,12 +1274,24 @@ codeunit 10035131 "Playbook Edit Lines ori"
         Responses: JsonObject;
         StepData: JsonObject;
         Lines: JsonArray;
+        Removed: JsonArray;
+        Out: Dictionary of [Integer, Boolean];
+        Line: JsonToken;
         Token: JsonToken;
+        Position: Integer;
         StepKey: Text;
     begin
         if not HasList(State) then
             exit;
-        Lines := State.GetObject(EditableTok).GetArray(LinesTok);
+        GetRemovedPositions(State.GetObject(EditableTok), Out);
+        Position := 0;
+        foreach Line in State.GetObject(EditableTok).GetArray(LinesTok) do begin
+            if Out.ContainsKey(Position) then
+                Removed.Add(Line.Clone())
+            else
+                Lines.Add(Line.Clone());
+            Position += 1;
+        end;
         StepKey := Format(StepNo, 0, 9);
 
         WorkspaceData := State.GetObject('workspace');
@@ -771,6 +1303,9 @@ codeunit 10035131 "Playbook Edit Lines ori"
         if StepData.Contains(DataTok) then
             StepData.Remove(DataTok);
         StepData.Add(DataTok, Lines.Clone());
+        if StepData.Contains(RemovedTok) then
+            StepData.Remove(RemovedTok);
+        StepData.Add(RemovedTok, Removed.Clone());
         WorkspaceData.Add(StepKey, StepData);
         State.Replace('workspace', WorkspaceData);
 
@@ -779,9 +1314,81 @@ codeunit 10035131 "Playbook Edit Lines ori"
             Responses.Remove(StepKey);
         Response.Add('status', 'Success');
         Response.Add(DataTok, Lines.Clone());
+        Response.Add(RemovedTok, Removed.Clone());
         Responses.Add(StepKey, Response);
         State.Replace('responses', Responses);
         State.Remove(EditableTok);
+    end;
+
+    /// <summary>
+    /// The new content of the held file: the lines that are left, in order, with the changed values, and everything else as
+    /// it was. False when nothing was changed, so that the file stays byte for byte the same.
+    /// </summary>
+    /// <param name="State">The saved state of the run.</param>
+    /// <param name="Root">The parsed file; receives the new content.</param>
+    internal procedure ApplyToFile(State: JsonObject; var Root: JsonToken): Boolean
+    var
+        Editable: JsonObject;
+        Out: Dictionary of [Integer, Boolean];
+        ListToken: JsonToken;
+        Line: JsonToken;
+        Saved: JsonToken;
+        Value: JsonToken;
+        NewList: JsonArray;
+        NewLine: JsonObject;
+        OriginalLine: JsonObject;
+        Properties: List of [Text];
+        Name: Text;
+        ListName: Text;
+        Position: Integer;
+        Changed: Boolean;
+        LineChanged: Boolean;
+    begin
+        Editable := State.GetObject(EditableTok);
+        GetRemovedPositions(Editable, Out);
+        GetProperties(Editable, Properties);
+        ListName := GetSetting(Editable, ListNameTok);
+        GetList(Root, ListName, ListToken);
+        Changed := Out.Count() > 0;
+        Position := 0;
+        foreach Line in ListToken.AsArray() do begin
+            if not Out.ContainsKey(Position) then begin
+                OriginalLine := GetOriginalLine(Editable, Position);
+                Editable.GetArray(LinesTok).Get(Position, Saved);
+                LineChanged := false;
+                NewLine := Line.AsObject();
+                foreach Name in Properties do
+                    if not IsSameInBoth(OriginalLine, Saved.AsObject(), Name) then begin
+                        if not LineChanged then
+                            NewLine := Line.Clone().AsObject();
+                        LineChanged := true;
+                        Saved.AsObject().Get(Name, Value);
+                        if NewLine.Contains(Name) then
+                            NewLine.Replace(Name, Value.Clone())
+                        else
+                            NewLine.Add(Name, Value.Clone());
+                    end;
+                Changed := Changed or LineChanged;
+                NewList.Add(NewLine);
+            end;
+            Position += 1;
+        end;
+        if not Changed then
+            exit(false);
+        if ListName = '' then
+            Root := NewList.AsToken()
+        else
+            Root.AsObject().Replace(ListName, NewList);
+        exit(true);
+    end;
+
+    /// <summary>The staging id of the editable file; false when the list is in the workspace.</summary>
+    internal procedure GetFileId(State: JsonObject; var FileId: Guid): Boolean
+    begin
+        Clear(FileId);
+        if not HasList(State) then
+            exit(false);
+        exit(Evaluate(FileId, GetSetting(State.GetObject(EditableTok), FileTok)));
     end;
 
     // ---- Refusals ----
@@ -836,7 +1443,7 @@ codeunit 10035131 "Playbook Edit Lines ori"
         Older := OlderState.GetObject(EditableTok);
         Newer := NewerState.GetObject(EditableTok);
         KeyName := Newer.GetText(LineKeyTok);
-        // Lines are never added, removed or moved, so a position is the same in both states.
+        // Lines are never added or moved, and a removed line keeps its position, so a position is the same in both states.
         GetPositions(Newer, Positions);
         foreach Change in Changes do
             if ReadKey(Change.AsObject(), KeyName, KeyText) then

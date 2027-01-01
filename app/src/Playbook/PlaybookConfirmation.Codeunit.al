@@ -77,7 +77,16 @@ codeunit 10035116 "Playbook Confirmation ori"
         if not (Step."Confirmation Hours" in [1 .. 720]) then
             Error(HoursErr);
         WaitMgt.Release(InstanceId);
-        Files.HoldFiles(InstanceId, Step."Confirmation Files");
+        if Step."Editable File" = '' then begin
+            if EditLines.GetWithoutListError(Step) <> '' then
+                Error(EditLines.GetWithoutListError(Step));
+            Files.HoldFiles(InstanceId, Step."Confirmation Files");
+        end else
+            // The editable file is held like the others, once also when Confirmation Files names it too.
+            if Step."Confirmation Files".Trim() = '' then
+                Files.HoldFiles(InstanceId, Step."Editable File")
+            else
+                Files.HoldFiles(InstanceId, Step."Confirmation Files" + ',' + Step."Editable File");
         Wait.Init();
         Wait."Instance ID" := InstanceId;
         Wait."Playbook Code" := Step."Playbook Code";
@@ -91,11 +100,11 @@ codeunit 10035116 "Playbook Confirmation ori"
         Wait."Confirmation Text" := CopyStr(FillText(Step, Step."Confirmation Text"), 1, MaxStrLen(Wait."Confirmation Text"));
         Wait.Fingerprint := WaitMgt.GetFingerprint(Step."Playbook Code");
         Question.AddQuestion(Step, CopyStr(FillText(Step, Step."Answer Label"), 1, 2048), State);
-        if Step."Editable List" <> '' then begin
+        if EditLines.StepHasList(Step) then begin
             // The version goes on through the whole run, so that it never names the list of an earlier step.
             Instance.Get(InstanceId);
             Instance."List Version" += 1;
-            EditLines.AddList(Step, Instance."List Version", State);
+            EditLines.AddList(Step, InstanceId, Instance."List Version", State);
             Instance.Modify();
             LogList(InstanceId, Step."Step No.", State);
         end;
@@ -286,6 +295,7 @@ codeunit 10035116 "Playbook Confirmation ori"
         end;
         Question.StoreAnswer(Wait."Step No.", State);
         LogConfirmation(Instance, Wait."Step No.", State);
+        Files.ApplyEdits(InstanceId, State);
         EditLines.StoreList(Wait."Step No.", State);
         Files.ReturnFiles(InstanceId, State);
         Wait.SetState(State);
@@ -321,10 +331,21 @@ codeunit 10035116 "Playbook Confirmation ori"
     /// <param name="Refusal">Receives why the update is refused.</param>
     internal procedure UpdateLines(InstanceId: Guid; Changes: JsonToken; FromPage: Boolean; var NewVersion: Integer; var ChangedLines: Integer; var Refusal: Text): Boolean
     var
+        Remove: JsonToken;
+        RemovedLines: Integer;
+        Remaining: Integer;
+    begin
+        exit(UpdateRun(InstanceId, true, Changes, false, Remove, FromPage, NewVersion, ChangedLines, RemovedLines, Remaining, Refusal));
+    end;
+
+    /// <summary>UpdateLines with the complete list of removed lines; also answers how many are out and left.</summary>
+    internal procedure UpdateRun(InstanceId: Guid; HasChanges: Boolean; Changes: JsonToken; HasRemove: Boolean; Remove: JsonToken; FromPage: Boolean; var NewVersion: Integer; var ChangedLines: Integer; var RemovedLines: Integer; var Remaining: Integer; var Refusal: Text): Boolean
+    var
         Wait: Record "Playbook Wait ori";
         Instance: Record "Playbook Instance ori";
         Workspace: Codeunit "Playbook Workspace ori";
         State: JsonObject;
+        Changed: Boolean;
     begin
         Refusal := '';
         EditLines.ClearRefusal();
@@ -346,10 +367,11 @@ codeunit 10035116 "Playbook Confirmation ori"
         if Refusal <> '' then
             exit(false);
         State := Wait.GetState();
-        if not EditLines.ApplyChanges(State, Changes, ChangedLines, Refusal) then
+        if not EditLines.ApplyUpdate(State, HasChanges, Changes, HasRemove, Remove, ChangedLines, Changed, Refusal) then
             exit(false);
         NewVersion := EditLines.GetVersion(State);
-        if ChangedLines > 0 then begin
+        EditLines.GetCounts(State, RemovedLines, Remaining);
+        if Changed then begin
             Wait.SetState(State);
             Wait.Modify();
             Instance."List Version" := NewVersion;
@@ -506,8 +528,14 @@ codeunit 10035116 "Playbook Confirmation ori"
         WaitMgt: Codeunit "Playbook Wait Mgt ori";
         State: JsonObject;
         Changes: JsonArray;
+        Remove: JsonArray;
+        TakenOut: List of [Integer];
+        PutBack: List of [Integer];
+        RemovalChanged: Boolean;
         NewVersion: Integer;
         ChangedLines: Integer;
+        RemovedLines: Integer;
+        Remaining: Integer;
         Notice: Text;
         Refusal: Text;
         Saved: Boolean;
@@ -522,13 +550,13 @@ codeunit 10035116 "Playbook Confirmation ori"
         // The lines belong to this step, also when the page did not say which step it showed.
         ShownPreparedAt := Wait."First Attempt At";
         repeat
-            if not ShowLines(Wait."Confirmation Title", State, Notice, Changes) then
+            if not ShowLines(Wait."Confirmation Title", State, Notice, Changes, TakenOut, PutBack, Remove, RemovalChanged) then
                 exit(false);
             NewVersion := EditLines.GetVersion(State);
             EditLines.SetVersion(NewVersion);
-            Saved := Changes.Count() = 0;
+            Saved := (Changes.Count() = 0) and not RemovalChanged;
             if not Saved then
-                Saved := UpdateLines(InstanceId, Changes.AsToken(), true, NewVersion, ChangedLines, Refusal);
+                Saved := UpdateRun(InstanceId, Changes.Count() > 0, Changes.AsToken(), RemovalChanged, Remove.AsToken(), true, NewVersion, ChangedLines, RemovedLines, Remaining, Refusal);
             if not Saved then begin
                 // Only newer lines can be corrected on the page. After the other refusals nothing can be saved any more.
                 if not EditLines.IsVersionRefusal() then
@@ -541,17 +569,20 @@ codeunit 10035116 "Playbook Confirmation ori"
     end;
 
     /// <summary>Opens the page. Changes are the edits to put on top of the saved lines, and receives the edits after OK. False on Cancel.</summary>
-    local procedure ShowLines(Title: Text; State: JsonObject; Notice: Text; var Changes: JsonArray): Boolean
+    local procedure ShowLines(Title: Text; State: JsonObject; Notice: Text; var Changes: JsonArray; var TakenOut: List of [Integer]; var PutBack: List of [Integer]; var Remove: JsonArray; var RemovalChanged: Boolean): Boolean
     var
         PreparedLines: Page "Playbook Prepared Lines ori";
     begin
         PreparedLines.SetList(Title, EditLines.GetPageList(State));
-        if Notice <> '' then
+        if Notice <> '' then begin
             PreparedLines.SetEdits(Changes, Notice);
+            PreparedLines.SetRemovals(TakenOut, PutBack);
+        end;
         PreparedLines.LookupMode(true);
         if PreparedLines.RunModal() <> Action::LookupOK then
             exit(false);
         Changes := PreparedLines.GetChanges();
+        RemovalChanged := PreparedLines.GetRemovals(TakenOut, PutBack, Remove);
         exit(true);
     end;
 
