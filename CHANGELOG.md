@@ -1,3 +1,6 @@
+## Unreleased — #630 (Schedule Now writes to the Activity Log)
+- With **Log Job Queue Activity** on, scheduling an entry by hand (Schedule Now, the API page, `Orchestrator.Entry.Schedule` and `Orchestrator.Entry.Restart` of an entry on hold) now writes **Task Scheduled** to the activity log of the entry. Before, only the management job wrote it. The Emit Telemetry setting is read for these callers too.
+- Limit: a user without the right to write table Activity Log still schedules, but no line is written. No permission set changes, no new objects or labels. Tests `T630_*` in 96411.
 ## Unreleased — #632 (a type can say that it commits when it runs)
 - A message type whose effect contract says `"commits": true` can no longer be a member of a **Commit After Step** group, because a later failure could not undo it. It is refused when its app declares it; until then it works as before.
 - Verify reports `CommitGroupSelfCommitting`, and a run is refused before any step of the group runs. **Run `Orchestrator.Playbook.Verify` on playbooks that have Commit After Step off.**
