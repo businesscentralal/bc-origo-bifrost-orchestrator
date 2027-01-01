@@ -5,10 +5,20 @@
 - Confirm, Reject and the other actions, the columns, the views and the permissions are unchanged. The help of the playbook message types says where the details and the workspace are shown.
 - New page 10035111 `Playbook Confirm Details ori`. Tests `AC600_*` in 96407.
 
+## Unreleased — #635 (whole numbers do not depend on the session format)
+- `Orchestrator.CopyMapping.Preview`, `.Run`, `.Enqueue` and `Orchestrator.CopyRun.Get`: a fractional number in a whole-number parameter (`sampleSize`, `expectedCount`, `version`, `batchSize`, `last`, `waitSeconds`, `maxWaitMinutes`) is now refused with `InvalidParameterFormat` in every session. Before, a session with Icelandic formats read `1.5` as 15. Whole numbers are read as before, also when written as `61.0`.
+- `Orchestrator.Playbook.Verify`: `1.8` as the table of a `Data.Records.Get` step is no longer read as table 18 in such a session.
+- The errors chapters of the four types name fractional numbers; `Orchestrator.CopyRun.Get` has a new `InvalidParameterFormat` entry. No new objects, labels or translations. Tests `Scenario_AC01_*` to `Scenario_AC28_*` in 96424 and 96497.
+
 ## Unreleased — #639 (the step log shows why a called playbook failed)
 - When a step runs another playbook, that playbook fails and the Success condition of the step does not hold, Error Text now shows the condition and then the error of the called playbook. Before, it showed only the condition, so you had to open the other run to find the cause. The same text is shown on the calling run and for each item of a repeating step.
 - A long text is cut at the end of the called error. When the called playbook gives no error text, the step says so. Steps that do not run another playbook, checks that answer no, and playbooks stopped by Stop with error show the same text as before.
 - The tooltips of Error Text and Outcome in the step log say what the fields hold, in English and Icelandic, and so do the help of `Orchestrator.Playbook.GetRun` and the playbook guide. No new objects, fields or parameters. Tests `Called639_*` in 96430.
+
+## Unreleased — #628 (what can be reviewed on prepared lines)
+- The help now says that **Prepared Lines** shows the line key and the properties that may be changed. Other values, such as the amount, stay unchanged and can be read in **Workspace** on the run. It advises including a description or explaining the lines in the confirmation text, without making a property editable just to show it.
+- Icelandic refusals to answer or change another user's run use Business Central's term **heimildasamstæða**. Who may confirm or change the lines stays the same.
+- No new objects, message types or parameters. Tests `C628_*` extend codeunit 96407.
 
 ## Unreleased — #626 (Start conditions on a later step of a commit group)
 - `Orchestrator.Playbook.Verify` has a new warning, `CommitGroupStartConditionIgnored`: a step has Start conditions but is not the first step of its commit group. A run ignores them; only the Start conditions of the first step decide whether the group starts. The next step says how to correct the playbook, in English and Icelandic.
@@ -43,6 +53,11 @@
 - The refusal for a profile without an enabled event line says to send with the profile unchanged. Updated the event guide documentation and Icelandic translations. No behaviour changes or new object IDs.
 
 # Changelog
+
+## Unreleased — #543 (confirmation sources and the full permission set)
+- The run card shows Answer Source in the reader's language: Run log / Keyrsluskrá and Message type / Skilaboðagerð. Existing and new stored audit values stay unchanged, blank stays blank and unknown values are shown as stored. The raw field cannot be added through personalization.
+- The full Orchestrator role includes internal confirmation access, so a starter can inspect prepared files and confirm or reject their own run on the card and through GetRun/Resume. Rights to answer another user's run remain separate. Corrected the full-role description to identify its separate capability sets.
+- No new object IDs. Tests `Confirm543_*` extend codeunit 96407; existing cue grants are retained.
 
 ## Unreleased — #616 (deleting a Data Exchange entry does not wait for another import)
 - Two files imported at the same time with different mappings no longer stop each other. When one import deleted its Data Exchange entry, it could wait for the other import and fail with a lock timeout, and the whole playbook run was rolled back. The delete now touches only the rows of its own entry.

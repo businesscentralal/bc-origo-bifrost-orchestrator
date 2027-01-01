@@ -449,7 +449,7 @@ Finance wants the nightly *Aged Accounts Receivable* report generated every work
 
 | ID | Name | Purpose |
 | --- | --- | --- |
-| 10035535 | `BIFROST Orchestr ori` | Full set: every table, page and codeunit the app owns. |
+| 10035535 | `BIFROST Orchestr ori` | Full scheduling and playbook role, including inspection, confirmation and rejection of the starter's own prepared runs. Copy mapping, events, Table Data and answering other users' runs have separate sets. |
 | 10035536 | `BIFROST OrchSet ori` | Setup role: scheduler setup, client credentials, recurring templates and the setup wizard. |
 | 10035537 | `BIFROST OrchMgt ori` | Operations role: monitor, run and restart scheduled entries; read-only on setup and credentials. |
 | 10035109 | `BIFROST EmailSnd ori` | Send an e-mail draft that another user created; no other set includes it. |
@@ -492,7 +492,7 @@ needs the base application's own Job Queue permissions.
 
 | Permission set | Role | Grants |
 | --- | --- | --- |
-| `BIFROST Orchestr ori` | Full | Every table, page and codeunit the app owns |
+| `BIFROST Orchestr ori` | Full | Scheduling and playbooks, including the starter's own confirmations; copy mapping, events, Table Data and answering other users' runs have separate sets |
 | `BIFROST OrchSet ori` | Setup | Scheduler setup, client credentials, recurring templates and the setup wizard |
 | `BIFROST OrchMgt ori` | Operations | Monitor, run and restart scheduled entries; read-only on setup and credentials |
 | `BIFROST EmailSnd ori` | Send others' drafts | Send an e-mail draft that another user created (`Orchestrator.Email.Send`); no other set includes it |

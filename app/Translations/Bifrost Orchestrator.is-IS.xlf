@@ -7235,8 +7235,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 4254328002 - NamedType 1399848936" size-unit="char" translate="yes" xml:space="preserve">
           <source>You may not answer a run that another user started. The permission set Bifrost Confirm Prepared Runs is needed to confirm it.</source>
-          <target>Þú mátt ekki svara keyrslu sem annar notandi ræsti. Heimildasafnið Bifröst staðfesta tilbúnar keyrslur þarf til að staðfesta hana.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Þú mátt ekki svara keyrslu sem annar notandi ræsti. Heimildasafnið Bifröst staðfesta tilbúnar keyrslur þarf til að staðfesta hana.</note>
+          <target>Þú mátt ekki svara keyrslu sem annar notandi ræsti. Heimildasamstæðuna Bifröst staðfesta tilbúnar keyrslur þarf til að staðfesta hana.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þú mátt ekki svara keyrslu sem annar notandi ræsti. Heimildasamstæðuna Bifröst staðfesta tilbúnar keyrslur þarf til að staðfesta hana.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType NoRightErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 4254328002 - NamedType 584874079" size-unit="char" translate="yes" xml:space="preserve">
@@ -7283,8 +7283,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 4254328002 - NamedType 3991242208" size-unit="char" translate="yes" xml:space="preserve">
           <source>You may not change the lines of a run that another user started. The permission set Bifrost Confirm Prepared Runs is needed.</source>
-          <target>Þú mátt ekki breyta línum keyrslu sem annar notandi ræsti. Heimildasafnið Bifröst staðfesta tilbúnar keyrslur þarf til þess.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Þú mátt ekki breyta línum keyrslu sem annar notandi ræsti. Heimildasafnið Bifröst staðfesta tilbúnar keyrslur þarf til þess.</note>
+          <target>Þú mátt ekki breyta línum keyrslu sem annar notandi ræsti. Heimildasamstæðuna Bifröst staðfesta tilbúnar keyrslur þarf til þess.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þú mátt ekki breyta línum keyrslu sem annar notandi ræsti. Heimildasamstæðuna Bifröst staðfesta tilbúnar keyrslur þarf til þess.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType UpdateRightErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3226000223 - NamedType 1303806686" size-unit="char" translate="yes" xml:space="preserve">
@@ -15483,6 +15483,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Upplýsingar um keðjukeyrslu</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Page 2641859328 - NamedType 4126034347" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Message type</source>
+          <target>Skilaboðagerð</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skilaboðagerð</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - NamedType MessageTypeLbl</note>
+        </trans-unit>
+        <trans-unit id="Page 2641859328 - NamedType 1749252825" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Run log</source>
+          <target>Keyrsluskrá</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyrsluskrá</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - NamedType RunLogLbl</note>
+        </trans-unit>
         <trans-unit id="Page 2641859328 - NamedType 1921881674" size-unit="char" translate="yes" xml:space="preserve">
           <source>Stop this waiting run? No more steps are run, and the run cannot be continued.</source>
           <target>Stöðva þessa keyrslu sem bíður? Engin fleiri skref eru keyrð og ekki er hægt að halda henni áfram.</target>
@@ -15506,6 +15518,12 @@
           <target>Tilgreinir hvort svarið kom úr keyrsluskrá eða skilaboðagerð.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort svarið kom úr keyrsluskrá eða skilaboðagerð.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Control Answer Source - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 2641859328 - Control 1729610787 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Answer Source</source>
+          <target>Uppruni svars</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Uppruni svars</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Control Answer Source - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 2641859328 - Control 766709860 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies when the confirmation was answered.</source>
