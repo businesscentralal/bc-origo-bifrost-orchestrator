@@ -5277,9 +5277,9 @@ codeunit 96407 "Playbook Language Tests ori"
             Response := CallInLanguage("Message Type ori"::"Help.Orchestrator.Get", Request, LanguageId);
             Assert.AreEqual('Success', Response.GetText('status'), 'The overview is available.');
             Overview := Response.GetObject('result').GetText('markdown');
-            Assert.IsTrue(Overview.Contains('shows the line key and the editable properties only'), 'Only the displayed columns are promised.');
-            Assert.IsTrue(Overview.Contains('Other properties of the line, such as the amount, are kept unchanged and can be read in **Workspace** on the run.'), 'The retained values are explained.');
-            Assert.IsTrue(Overview.Contains('Include a property that tells the reader what the line is about, such as the description, or put it in the confirmation text.'), 'The author is advised to explain each line.');
+            Assert.IsTrue(Overview.Contains('shows the shown properties (locked), the editable properties and the line key'), 'The displayed columns are named.');
+            Assert.IsTrue(Overview.Contains('Other properties of the line are kept unchanged and can be read in **Workspace** on the run.'), 'The retained values are explained.');
+            Assert.IsTrue(Overview.Contains('Name the properties that tell the reader what the line is about in Shown Properties.'), 'The author is advised to explain each line.');
             Assert.IsTrue(Overview.Contains('Never make a property editable only to show it.'), 'Visibility alone does not justify editing.');
             Assert.IsFalse(Overview.Contains('The amount is shown but cannot change'), 'The false amount promise is gone.');
             Assert.IsFalse(Overview.Contains('opens the same lines'), 'The page is not described as showing every property.');
@@ -6533,6 +6533,24 @@ codeunit 96407 "Playbook Language Tests ori"
                 Remove654(LinesPage);
             '654filter':
                 Filter654(LinesPage);
+            '654search':
+                Search654(LinesPage);
+            '654conflict':
+                begin
+                    LinesPage.First();
+                    LinesPage.RemoveLines.Invoke();
+                    AssertUpdated(Change654(StaleRunId, 1, '', '[2]'), 2, 0);
+                    LinesMode := '654reopened';
+                end;
+            '654reopened':
+                begin
+                    AssertNotice(LinesPage, '');
+                    Assert.IsTrue(LinesPage.LinesLeft.Value().StartsWith('3'), 'Both removals count.');
+                    LinesPage.First();
+                    Assert.AreNotEqual('', LinesPage.LineStatus.Value(), 'The removal from this page is on top.');
+                    LinesPage.Next();
+                    Assert.AreNotEqual('', LinesPage.LineStatus.Value(), 'The removal of the other user.');
+                end;
             else
                 ConflictStep(LinesPage);
         end;
@@ -7385,6 +7403,72 @@ codeunit 96407 "Playbook Language Tests ori"
         Assert.AreEqual('Cy', LinesPage.Column1.Value(), 'The filtered line.');
         Assert.IsFalse(LinesPage.Next(), 'Only one line is in the filter.');
         LinesPage.RemoveLines.Invoke();
+    end;
+
+    /// <summary>Rule 9: Search finds text in the shown columns and the line key, and the actions work on what it lists.</summary>
+    [Test]
+    [HandlerFunctions('PreparedLinesDialog')]
+    procedure L654_Rule9_SearchOnThePage()
+    var
+        Card: TestPage "Playbook Instance Card ori";
+        Removed: JsonArray;
+        Line: JsonToken;
+        FileId: Guid;
+        Id: Guid;
+    begin
+        BuildFileRun(FileId, Id);
+        LinesMode := '654search';
+        Card.OpenView();
+        Card.GoToKey(Id);
+        Card.PreparedLines.Invoke();
+        Card.Close();
+        Removed := GetRun(Id).GetObject('editable').GetArray('removed');
+        Assert.AreEqual(1, Removed.Count(), 'Only the line that was found is removed.');
+        Removed.Get(0, Line);
+        Assert.AreEqual(3, Line.AsObject().GetInteger('line'), 'The line that was found.');
+        CleanLines();
+    end;
+
+    /// <summary>Rule 11: when someone else saved first, the page opens again with the removals of both, and nothing is lost.</summary>
+    [Test]
+    [HandlerFunctions('PreparedLinesDialog')]
+    procedure L654_Rule11_RemovalsAreKeptAfterAConflict()
+    var
+        Editable: JsonObject;
+        FileId: Guid;
+        Id: Guid;
+    begin
+        BuildFileRun(FileId, Id);
+        StaleRunId := Id;
+        LinesMode := '654conflict';
+        Confirmation644.OpenLines(Id, 0DT);
+        Assert.AreEqual(2, LinesOpened, 'The page opened again after the conflict.');
+        Editable := GetRun(Id).GetObject('editable');
+        Assert.AreEqual(3, Editable.GetInteger('version'), 'One update of the other user and one from the page.');
+        Assert.AreEqual(2, Editable.GetArray('removed').Count(), 'Both lines are removed.');
+        Assert.AreEqual(3, Editable.GetInteger('remaining'), 'Three lines are left.');
+        CleanLines();
+    end;
+
+    local procedure Search654(var LinesPage: TestPage "Playbook Prepared Lines ori")
+    begin
+        LinesPage.SearchFor.SetValue('eur');
+        LinesPage.First();
+        Assert.AreEqual('Bo', LinesPage.Column1.Value(), 'Found in another column, whatever the case.');
+        Assert.IsTrue(LinesPage.Next(), 'Two lines are in EUR.');
+        Assert.AreEqual('Di', LinesPage.Column1.Value(), 'The second line in EUR.');
+        Assert.IsFalse(LinesPage.Next(), 'No other line.');
+        LinesPage.SearchFor.SetValue('nothing has this');
+        Assert.IsFalse(LinesPage.First(), 'No line has the text.');
+        LinesPage.SearchFor.SetValue('CY');
+        LinesPage.First();
+        Assert.AreEqual('Cy', LinesPage.Column1.Value(), 'The line that was found.');
+        LinesPage.RemoveLines.Invoke();
+        Assert.IsTrue(LinesPage.LinesLeft.Value().StartsWith('4'), 'Lines Left counts the whole list.');
+        LinesPage.SearchFor.SetValue('');
+        LinesPage.First();
+        Assert.AreEqual('Anna', LinesPage.Column1.Value(), 'Every line is listed again.');
+        Assert.IsTrue(LinesPage.Next(), 'The second line.');
     end;
 
     local procedure SaveWaitState(var Wait: Record "Playbook Wait ori"; State: JsonObject)

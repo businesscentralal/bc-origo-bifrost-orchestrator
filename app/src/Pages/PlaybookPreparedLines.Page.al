@@ -70,6 +70,24 @@ page 10035108 "Playbook Prepared Lines ori"
                     Visible = HasTotals;
                 }
             }
+            group(Find)
+            {
+                ShowCaption = false;
+
+                // The client has no search box in this dialog.
+                field(SearchFor; SearchText)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Search', Comment = 'is-IS=Leita';
+                    ToolTip = 'Specifies a text to look for in the line key and in the columns that are shown now. Only lines with the text are listed, and Remove Lines and Put Back Lines work on those you select. Clear the field to see every line.', Comment = 'is-IS=Tilgreinir texta sem leitað er að í lykli línu og í þeim dálkum sem sjást núna. Aðeins línur með textanum sjást á listanum og aðgerðirnar Fjarlægja línur og Setja línur aftur inn ná til þeirra sem þú velur. Hreinsaðu reitinn til að sjá allar línur.';
+
+                    trigger OnValidate()
+                    begin
+                        FindLines();
+                        CurrPage.Update(false);
+                    end;
+                }
+            }
             repeater(Lines)
             {
                 field(Column1; Rec."Column 1")
@@ -397,6 +415,7 @@ page 10035108 "Playbook Prepared Lines ori"
         CurrentLines: JsonArray;
         EditedLines: List of [Integer];
         LinePositions: Dictionary of [Text, Integer];
+        SearchText: Text;
         TitleText: Text;
         NoticeText: Text;
         LineKeyCaption: Text;
@@ -582,20 +601,20 @@ page 10035108 "Playbook Prepared Lines ori"
         foreach Position in EditedLines do
             // A removed line cannot be changed in the same update.
             if not Removed.ContainsKey(Position) then begin
-            SavedLine := GetLine(SavedLines, Position);
-            CurrentLine := GetLine(CurrentLines, Position);
-            Clear(Change);
-            foreach Name in Properties do
-                if not EditLines.IsSameInBoth(SavedLine, CurrentLine, Name) then begin
-                    CurrentLine.Get(Name, Token);
-                    Change.Add(Name, Token.Clone());
+                SavedLine := GetLine(SavedLines, Position);
+                CurrentLine := GetLine(CurrentLines, Position);
+                Clear(Change);
+                foreach Name in Properties do
+                    if not EditLines.IsSameInBoth(SavedLine, CurrentLine, Name) then begin
+                        CurrentLine.Get(Name, Token);
+                        Change.Add(Name, Token.Clone());
+                    end;
+                if Change.Keys().Count() > 0 then begin
+                    CurrentLine.Get(LineKeyCaption, Token);
+                    Change.Add(LineKeyCaption, Token.Clone());
+                    Changes.Add(Change);
                 end;
-            if Change.Keys().Count() > 0 then begin
-                CurrentLine.Get(LineKeyCaption, Token);
-                Change.Add(LineKeyCaption, Token.Clone());
-                Changes.Add(Change);
             end;
-        end;
     end;
 
     local procedure ColumnsPerPage(): Integer
@@ -621,10 +640,12 @@ page 10035108 "Playbook Prepared Lines ori"
         StatusFilter: Text;
         Filtered: Boolean;
     begin
-        Filtered := HasColumnFilters();
+        Filtered := HasColumnFilters() or (SearchText <> '');
+        SearchText := '';
         KeyFilter := Rec.GetFilter("Line Key");
         StatusFilter := Rec.GetFilter(Status);
         Current := Rec."Line No.";
+        FindLines();
         Rec.Reset();
         FirstColumn := NewFirst;
         SelectedColumn := 0;
@@ -651,6 +672,43 @@ page 10035108 "Playbook Prepared Lines ori"
             NoticeText := FiltersClearedTxt;
             NoticeShown := true;
         end;
+    end;
+
+    // The search has its own filter group, so that it works together with the filters of the user.
+    local procedure FindLines()
+    var
+        TempRow: Record "Playbook Prepared Line ori";
+    begin
+        if SearchText <> '' then begin
+            TempRow.Copy(Rec, true);
+            TempRow.Reset();
+            if TempRow.FindSet() then
+                repeat
+                    TempRow.Found := HasText(TempRow, SearchText.ToLower());
+                    TempRow.Modify();
+                until TempRow.Next() = 0;
+        end;
+        Rec.FilterGroup(2);
+        if SearchText = '' then
+            Rec.SetRange(Found)
+        else
+            Rec.SetRange(Found, true);
+        Rec.FilterGroup(0);
+        if Rec.Find('=><') then;
+    end;
+
+    local procedure HasText(Line: Record "Playbook Prepared Line ori"; LowerText: Text): Boolean
+    var
+        RowRef: RecordRef;
+        Column: Integer;
+    begin
+        if Line."Line Key".ToLower().Contains(LowerText) then
+            exit(true);
+        RowRef.GetTable(Line);
+        for Column := 1 to ColumnsPerPage() do
+            if Format(RowRef.Field(10 + Column).Value()).ToLower().Contains(LowerText) then
+                exit(true);
+        exit(false);
     end;
 
     local procedure HasColumnFilters(): Boolean

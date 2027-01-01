@@ -24,6 +24,11 @@ table 10035109 "Playbook Prepared Line ori"
             Caption = 'Status', Comment = 'is-IS=Staða';
             DataClassification = SystemMetadata;
         }
+        field(4; Found; Boolean)
+        {
+            Caption = 'Found', Comment = 'is-IS=Fannst';
+            DataClassification = SystemMetadata;
+        }
         field(11; "Column 1"; Text[2048])
         {
             Caption = 'Column 1', Comment = 'is-IS=Dálkur 1';

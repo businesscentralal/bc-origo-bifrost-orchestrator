@@ -2559,6 +2559,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Dálkur 9</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Prepared Line ori - Field Column 9 - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 262800502 - Field 2816937778 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Found</source>
+          <target>Fannst</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fannst</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Prepared Line ori - Field Found - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 262800502 - Field 2969235611 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Line Key</source>
           <target>Lykill línu</target>
@@ -16292,6 +16298,18 @@
           <target>Samtals %1</target>
           <note from="Developer" annotates="general" priority="2">%1 = property name, is-IS=Samtals %1</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - NamedType TotalTxt</note>
+        </trans-unit>
+        <trans-unit id="Page 3068346755 - Control 1935719439 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies a text to look for in the line key and in the columns that are shown now. Only lines with the text are listed, and Remove Lines and Put Back Lines work on those you select. Clear the field to see every line.</source>
+          <target>Tilgreinir texta sem leitað er að í lykli línu og í þeim dálkum sem sjást núna. Aðeins línur með textanum sjást á listanum og aðgerðirnar Fjarlægja línur og Setja línur aftur inn ná til þeirra sem þú velur. Hreinsaðu reitinn til að sjá allar línur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir texta sem leitað er að í lykli línu og í þeim dálkum sem sjást núna. Aðeins línur með textanum sjást á listanum og aðgerðirnar Fjarlægja línur og Setja línur aftur inn ná til þeirra sem þú velur. Hreinsaðu reitinn til að sjá allar línur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - Control SearchFor - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3068346755 - Control 1935719439 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Search</source>
+          <target>Leita</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Leita</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - Control SearchFor - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 3068346755 - Control 2416284977 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies a value of the line. Only the properties that the playbook allows can be changed. A changed value is shown in bold and colour. Choose the button in the field to see the original value.</source>
