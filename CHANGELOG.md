@@ -1,6 +1,11 @@
 ## Unreleased — #630 (Schedule Now writes to the Activity Log)
 - With **Log Job Queue Activity** on, scheduling an entry by hand (Schedule Now, the API page, `Orchestrator.Entry.Schedule` and `Orchestrator.Entry.Restart` of an entry on hold) now writes **Task Scheduled** to the activity log of the entry. Before, only the management job wrote it. The Emit Telemetry setting is read for these callers too.
 - Limit: a user without the right to write table Activity Log still schedules, but no line is written. No permission set changes, no new objects or labels. Tests `T630_*` in 96411.
+## Unreleased — #632 (a type can say that it commits when it runs)
+- A message type whose effect contract says `"commits": true` can no longer be a member of a **Commit After Step** group, because a later failure could not undo it. It is refused when its app declares it; until then it works as before.
+- Verify reports `CommitGroupSelfCommitting`, and a run is refused before any step of the group runs. **Run `Orchestrator.Playbook.Verify` on playbooks that have Commit After Step off.**
+- The refusal of a type that commits now says what to do: turn Commit After Step on for the step and for the step before it.
+- A `commits` value that is not true or false is refused as an invalid effect contract. Help and the field tooltip state the rule. No new objects, message types or parameters. Tests `Declared*` and `HelpStatesWhichStepsMustCommit` in 96461.
 
 ## Unreleased — #635 (whole numbers do not depend on the session format)
 - `Orchestrator.CopyMapping.Preview`, `.Run`, `.Enqueue` and `Orchestrator.CopyRun.Get`: a fractional number in a whole-number parameter (`sampleSize`, `expectedCount`, `version`, `batchSize`, `last`, `waitSeconds`, `maxWaitMinutes`) is now refused with `InvalidParameterFormat` in every session. Before, a session with Icelandic formats read `1.5` as 15. Whole numbers are read as before, also when written as `61.0`.
