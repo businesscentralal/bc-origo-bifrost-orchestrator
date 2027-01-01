@@ -15459,6 +15459,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Upplýsingar um keðjukeyrslu</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Page 2641859328 - NamedType 4126034347" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Message type</source>
+          <target>Skilaboðagerð</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skilaboðagerð</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - NamedType MessageTypeLbl</note>
+        </trans-unit>
+        <trans-unit id="Page 2641859328 - NamedType 1749252825" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Run log</source>
+          <target>Keyrsluskrá</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyrsluskrá</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - NamedType RunLogLbl</note>
+        </trans-unit>
         <trans-unit id="Page 2641859328 - NamedType 1921881674" size-unit="char" translate="yes" xml:space="preserve">
           <source>Stop this waiting run? No more steps are run, and the run cannot be continued.</source>
           <target>Stöðva þessa keyrslu sem bíður? Engin fleiri skref eru keyrð og ekki er hægt að halda henni áfram.</target>
@@ -15482,6 +15494,12 @@
           <target>Tilgreinir hvort svarið kom úr keyrsluskrá eða skilaboðagerð.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort svarið kom úr keyrsluskrá eða skilaboðagerð.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Control Answer Source - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 2641859328 - Control 1729610787 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Answer Source</source>
+          <target>Uppruni svars</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Uppruni svars</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Control Answer Source - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 2641859328 - Control 766709860 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies when the confirmation was answered.</source>

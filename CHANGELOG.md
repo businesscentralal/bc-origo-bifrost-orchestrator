@@ -49,6 +49,11 @@
 
 # Changelog
 
+## Unreleased — #543 (confirmation sources and the full permission set)
+- The run card shows Answer Source in the reader's language: Run log / Keyrsluskrá and Message type / Skilaboðagerð. Existing and new stored audit values stay unchanged, blank stays blank and unknown values are shown as stored. The raw field cannot be added through personalization.
+- The full Orchestrator role includes internal confirmation access, so a starter can inspect prepared files and confirm or reject their own run on the card and through GetRun/Resume. Rights to answer another user's run remain separate. Corrected the full-role description to identify its separate capability sets.
+- No new object IDs. Tests `Confirm543_*` extend codeunit 96407; existing cue grants are retained.
+
 ## Unreleased — #616 (deleting a Data Exchange entry does not wait for another import)
 - Two files imported at the same time with different mappings no longer stop each other. When one import deleted its Data Exchange entry, it could wait for the other import and fail with a lock timeout, and the whole playbook run was rolled back. The delete now touches only the rows of its own entry.
 - As before, the internal key map rows of an entry are deleted together with the entry, and both come back if the run is rolled back.
