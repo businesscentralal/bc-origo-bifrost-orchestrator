@@ -4740,6 +4740,116 @@ codeunit 96468 "Transform Exec Tests ori"
     end;
 
     [Test]
+    procedure Scenario_644_AC1_StylesheetAndPathStopTheRun()
+    var
+        Step: Record "Playbook Step ori";
+        PlaybookXslt: Codeunit "Playbook XSLT ori";
+        Input: JsonObject;
+        InputText: Text;
+        Expected: Text;
+        Response: Text;
+        ErrorText: Text;
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+    begin
+        // [SCENARIO] #644 AC1: a row with a stylesheet and a path stops with the reason Verify gives, before anything else is read
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in SessionLanguages() do begin
+            GlobalLanguage(LanguageId);
+            CreateTransform(Step);
+            SetSingleMapping(Step, "Transform Operation ori"::"Transform XML", '', '');
+            Expected := 'Transform step 10, target r, row 0, source @_row.s: the row has a stylesheet, and Argument 1 points to another one. Remove one of them.';
+            if LanguageId = 1039 then
+                Expected := 'Umbreytingarskref 10, markslóð r, röð 0, uppruni @_row.s: línan hefur XSLT-skjal og viðfang 1 vísar á annað. Fjarlægðu annað þeirra.';
+            Input.ReadFrom('{}');
+            Input.Add('a', '<a/>');
+            Input.Add('s', RootSheet('path'));
+            Input.WriteTo(InputText);
+
+            AddArgMapping(Step, 5000, 's', 's', "Transform Operation ori"::Copy, '', '');
+            SetStylesheet(Step, RootSheet('row'), '@_row.s');
+            Assert.AreEqual(Expected, AssertInputRefused(Step, InputText), 'Both are valid');
+            Assert.IsTrue(Expected.EndsWith(PlaybookXslt.TwoStylesheetsReason()), 'The reason is the one Verify uses');
+            Assert.AreEqual(Expected, AssertInputRefused(Step, '{"s":"x"}'), 'Without the XML');
+            SetStylesheet(Step, 'not XML', '@_row.none');
+            Assert.AreEqual(Expected.Replace('@_row.s', '@_row.none'), AssertInputRefused(Step, InputText), 'The path and the stylesheet on the row are not read');
+
+            SetStylesheet(Step, '', '@_row.s');
+            Assert.IsTrue(Executor.Execute(Step, Input, Response, ErrorText), ErrorText);
+            Assert.IsTrue(Response.Contains('path'), 'The path alone is used: ' + Response);
+            SetStylesheet(Step, RootSheet('row'), '');
+            Assert.IsTrue(Executor.Execute(Step, Input, Response, ErrorText), ErrorText);
+            Assert.IsTrue(Response.Contains('row'), 'The stylesheet on the row alone is used: ' + Response);
+
+            // A stylesheet that was left behind when the operation changed does not matter.
+            SetSingleMapping(Step, "Transform Operation ori"::"Replace Text", 'a', 'z');
+            SetStylesheet(Step, RootSheet('row'), 'a');
+            Assert.IsTrue(Executor.Execute(Step, Input, Response, ErrorText), ErrorText);
+            Lib.Cleanup(Step."Playbook Code");
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    [Test]
+    procedure Scenario_644_AC2_WhiteSpaceAloneInTheStylesheet()
+    var
+        Step: Record "Playbook Step ori";
+        Help: Codeunit "Help ori";
+        Overview: Text;
+        FirstTok: Label '<xsl:value-of select="a/b[1]"/>', Locked = true;
+        LastTok: Label '<xsl:value-of select="a/b[2]"/>', Locked = true;
+        XmlTok: Label '<a><b>1</b><b>2</b></a>', Locked = true;
+    begin
+        // [SCENARIO] #644 AC2: the results the help describes, compared without any clean-up of the text
+        CreateTransform(Step);
+        Assert.AreEqual('12', RunXslt(Step, XmlTok, TextSheet('<xsl:template match="/">' + FirstTok + ' ' + LastTok + '</xsl:template>')), 'A space alone is not written');
+        Assert.AreEqual('1 2', RunXslt(Step, XmlTok, TextSheet('<xsl:template match="/">' + FirstTok + '<xsl:text> </xsl:text>' + LastTok + '</xsl:template>')), 'The same space in xsl:text');
+        Assert.AreEqual('1 2', RunXslt(Step, XmlTok, TextSheet('<xsl:template match="/" xml:space="preserve">' + FirstTok + ' ' + LastTok + '</xsl:template>')), 'xml:space keeps it');
+        Assert.AreEqual('1 - 2', RunXslt(Step, XmlTok, TextSheet('<xsl:template match="/">' + FirstTok + ' - ' + LastTok + '</xsl:template>')), 'White space next to other text');
+        Lib.Cleanup(Step."Playbook Code");
+
+        Overview := Help.GetOverview();
+        Assert.IsTrue(Overview.Contains('white space in the XML is kept, also between the elements of indented XML'), 'What is kept');
+        Assert.IsTrue(Overview.Contains('In the stylesheet, white space that stands alone between elements is not written: put it in xsl:text'), 'What is not kept');
+        Assert.IsFalse(Overview.Contains('white space in both documents is kept'), 'The old text');
+    end;
+
+    [Test]
+    procedure Scenario_644_AC3_PassedParametersCount()
+    var
+        PlaybookXslt: Codeunit "Playbook XSLT ori";
+        XsltCheck: Codeunit "XSLT Check ori";
+        Help: Codeunit "Help ori";
+        Expected: Text;
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+        EnglishTok: Label ' has more than %1 variables, parameters and passed parameters (xsl:with-param).', Locked = true;
+        IcelandicTok: Label ' hefur fleiri en %1 breytur, færibreytur og sendar færibreytur (xsl:with-param).', Locked = true;
+        HelpTok: Label '%1 variables, parameters and passed parameters (xsl:with-param) in one template', Locked = true;
+    begin
+        // [SCENARIO] #644 AC3: xsl:with-param counts, and the refusal and the help say so
+        AssertSheetLimit(0, PassedParameters(XsltCheck.MaxVariables()));
+        AssertSheetLimit(1, PassedParameters(XsltCheck.MaxVariables() + 1));
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in SessionLanguages() do begin
+            GlobalLanguage(LanguageId);
+            Clear(PlaybookXslt);
+            Assert.IsFalse(PlaybookXslt.TryCheckStylesheet(Sheet(PassedParameters(XsltCheck.MaxVariables() + 1))), 'Over the limit');
+            Expected := StrSubstNo(EnglishTok, XsltCheck.MaxVariables());
+            if LanguageId = 1039 then
+                Expected := StrSubstNo(IcelandicTok, XsltCheck.MaxVariables());
+            Assert.IsTrue(GetLastErrorText().EndsWith(Expected), GetLastErrorText());
+        end;
+        GlobalLanguage(PreviousLanguage);
+        Assert.IsTrue(Help.GetOverview().Contains(StrSubstNo(HelpTok, XsltCheck.MaxVariables())), 'The help names them too');
+    end;
+
+    local procedure PassedParameters(NumberOf: Integer): Text
+    begin
+        exit('<xsl:template match="LIMIT"><xsl:call-template name="c">' + NumberedText('<xsl:with-param name="p%1" select="1"/>', NumberOf) + '</xsl:call-template></xsl:template><xsl:template name="c"/>');
+    end;
+
+    [Test]
     procedure Scenario_555_AC2_CirclesAreRefusedFromEverySource()
     var
         Step: Record "Playbook Step ori";
@@ -5039,7 +5149,9 @@ codeunit 96468 "Transform Exec Tests ori"
         CreateTransform(Step);
         for ArgumentNo := 1 to 3 do begin
             SetSingleMapping(Step, "Transform Operation ori"::"Transform XML", '', '');
-            StoreStylesheet(Step, TextSheet('<xsl:template match="/">ok</xsl:template>'));
+            // A row with a path has no stylesheet of its own (#644).
+            if ArgumentNo > 1 then
+                StoreStylesheet(Step, TextSheet('<xsl:template match="/">ok</xsl:template>'));
             Mapping.Get(Step."Playbook Code", Step."Step No.", 10000);
             case ArgumentNo of
                 1:

@@ -245,6 +245,12 @@ codeunit 10035627 "Playbook Transform Exec ori"
         ResultText: Text;
         Reason: Text;
     begin
+        // Verify reports the same row (#644). Neither stylesheet is used, so nobody has to guess which one made the result.
+        if Mapping."Argument 1" <> '' then begin
+            Mapping.CalcFields(Stylesheet);
+            if Mapping.Stylesheet.HasValue() then
+                Fail(Step, Mapping, Mapping."Argument 1", PlaybookXslt.TwoStylesheetsReason());
+        end;
         if not ResolveReference(Input, Output, Mapping."Source Path", Source) then
             Fail(Step, Mapping, Mapping."Source Path", MissingTxt);
         if not PlaybookXslt.IsArgumentValid(1, Mapping."Argument 1", Reason) then

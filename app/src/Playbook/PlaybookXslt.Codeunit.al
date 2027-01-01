@@ -214,7 +214,8 @@ codeunit 10035128 "Playbook XSLT ori"
         XmlDocument.ReadFrom(XmlText, Options, Document);
     end;
 
-    // White space is kept in both documents. Without that <xsl:text> </xsl:text> would disappear without an error.
+    // White space is kept in both documents. Without that <xsl:text> </xsl:text> would disappear without an error. XSLT itself
+    // does not write white space that stands alone between the elements of the stylesheet, unless xml:space says so (#644).
     [TryFunction]
     local procedure TryLoad(var XslTransform: Codeunit DotNet_XslCompiledTransform; StylesheetText: Text)
     var

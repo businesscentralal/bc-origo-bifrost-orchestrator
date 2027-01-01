@@ -7233,6 +7233,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Þú getur ekki stofnað bakgrunnsverk. Staðfesta keyrslan heldur áfram í þessari setu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType InlineTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 4254328002 - NamedType 470554378" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Someone else changed the lines while the page was open, so nothing was saved. The page now shows the newest saved lines with your changes on top. Check the lines and choose OK again.</source>
+          <target>Annar notandi breytti línunum meðan síðan var opin og því var ekkert vistað. Síðan sýnir nú nýjustu vistuðu línurnar með þínum breytingum ofan á. Yfirfarðu línurnar og veldu aftur Í lagi.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Annar notandi breytti línunum meðan síðan var opin og því var ekkert vistað. Síðan sýnir nú nýjustu vistuðu línurnar með þínum breytingum ofan á. Yfirfarðu línurnar og veldu aftur Í lagi.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType NewerLinesTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 4254328002 - NamedType 1242682269" size-unit="char" translate="yes" xml:space="preserve">
           <source>You cannot create a background job. The run is still waiting; call again with background false.</source>
           <target>Þú getur ekki stofnað bakgrunnsverk. Keyrslan bíður enn; kallaðu aftur með background false.</target>
@@ -7274,6 +7280,12 @@
           <target>Ekki er hægt að afrita gögn í bakgrunnsverki meðan kveikt er á uppsetningarham. Staðfesta keyrslan heldur áfram í þessari setu.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að afrita gögn í bakgrunnsverki meðan kveikt er á uppsetningarham. Staðfesta keyrslan heldur áfram í þessari setu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType SessionRunTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4254328002 - NamedType 2106659624" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1 You both changed these values: %2. Your values are shown and replace the other ones when you choose OK.</source>
+          <target>%1 Þið breyttuð bæði þessum gildum: %2. Þín gildi sjást og koma í stað hinna þegar þú velur Í lagi.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = the sentences about the newest lines, %2 = the lines with the names of the properties, is-IS=%1 Þið breyttuð bæði þessum gildum: %2. Þín gildi sjást og koma í stað hinna þegar þú velur Í lagi.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType SharedChangesTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 4254328002 - NamedType 1668614503" size-unit="char" translate="yes" xml:space="preserve">
           <source>The run is unknown or is not waiting for confirmation.</source>
@@ -13372,9 +13384,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit XSLT Check ori - NamedType VariableInMatchTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 1687343907 - NamedType 1979324175" size-unit="char" translate="yes" xml:space="preserve">
-          <source>%1 has more than %2 variables and parameters.</source>
-          <target>%1 hefur fleiri en %2 breytur og færibreytur.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = template, %2 = largest number, is-IS=%1 hefur fleiri en %2 breytur og færibreytur.</note>
+          <source>%1 has more than %2 variables, parameters and passed parameters (xsl:with-param).</source>
+          <target>%1 hefur fleiri en %2 breytur, færibreytur og sendar færibreytur (xsl:with-param).</target>
+          <note from="Developer" annotates="general" priority="2">%1 = template, %2 = largest number, is-IS=%1 hefur fleiri en %2 breytur, færibreytur og sendar færibreytur (xsl:with-param).</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit XSLT Check ori - NamedType VariablesTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 1687343907 - NamedType 470250014" size-unit="char" translate="yes" xml:space="preserve">
@@ -16053,6 +16065,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gildið sem auðkennir línuna.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - Control LineKey - Property ToolTip</note>
         </trans-unit>
+        <trans-unit id="Page 3068346755 - Control 2950050790 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies why the page opened again and which values both you and someone else changed.</source>
+          <target>Tilgreinir hvers vegna síðan opnaðist aftur og hvaða gildum bæði þú og annar notandi breyttuð.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvers vegna síðan opnaðist aftur og hvaða gildum bæði þú og annar notandi breyttuð.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - Control Notice - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3068346755 - Control 2950050790 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Notice</source>
+          <target>Ábending</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ábending</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - Control Notice - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Page 3068346755 - Control 2274578115 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Selected Value</source>
           <target>Valið gildi</target>
@@ -16216,9 +16240,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Step Logs Sub. ori - Control Status - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 611875482 - Control 3980180862 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Shows whether this log records a message or a local transform.</source>
-          <target>Sýnir hvort færslan skráir skilaboð eða staðbundna umbreytingu.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir hvort færslan skráir skilaboð eða staðbundna umbreytingu.</note>
+          <source>Specifies the kind of step: a message, a local transform, a stop with an error, or a wait for confirmation.</source>
+          <target>Tilgreinir gerð skrefsins: skilaboð, staðbundin umbreyting, stöðvun með villu eða bið eftir staðfestingu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gerð skrefsins: skilaboð, staðbundin umbreyting, stöðvun með villu eða bið eftir staðfestingu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Step Logs Sub. ori - Control Step Kind - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 611875482 - Control 250551527 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
@@ -22294,7 +22318,7 @@
           <note from="Xliff Generator" annotates="general" priority="3">Enum Playbook Event Run ori - EnumValue Sync - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 1321629909 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Playbook Instan"Bifrost Status</source>
+          <source>Playbook Instance Status</source>
           <target>Staða keðjukeyrslu</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Staða keðjukeyrslu</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Playbook Inst. Status ori - Property Caption</note>
