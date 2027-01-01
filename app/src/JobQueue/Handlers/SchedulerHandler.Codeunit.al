@@ -42,6 +42,8 @@ codeunit 10035535 "Scheduler Handler ori"
     begin
         "Scheduled Entry ori".TestField(ID);
         "Scheduled Entry ori".TestField("Object ID to Run");
+        // Only OnRun reads the setup for the management job; the manual callers come straight here (#630).
+        GetSetup();
         SendHartbeatViaInterface("Scheduled Entry ori", NotificationInterface);
         if JobQueueEntryFound("Scheduled Entry ori", JobQueueEntry) then begin
             "Scheduled Entry ori".CopyToCustomDimensions(CustomDimensions);
@@ -66,8 +68,7 @@ codeunit 10035535 "Scheduler Handler ori"
                     end;
                 JobQueueEntry.Status::"On Hold":
                     begin
-                        if JobQueueGeneralSetup."Log Job Queue Activity" then
-                            ActivityLog.LogActivity("Scheduled Entry ori", ActivityLog.Status::Success, ContextTok, TaskScheduledMsg, '');
+                        LogTaskScheduled("Scheduled Entry ori");
                         OnBeforeSetStatusReady("Scheduled Entry ori", JobQueueEntry);
                         JobQueueEntry.SetStatus(JobQueueEntry.Status::Ready);
                         Log('O4NJQS-0003', RestartJobQueueEntryTok, Verbosity::Warning, CustomDimensions);
@@ -80,6 +81,24 @@ codeunit 10035535 "Scheduler Handler ori"
         end else
             if CreateFutureEntry or ("Scheduled Entry ori"."Earliest Start Date/Time" <= CurrentDateTime) then
                 ScheduleNextJobQueueEntry("Scheduled Entry ori");
+    end;
+
+    local procedure GetSetup()
+    begin
+        // Without a setup record, or the right to read it, both settings count as off and scheduling goes on.
+        Clear(JobQueueGeneralSetup);
+        if JobQueueGeneralSetup.ReadPermission() then
+            if JobQueueGeneralSetup.Get() then;
+    end;
+
+    local procedure LogTaskScheduled("Scheduled Entry ori": Record "Scheduled Entry ori")
+    begin
+        if not JobQueueGeneralSetup."Log Job Queue Activity" then
+            exit;
+        // Scheduling must never fail because of the log: a caller who may not write it gets no line.
+        if not ActivityLog.WritePermission() then
+            exit;
+        ActivityLog.LogActivity("Scheduled Entry ori", ActivityLog.Status::Success, ContextTok, TaskScheduledMsg, '');
     end;
 
     /// <summary>
@@ -192,8 +211,7 @@ codeunit 10035535 "Scheduler Handler ori"
 
         OnAfterScheduleNextJobQueueEntry("Scheduled Entry ori", JobQueueEntry);
 
-        if JobQueueGeneralSetup."Log Job Queue Activity" then
-            ActivityLog.LogActivity("Scheduled Entry ori", ActivityLog.Status::Success, ContextTok, TaskScheduledMsg, '');
+        LogTaskScheduled("Scheduled Entry ori");
 
         "Scheduled Entry ori".CopyToCustomDimensions(CustomDimensions);
         Log('O4NJQS-0001', ScheduleNextJobQueueEntryTok, Verbosity::Normal, CustomDimensions);
