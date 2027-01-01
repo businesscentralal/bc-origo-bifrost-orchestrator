@@ -2,6 +2,10 @@
 - `Orchestrator.Playbook.Run`: when the step named by `failedStepNo` failed on a deadlock or a lock timeout, the answer adds `errorCode` `RecordLocked` and `nextStep`. The text says that the whole run can be started again only when nothing from the run was saved and no step that ran reaches outside Business Central; otherwise it says that part of the run may be done and names the first step that did not complete. The run is never repeated automatically. Other failures answer as before. The help names every message type that counts as inside Business Central; all others, such as `Help.Apps.Get`, do not. The same holds for a step that sends `"expectedCount": "@preview"` and for a Transform step that meets a lock. No new object, parameter or message type.
 - No new product objects. Test permission set 96434 `Orch T Lock612 ori`; tests `Lock612_*` in 96455.
 
+## Unreleased — #633 (next steps for refused copy runs)
+- `Orchestrator.CopyMapping.Run` now explains whether to wait for an active run or which batch runs can be resumed, in English and Icelandic. The `PreconditionFailed` code and `Blocked` name stay the same. A blocked mapping keeps its existing next step.
+- Refusal causes survive nested engine calls and are cleared for each operation. No new objects or permission changes. Changes in codeunits 10035488, 10035489 and 10035624; bilingual dispatcher tests in 96424.
+
 ## Unreleased — #630 (Schedule Now writes to the Activity Log)
 - With **Log Job Queue Activity** on, scheduling an entry by hand (Schedule Now, the API page, `Orchestrator.Entry.Schedule` and `Orchestrator.Entry.Restart` of an entry on hold) now writes **Task Scheduled** to the activity log of the entry. Before, only the management job wrote it. The Emit Telemetry setting is read for these callers too.
 - Limit: a user without the right to write table Activity Log still schedules, but no line is written. No permission set changes, no new objects or labels. Tests `T630_*` in 96411.
