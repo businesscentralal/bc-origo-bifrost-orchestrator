@@ -141,7 +141,7 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
         SampleCauseLbl: Label 'sampleSize is a whole number below 1 or above 1000.', Locked = true;
         SampleFixLbl: Label 'Send a sampleSize from 1 to 1000, or leave it out for 200.', Locked = true;
         FormatErrorLbl: Label 'sampleSize: not a whole number.', Locked = true;
-        FormatCauseLbl: Label 'sampleSize was sent as a text, true or false, an object or an array.', Locked = true;
+        FormatCauseLbl: Label 'sampleSize was sent as a fractional number such as 1.5, a text, true or false, an object or an array.', Locked = true;
         FormatFixLbl: Label 'Send sampleSize as a JSON whole number, or leave it out for 200.', Locked = true;
         ChangedErrorLbl: Label 'VersionChanged: the mapping was changed while the preview started.', Locked = true;
         ChangedCauseLbl: Label 'Another session saved the mapping or its rules between the first read and the checks of this call.', Locked = true;
