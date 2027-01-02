@@ -103,7 +103,7 @@ codeunit 10035596 "Workspace Preview Msg ori" implements "Msg Interface ori", "M
     begin
         Parts.AddRuntimeError(Errors, 'initialRequest is a JSON array.', 'Send an object, a string that holds one, or leave initialRequest out.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, StrSubstNo(PlaybookNotFoundErr, '<playbookCode>'), PlaybookNotFoundCauseLbl, PlaybookNotFoundNextStepTok);
-        Parts.AddReadDeniedError(Errors, Database::"Playbook ori", 'Playbook ori', 'Ask an administrator to assign the permission set BIFROST Orchestr ori.');
+        Parts.AddReadDeniedError(Errors, Database::"Playbook ori", 'Playbook ori', 'Ask an administrator to assign the permission set BIFROST PlaybVw ori.');
         exit(true);
     end;
 
@@ -216,7 +216,7 @@ codeunit 10035596 "Workspace Preview Msg ori" implements "Msg Interface ori", "M
         if CodeText = '' then
             exit(true);
         if not Playbook.ReadPermission() then begin
-            Parts.RespondReadDenied(Argument, Database::"Playbook ori", Parts.PermissionSetNextStep('BIFROST Orchestr ori'));
+            Parts.RespondReadDenied(Argument, Database::"Playbook ori", Parts.PermissionSetNextStep('BIFROST PlaybVw ori'));
             exit(false);
         end;
         Playbook.SetLoadFields(Code);

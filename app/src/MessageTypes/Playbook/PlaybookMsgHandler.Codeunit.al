@@ -44,7 +44,7 @@ codeunit 10035552 "Playbook Msg Handler ori"
         RecordLockedTok: Label 'RecordLocked', Locked = true;
     begin
         if not Playbook.ReadPermission() then begin
-            Parts.RespondReadDenied(Argument, Database::"Playbook ori", Parts.PermissionSetNextStep('BIFROST Orchestr ori'));
+            Parts.RespondReadDenied(Argument, Database::"Playbook ori", Parts.PermissionSetNextStep('BIFROST PlaybVw ori'));
             exit;
         end;
         RequestJson := Argument.GetRequestJson();
@@ -185,7 +185,7 @@ codeunit 10035552 "Playbook Msg Handler ori"
         IgnoreWarnings: Boolean;
     begin
         if not Playbook.ReadPermission() then begin
-            Parts.RespondReadDenied(Argument, Database::"Playbook ori", Parts.PermissionSetNextStep('BIFROST Orchestr ori'));
+            Parts.RespondReadDenied(Argument, Database::"Playbook ori", Parts.PermissionSetNextStep('BIFROST PlaybVw ori'));
             exit;
         end;
         RequestJson := Argument.GetRequestJson();
@@ -278,7 +278,7 @@ codeunit 10035552 "Playbook Msg Handler ori"
         DelaySeconds: Integer;
     begin
         if not Playbook.ReadPermission() then begin
-            Parts.RespondReadDenied(Argument, Database::"Playbook ori", Parts.PermissionSetNextStep('BIFROST Orchestr ori'));
+            Parts.RespondReadDenied(Argument, Database::"Playbook ori", Parts.PermissionSetNextStep('BIFROST PlaybVw ori'));
             exit;
         end;
         RequestJson := Argument.GetRequestJson();

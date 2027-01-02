@@ -152,7 +152,7 @@ codeunit 10035615 "Playbook Verify Msg ori" implements "Msg Interface ori", "Msg
         Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
         Parts.AddPlaybookErrors(Errors);
-        Parts.AddReadDeniedError(Errors, Database::"Playbook ori", 'Playbook ori', 'Ask an administrator to assign the permission set BIFROST Orchestr ori.');
+        Parts.AddReadDeniedError(Errors, Database::"Playbook ori", 'Playbook ori', 'Ask an administrator to assign the permission set BIFROST PlaybVw ori.');
         exit(true);
     end;
 

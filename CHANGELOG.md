@@ -1,3 +1,10 @@
+## Unreleased — #660 (a refused read right names the smallest permission set)
+- A caller who may not read a table is told to ask for the smallest permission set that gives that right, instead of `BIFROST Orchestr ori`, which also lets the user change playbooks, schedules and setup:
+  - `BIFROST PlaybVw ori` (read only) for playbooks and saved report settings: `Orchestrator.Playbook.Run`, `Playbook.Enqueue`, `Playbook.Schedule`, `Playbook.Verify`, `Workspace.Preview` and `Report.Get`.
+  - `BIFROST OrchMgt ori` (operations role) for scheduled entries and the scheduler setup: `Orchestrator.Entry.Run`, `Entry.Restart`, `Entry.Schedule`, `Status.Restart` and `Status.RestartIfNeeded`.
+- The help errors chapters name the same sets. The sets give the missing read right only: starting a playbook or changing the job queue still needs its own rights, as before.
+- No new objects, labels, message types or permissions.
+
 ## Unreleased — #658 (the refusal of Orchestrator.EventSetup.Get names the table)
 - A caller who cannot read the settings of a Document Sent line is told "You do not have permission to read the table Playbook Event Document." (is-IS: "Þú hefur ekki heimild til að lesa töfluna Skjal atburðar."). The code `PermissionDenied`, the parameter `data.code`, the next step and the rights needed are unchanged. The help errors chapter lists the new text.
 - One unused label removed. No new objects or message types.

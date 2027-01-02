@@ -328,7 +328,7 @@ codeunit 96427 "SE Run Msg Tests"
         // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
         CreateCodeunitEntry(Entry, Codeunit::"Orch Dispatch Helper ori");
         Refusal.ProtectValue(Entry.Description);
-        Refusal.ExpectSetNextStep('BIFROST Orchestr ori');
+        Refusal.ExpectSetNextStep('BIFROST OrchMgt ori');
         Refusal.AssertRefused("Message Type ori"::"Orchestrator.Entry.Run", '{"id":"' + Format(Entry.SystemId) + '"}', Database::"Scheduled Entry ori", true, 'Orch T Sched ori', '{"id":"{11111111-2222-3333-4444-555555555555}"}', 'No orchestrator entry has the ID');
         if not Entry.GetBySystemId(Entry.SystemId) then
             Error('The entry is gone');
@@ -344,7 +344,7 @@ codeunit 96427 "SE Run Msg Tests"
         // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
         CreateCodeunitEntry(Entry, Codeunit::"Orch Dispatch Helper ori");
         Refusal.ProtectValue(Entry.Description);
-        Refusal.ExpectSetNextStep('BIFROST Orchestr ori');
+        Refusal.ExpectSetNextStep('BIFROST OrchMgt ori');
         Refusal.AssertRefused("Message Type ori"::"Orchestrator.Entry.Restart", '{"id":"' + Format(Entry.SystemId) + '"}', Database::"Scheduled Entry ori", true, 'Orch T Sched ori', '{"id":"{11111111-2222-3333-4444-555555555555}"}', 'No orchestrator entry has the ID');
         if not Entry.GetBySystemId(Entry.SystemId) then
             Error('The entry is gone');
@@ -360,7 +360,7 @@ codeunit 96427 "SE Run Msg Tests"
         // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
         CreateCodeunitEntry(Entry, Codeunit::"Orch Dispatch Helper ori");
         Refusal.ProtectValue(Entry.Description);
-        Refusal.ExpectSetNextStep('BIFROST Orchestr ori');
+        Refusal.ExpectSetNextStep('BIFROST OrchMgt ori');
         Refusal.AssertRefused("Message Type ori"::"Orchestrator.Entry.Schedule", '{"id":"' + Format(Entry.SystemId) + '"}', Database::"Scheduled Entry ori", true, 'Orch T Sched ori', '{"id":"{11111111-2222-3333-4444-555555555555}"}', 'No orchestrator entry has the ID');
         if not Entry.GetBySystemId(Entry.SystemId) then
             Error('The entry is gone');

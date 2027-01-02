@@ -91,7 +91,7 @@ codeunit 10035561 "Status RestartIf Msg ori" implements "Msg Interface ori", "Ms
         Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
         Parts.AddRuntimeError(Errors, 'The scheduler cannot be inspected or restarted.', 'Check scheduler setup and Job Queue permissions.');
-        Parts.AddReadDeniedError(Errors, Database::"Scheduler Setup ori", 'Scheduler Setup ori', 'Ask an administrator to assign the permission set BIFROST Orchestr ori.');
+        Parts.AddReadDeniedError(Errors, Database::"Scheduler Setup ori", 'Scheduler Setup ori', 'Ask an administrator to assign the permission set BIFROST OrchMgt ori.');
         exit(true);
     end;
 

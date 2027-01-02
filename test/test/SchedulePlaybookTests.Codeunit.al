@@ -932,7 +932,7 @@ codeunit 96415 "Schedule Playbook Tests"
             Playbook.Insert(true);
         end;
         Refusal.ProtectValue('Protected 529');
-        Refusal.ExpectSetNextStep('BIFROST Orchestr ori');
+        Refusal.ExpectSetNextStep('BIFROST PlaybVw ori');
         Refusal.AssertRefused("Message Type ori"::"Orchestrator.Playbook.Schedule", '{"playbookCode":"ORCH529","recurringTemplateCode":"ORCH529-NONE"}', Database::"Playbook ori", true, 'Orch T Playbook ori', '{"playbookCode":"ORCH529-NONE","recurringTemplateCode":"ORCH529-NONE"}', 'No playbook has the code ORCH529-NONE');
         Playbook.Get('ORCH529');
         Playbook.Delete(true);

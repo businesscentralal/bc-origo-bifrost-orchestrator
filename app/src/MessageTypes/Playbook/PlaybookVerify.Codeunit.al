@@ -33,7 +33,7 @@ codeunit 10035616 "Playbook Verify ori"
         Findings: JsonArray;
     begin
         if not Playbook.ReadPermission() then begin
-            Parts.RespondReadDenied(Argument, Database::"Playbook ori", Parts.PermissionSetNextStep('BIFROST Orchestr ori'));
+            Parts.RespondReadDenied(Argument, Database::"Playbook ori", Parts.PermissionSetNextStep('BIFROST PlaybVw ori'));
             exit;
         end;
         RequestJson := Argument.GetRequestJson();

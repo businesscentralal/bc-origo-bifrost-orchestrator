@@ -99,7 +99,7 @@ codeunit 10035555 "SE Run Msg ori" implements "Msg Interface ori", "Msg Discover
         Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
         Parts.AddScheduledEntryErrors(Errors);
-        Parts.AddReadDeniedError(Errors, Database::"Scheduled Entry ori", 'Scheduled Entry ori', 'Ask an administrator to assign the permission set BIFROST Orchestr ori.');
+        Parts.AddReadDeniedError(Errors, Database::"Scheduled Entry ori", 'Scheduled Entry ori', 'Ask an administrator to assign the permission set BIFROST OrchMgt ori.');
         exit(true);
     end;
 

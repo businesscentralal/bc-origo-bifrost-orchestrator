@@ -93,7 +93,7 @@ codeunit 10035581 "SE Schedule Msg ori" implements "Msg Interface ori", "Msg Dis
         Parts.AddScheduledEntryErrors(Errors);
         Parts.AddRuntimeError(Errors, BlockedLbl, BlockedFixLbl);
         Parts.AddRuntimeError(Errors, FailsLbl, FailsFixLbl);
-        Parts.AddReadDeniedError(Errors, Database::"Scheduled Entry ori", 'Scheduled Entry ori', 'Ask an administrator to assign the permission set BIFROST Orchestr ori.');
+        Parts.AddReadDeniedError(Errors, Database::"Scheduled Entry ori", 'Scheduled Entry ori', 'Ask an administrator to assign the permission set BIFROST OrchMgt ori.');
         exit(true);
     end;
 

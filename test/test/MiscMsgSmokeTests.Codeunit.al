@@ -545,8 +545,9 @@ codeunit 96422 "Misc Msg Smoke Tests"
             Playbook.Insert(true);
         end;
         Refusal.ProtectValue('Protected 529');
-        Refusal.ExpectSetNextStep('BIFROST Orchestr ori');
+        Refusal.ExpectSetNextStep('BIFROST PlaybVw ori');
         Refusal.AssertRefused("Message Type ori"::"Orchestrator.Workspace.Preview", '{"playbookCode":"ORCH529"}', Database::"Playbook ori", true, 'Orch T Playbook ori', '{"playbookCode":"ORCH529-NONE"}', 'No playbook has the code ORCH529-NONE');
+        Refusal.AssertNamedSetAnswers("Message Type ori"::"Orchestrator.Workspace.Preview", '{"playbookCode":"ORCH529"}');
         Playbook.Get('ORCH529');
         Playbook.Delete(true);
     end;

@@ -102,7 +102,7 @@ codeunit 10035556 "SE Restart Msg ori" implements "Msg Interface ori", "Msg Disc
     begin
         Parts.AddScheduledEntryErrors(Errors);
         Parts.AddRuntimeError(Errors, CannotRestartLbl, CannotRestartFixLbl);
-        Parts.AddReadDeniedError(Errors, Database::"Scheduled Entry ori", 'Scheduled Entry ori', 'Ask an administrator to assign the permission set BIFROST Orchestr ori.');
+        Parts.AddReadDeniedError(Errors, Database::"Scheduled Entry ori", 'Scheduled Entry ori', 'Ask an administrator to assign the permission set BIFROST OrchMgt ori.');
         exit(true);
     end;
 
