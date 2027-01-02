@@ -1,3 +1,7 @@
+## Unreleased — #664 (Telegram retry help)
+- The English notes of `Orchestrator.Telegram.Message` now say "A retry sends again." They tell callers who get no answer to check the Telegram chat before sending again, including when a connection failure leaves delivery uncertain.
+- The type remains non-idempotent. Requests, answers, errors and sending are unchanged. No new objects, parameters or translations. Tests `T664_*` extend codeunit 96403 with bilingual help checks and two identical mocked sends under restricted permissions.
+
 ## Unreleased — #658 (the refusal of Orchestrator.EventSetup.Get names the table)
 - A caller who cannot read the settings of a Document Sent line is told "You do not have permission to read the table Playbook Event Document." (is-IS: "Þú hefur ekki heimild til að lesa töfluna Skjal atburðar."). The code `PermissionDenied`, the parameter `data.code`, the next step and the rights needed are unchanged. The help errors chapter lists the new text.
 - One unused label removed. No new objects or message types.

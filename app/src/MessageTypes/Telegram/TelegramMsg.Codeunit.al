@@ -142,9 +142,12 @@ codeunit 10035588 "Telegram Msg ori" implements "Msg Interface ori", "Msg Discov
     end;
 
     procedure GetNotes(var Notes: Text): Boolean
+    var
+        RetryNotesLbl: Label 'A retry sends again. If you get no answer, look in the Telegram chat before sending again. If an error shows a connection failure instead of an answer from Telegram, the message may still have been delivered, so look in the chat first.', Locked = true;
     begin
         Notes := 'Sending needs three things: Allow HttpClient Requests for the extension (Extension Settings, page 2500), the Telegram Bot Token in the Orchestrator setup, and a Telegram Chat ID on the calling user''s Bifrost User Setup. The chat ID always comes from the caller''s setup.' +
-            ' The type is listed for a user only when the bot token is set and that user has a Telegram Chat ID. Allow HttpClient Requests is not part of that check; it is checked when the message is sent.';
+            ' The type is listed for a user only when the bot token is set and that user has a Telegram Chat ID. Allow HttpClient Requests is not part of that check; it is checked when the message is sent.' +
+            ' ' + RetryNotesLbl;
         exit(true);
     end;
 
