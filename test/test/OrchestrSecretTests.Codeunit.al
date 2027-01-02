@@ -423,6 +423,77 @@ codeunit 96403 "Orchestr Secret Tests"
         Assert.IsTrue(ErrorText.StartsWith('"message" is required in the request data.'), ErrorText);
     end;
 
+    /// <summary>AC664-1/2: retry guidance is English in both locales and the effect remains non-idempotent.</summary>
+    [Test]
+    procedure T664_RetryNotesInBothLanguages()
+    begin
+        AssertTelegramRetryNotes(1033);
+        AssertTelegramRetryNotes(1039);
+    end;
+
+    /// <summary>AC664-3: repeating the same message makes one request each time and returns the same success.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure T664_RetrySendsAgain()
+    var
+        FirstResponse: JsonObject;
+        SecondResponse: JsonObject;
+        FirstBody: Text;
+        FirstResponseText: Text;
+        SecondResponseText: Text;
+        TotalRequests: Integer;
+    begin
+        // [GIVEN] A fake bot token, the caller's chat and a mocked successful Telegram answer.
+        // [WHEN] The same caller sends the same message twice, with restricted permissions.
+        Assert.AreEqual(AnsweredTok, SendTelegram('Job completed.', GlobalLanguage(), 200, TelegramOkTok, true, FirstResponse), 'The first call must succeed');
+        AssertOneRequest();
+        TotalRequests := TelegramRequests;
+        FirstBody := SentBody;
+        Assert.AreEqual(AnsweredTok, SendTelegram('Job completed.', GlobalLanguage(), 200, TelegramOkTok, true, SecondResponse), 'The repeated call must succeed');
+        AssertOneRequest();
+        TotalRequests += TelegramRequests;
+
+        // [THEN] Both sends have identical content and each raises exactly one request.
+        Assert.AreEqual(2, TotalRequests, 'Two calls must make two requests in total');
+        Assert.AreEqual(FirstBody, SentBody, 'The repeated request content must be unchanged');
+        Assert.AreEqual('Success', FirstResponse.GetText('status'), 'The first answer must be Success');
+        Assert.AreEqual('Success', SecondResponse.GetText('status'), 'The repeated answer must be Success');
+        Assert.AreEqual(CallerChatTok, FirstResponse.GetText('chatId'), 'The answer must name the caller chat');
+        Assert.AreEqual(2, FirstResponse.Keys().Count(), 'The answer contract must keep exactly two fields');
+        FirstResponse.WriteTo(FirstResponseText);
+        SecondResponse.WriteTo(SecondResponseText);
+        Assert.AreEqual(FirstResponseText, SecondResponseText, 'Both answers must have the same content');
+    end;
+
+    local procedure AssertTelegramRetryNotes(LanguageId: Integer)
+    var
+        TelegramMessage: Codeunit "Telegram Msg ori";
+        Parts: Codeunit "Orch B1 Contract Parts ori";
+        Effect: JsonObject;
+        ExpectedEffect: JsonObject;
+        EffectText: Text;
+        ExpectedEffectText: Text;
+        Notes: Text;
+        PreviousLanguage: Integer;
+    begin
+        // [WHEN] The help is read in either supported language; restore the session before assertions.
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+        TelegramMessage.GetNotes(Notes);
+        TelegramMessage.GetEffect(Effect);
+        GlobalLanguage(PreviousLanguage);
+
+        // [THEN] Uncertain delivery and retries are explained only in English notes.
+        Assert.IsTrue(Notes.Contains('A retry sends again.'), 'The notes must warn that a retry sends again');
+        Assert.IsTrue(Notes.Contains('If you get no answer, look in the Telegram chat before sending again.'), 'No answer must lead the caller to check the chat first');
+        Assert.IsTrue(Notes.Contains('If an error shows a connection failure instead of an answer from Telegram, the message may still have been delivered, so look in the chat first.'), 'A connection failure must not imply that delivery failed');
+        Assert.IsFalse(Effect.GetBoolean('idempotent'), 'Telegram sends must remain non-idempotent');
+        ExpectedEffect := Parts.CommittingEffect('Sends a message to the current user through Telegram.', false);
+        ExpectedEffect.WriteTo(ExpectedEffectText);
+        Effect.WriteTo(EffectText);
+        Assert.AreEqual(ExpectedEffectText, EffectText, 'The complete effect chapter must remain unchanged');
+    end;
+
     local procedure AssertSuccessfulSend(MessageText: Text; Restricted: Boolean)
     var
         ErrorText: Text;
