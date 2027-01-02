@@ -30,6 +30,7 @@ codeunit 10035552 "Playbook Msg Handler ori"
         Workspace: Codeunit "Playbook Workspace ori";
         Verify: Codeunit "Playbook Verify ori";
         WaitMgt: Codeunit "Playbook Wait Mgt ori";
+        Parts: Codeunit "Orch B1 Contract Parts ori";
         InitialRequest: BigText;
         FinalResponse: BigText;
         RequestJson: JsonObject;
@@ -42,6 +43,10 @@ codeunit 10035552 "Playbook Msg Handler ori"
         LockNextStepText: Text;
         RecordLockedTok: Label 'RecordLocked', Locked = true;
     begin
+        if not Playbook.ReadPermission() then begin
+            Parts.RespondReadDenied(Argument, Database::"Playbook ori", Parts.PermissionSetNextStep('BIFROST Orchestr ori'));
+            exit;
+        end;
         RequestJson := Argument.GetRequestJson();
         GetPlaybook(Argument, RequestJson, Playbook);
 
@@ -165,6 +170,7 @@ codeunit 10035552 "Playbook Msg Handler ori"
         RecurringTemplate: Record "Recurring Template ori";
         ExistingEntry: Record "Scheduled Entry ori";
         Verify: Codeunit "Playbook Verify ori";
+        Parts: Codeunit "Orch B1 Contract Parts ori";
         RequestJson: JsonObject;
         ResponseJson: JsonObject;
         EntrySystemId: Guid;
@@ -178,6 +184,10 @@ codeunit 10035552 "Playbook Msg Handler ori"
         RetryPolicy: Enum "Retry Policy ori";
         IgnoreWarnings: Boolean;
     begin
+        if not Playbook.ReadPermission() then begin
+            Parts.RespondReadDenied(Argument, Database::"Playbook ori", Parts.PermissionSetNextStep('BIFROST Orchestr ori'));
+            exit;
+        end;
         RequestJson := Argument.GetRequestJson();
         GetPlaybook(Argument, RequestJson, Playbook);
 
@@ -256,6 +266,7 @@ codeunit 10035552 "Playbook Msg Handler ori"
     var
         Playbook: Record "Playbook ori";
         Workspace: Codeunit "Playbook Workspace ori";
+        Parts: Codeunit "Orch B1 Contract Parts ori";
         RequestJson: JsonObject;
         ResponseJson: JsonObject;
         InitialRequestToken: JsonToken;
@@ -266,6 +277,10 @@ codeunit 10035552 "Playbook Msg Handler ori"
         CategoryCode: Code[10];
         DelaySeconds: Integer;
     begin
+        if not Playbook.ReadPermission() then begin
+            Parts.RespondReadDenied(Argument, Database::"Playbook ori", Parts.PermissionSetNextStep('BIFROST Orchestr ori'));
+            exit;
+        end;
         RequestJson := Argument.GetRequestJson();
         GetPlaybook(Argument, RequestJson, Playbook);
 

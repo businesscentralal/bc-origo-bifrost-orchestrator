@@ -12,6 +12,68 @@ codeunit 10035609 "Orch B1 Contract Parts ori"
     Access = Internal;
 
     /// <summary>
+    /// Answers PermissionDenied for a table the caller has no right to read (#552). The caller of this procedure
+    /// tests the right itself: an indirect right counts only in a codeunit whose Permissions name the table.
+    /// </summary>
+    /// <param name="Argument">Receives the answer.</param>
+    /// <param name="TableId">The table that cannot be read.</param>
+    /// <param name="NextStep">What the caller should ask for.</param>
+    internal procedure RespondReadDenied(var Argument: Record "Message Argument ori"; TableId: Integer; NextStep: Text)
+    var
+        ReadPermissionDeniedErr: Label 'Read permission denied for table %1.', Comment = '%1 = table number, is-IS=Lesheimild vantar fyrir töflu %1.';
+        ReadPermissionExpectedTxt: Label 'read permission on the data of table %1', Comment = '%1 = table number, is-IS=lesheimild á gögnum í töflu %1';
+    begin
+        Argument.RespondWithError("Bifrost Error Code ori"::PermissionDenied, StrSubstNo(ReadPermissionDeniedErr, Format(TableId, 0, 9)), '', '', StrSubstNo(ReadPermissionExpectedTxt, Format(TableId, 0, 9)), NextStep);
+    end;
+
+    /// <summary>
+    /// Answers PermissionDenied for a report run that was refused a right, with Business Central's text, which names the table.
+    /// </summary>
+    /// <param name="Argument">Receives the answer.</param>
+    /// <param name="ErrorText">Business Central's error text.</param>
+    internal procedure RespondReportDenied(var Argument: Record "Message Argument ori"; ErrorText: Text)
+    var
+        ReportExpectedTxt: Label 'a right to every table the report uses', Comment = 'is-IS=réttindi á allar töflur sem skýrslan notar';
+        ReportNextStepTxt: Label 'Ask an administrator for a permission set that gives the right to the table named in the error.', Comment = 'is-IS=Biddu kerfisstjóra um heimildasamstæðu sem veitir réttindi á töfluna sem nefnd er í villunni.';
+    begin
+        Argument.RespondWithError("Bifrost Error Code ori"::PermissionDenied, ErrorText, '', '', ReportExpectedTxt, ReportNextStepTxt);
+    end;
+
+    /// <summary>The next step for a table of Bifrost: the permission set that reads it.</summary>
+    /// <param name="RoleId">The role ID of the permission set.</param>
+    /// <returns>The next step text.</returns>
+    internal procedure PermissionSetNextStep(RoleId: Text): Text
+    var
+        PermissionSetNextStepTxt: Label 'Ask an administrator to assign the permission set %1.', Comment = '%1 = permission set role ID, is-IS=Biddu kerfisstjóra um að úthluta heimildasamstæðunni %1.';
+    begin
+        exit(StrSubstNo(PermissionSetNextStepTxt, RoleId));
+    end;
+
+    /// <summary>The next step for a table of Business Central.</summary>
+    /// <returns>The next step text.</returns>
+    internal procedure StandardTableNextStep(): Text
+    var
+        StandardTableNextStepTxt: Label 'Ask an administrator for a permission set that reads the table.', Comment = 'is-IS=Biddu kerfisstjóra um heimildasamstæðu sem les töfluna.';
+    begin
+        exit(StandardTableNextStepTxt);
+    end;
+
+    /// <summary>
+    /// Adds the PermissionDenied entry of a type that refuses a caller without the right to read a table (#552).
+    /// </summary>
+    /// <param name="Errors">Receives the entry.</param>
+    /// <param name="TableId">The table.</param>
+    /// <param name="TableName">The name of the table, for the condition.</param>
+    /// <param name="Fix">The next step, in English.</param>
+    internal procedure AddReadDeniedError(var Errors: JsonArray; TableId: Integer; TableName: Text; Fix: Text)
+    var
+        ErrorTok: Label 'Read permission denied for table %1.', Locked = true;
+        WhenTok: Label 'The caller has no right to read %1.', Locked = true;
+    begin
+        AddContractError(Errors, "Bifrost Error Code ori"::PermissionDenied, StrSubstNo(ErrorTok, Format(TableId, 0, 9)), StrSubstNo(WhenTok, TableName), Fix);
+    end;
+
+    /// <summary>
     /// The envelope chapter of a type that reads subject: subject optional, version 1.0, JSON content, and the
     /// root option strict that Foundation honours for every type.
     /// </summary>

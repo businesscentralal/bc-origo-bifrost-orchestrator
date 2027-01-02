@@ -42,6 +42,7 @@ codeunit 10035600 "Report Layout Handler ori"
         TempBlob: Codeunit "Temp Blob";
         Base64Convert: Codeunit "Base64 Convert";
         BlobStaging: Codeunit "Blob Staging ori";
+        Parts: Codeunit "Orch B1 Contract Parts ori";
         RequestJson: JsonObject;
         ResponseJson: JsonObject;
         ReportId: Integer;
@@ -114,6 +115,12 @@ codeunit 10035600 "Report Layout Handler ori"
             ReadHandler.RaiseReportNotFound(Argument, StrSubstNo(ReportNotFoundErr, ReportId), ReportId);
         if SetAsDefault and (CompanyNameValue <> '') and (CompanyNameValue <> CompanyName()) then
             ReadHandler.Refuse(Argument, "Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(LayoutOtherCompanyErr, LayoutName, CompanyNameValue, CompanyName()), 'name', LayoutName, OwnCompanyExpectedLbl, OwnCompanyNextStepLbl);
+
+        // #552: before the staged file is taken. An indirect right counts: Permissions names the table.
+        if not TenantReportLayout.ReadPermission() then begin
+            Parts.RespondReadDenied(Argument, Database::"Tenant Report Layout", Parts.StandardTableNextStep());
+            exit;
+        end;
 
         if HasStagingId then begin
             // Take reads and deletes the row in this transaction. A later import error rolls the delete back,

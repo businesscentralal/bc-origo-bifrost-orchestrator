@@ -52,8 +52,8 @@ codeunit 10035596 "Workspace Preview Msg ori" implements "Msg Interface ori", "M
 
     procedure GetParameters(var Parameters: JsonArray): Boolean
     var
-        CountParts: Codeunit "Orch B1 Contract Parts ori";
         ContractMgt: Codeunit "Msg Contract Mgt ori";
+        CountParts: Codeunit "Orch B1 Contract Parts ori";
     begin
         Parameters.Add(ContractMgt.Parameter('initialRequest', 'object', false, 'Simulates a run''s initial request: stored at _initial. A JSON string that holds an object is accepted too; any other string, number or boolean is ignored.'));
         Parameters.Add(ContractMgt.Parameter('playbookCode', 'string', false, PlaybookCodeParamLbl));
@@ -103,6 +103,7 @@ codeunit 10035596 "Workspace Preview Msg ori" implements "Msg Interface ori", "M
     begin
         Parts.AddRuntimeError(Errors, 'initialRequest is a JSON array.', 'Send an object, a string that holds one, or leave initialRequest out.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, StrSubstNo(PlaybookNotFoundErr, '<playbookCode>'), PlaybookNotFoundCauseLbl, PlaybookNotFoundNextStepTok);
+        Parts.AddReadDeniedError(Errors, Database::"Playbook ori", 'Playbook ori', 'Ask an administrator to assign the permission set BIFROST Orchestr ori.');
         exit(true);
     end;
 
@@ -181,7 +182,8 @@ codeunit 10035596 "Workspace Preview Msg ori" implements "Msg Interface ori", "M
         Argument.AssertVersion1();
         Argument.AssertIsLicensed();
         Workspace.Reset();
-        SeedPreviousRuns(Argument, Workspace);
+        if not SeedPreviousRuns(Argument, Workspace) then
+            exit;
 
         if Argument.GetRequestJson().Get('initialRequest', InitialToken) then
             if InitialToken.IsObject() then
@@ -195,28 +197,35 @@ codeunit 10035596 "Workspace Preview Msg ori" implements "Msg Interface ori", "M
         Argument.SetResponseJson(ResponseJson);
     end;
 
-    local procedure SeedPreviousRuns(var Argument: Record "Message Argument ori"; var Workspace: Codeunit "Playbook Workspace ori")
+    // Returns false after a refusal, which is the final answer.
+    local procedure SeedPreviousRuns(var Argument: Record "Message Argument ori"; var Workspace: Codeunit "Playbook Workspace ori"): Boolean
     var
         Playbook: Record "Playbook ori";
+        Parts: Codeunit "Orch B1 Contract Parts ori";
         CodeToken: JsonToken;
         CodeText: Text;
         EmptyGuid: Guid;
     begin
         if not Argument.GetRequestJson().Get('playbookCode', CodeToken) then
-            exit;
+            exit(true);
         if not CodeToken.IsValue() then
-            exit;
+            exit(true);
         if CodeToken.AsValue().IsNull() then
-            exit;
+            exit(true);
         CodeText := CodeToken.AsValue().AsText();
         if CodeText = '' then
-            exit;
+            exit(true);
+        if not Playbook.ReadPermission() then begin
+            Parts.RespondReadDenied(Argument, Database::"Playbook ori", Parts.PermissionSetNextStep('BIFROST Orchestr ori'));
+            exit(false);
+        end;
         Playbook.SetLoadFields(Code);
         if (StrLen(CodeText) > MaxStrLen(Playbook.Code)) or not Playbook.Get(CopyStr(CodeText, 1, MaxStrLen(Playbook.Code))) then begin
             Argument.AddError("Bifrost Error Code ori"::RecordNotFound, StrSubstNo(PlaybookNotFoundErr, CodeText), 'playbookCode', CodeText, PlaybookExpectedTok, PlaybookNotFoundNextStepTok);
             Argument.RaiseCollectedErrors("Bifrost Error Code ori"::RecordNotFound, StrSubstNo(PlaybookNotFoundErr, CodeText));
         end;
         Workspace.SeedPreviousRuns(Playbook.Code, EmptyGuid);
+        exit(true);
     end;
 
     var

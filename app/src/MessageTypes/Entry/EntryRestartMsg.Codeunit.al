@@ -5,6 +5,7 @@
 namespace Origo.Bifrost.Orchestrator;
 
 using Origo.Bifrost;
+using System.Threading;
 
 codeunit 10035567 "Entry Restart Msg ori" implements "Msg Interface ori", "Msg Discovery ori", "Msg Contract ori"
 {
@@ -99,6 +100,7 @@ codeunit 10035567 "Entry Restart Msg ori" implements "Msg Interface ori", "Msg D
     begin
         Parts.AddJobQueueEntryErrors(Errors);
         Parts.AddRuntimeError(Errors, 'Business Central refuses to set the Job Queue Entry to Ready.', 'Read the text and fix the Job Queue Entry.');
+        Parts.AddReadDeniedError(Errors, Database::"Job Queue Entry", 'Job Queue Entry', 'Ask an administrator for a permission set that reads the table.');
         exit(true);
     end;
 

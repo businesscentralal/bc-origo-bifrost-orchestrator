@@ -67,6 +67,7 @@ codeunit 10035592 "Report Msg Handler ori"
         LayoutList: Record "Report Layout List";
         Preset: Record "Report Request Preset ori";
         AllObj: Record AllObjWithCaption;
+        Parts: Codeunit "Orch B1 Contract Parts ori";
         RequestJson: JsonObject;
         ResponseJson: JsonObject;
         LayoutsArray: JsonArray;
@@ -75,6 +76,10 @@ codeunit 10035592 "Report Msg Handler ori"
         ReportId: Integer;
         TableName: Text;
     begin
+        if not Preset.ReadPermission() then begin
+            Parts.RespondReadDenied(Argument, Database::"Report Request Preset ori", Parts.PermissionSetNextStep('BIFROST Orchestr ori'));
+            exit;
+        end;
         RequestJson := Argument.GetRequestJson();
         ReportId := GetReportId(Argument, RequestJson);
 
@@ -149,6 +154,7 @@ codeunit 10035592 "Report Msg Handler ori"
         XmlToken: JsonToken;
         ContentType: Text;
         StageRequested: Boolean;
+        Rendered: Boolean;
     begin
         RequestJson := Argument.GetRequestJson();
         ReportId := GetReportId(Argument, RequestJson);
@@ -180,12 +186,19 @@ codeunit 10035592 "Report Msg Handler ori"
         end;
 
         TempBlob.CreateOutStream(OutStr);
+        // #552: a refusal is the final answer, so nothing is staged and no file replaces it.
         if RequestJson.Contains('layoutName') then
-            SaveWithLayout(Argument, RequestJson, ReportId, XmlParams, OutputFormat, OutStr, RecRef)
-        else
-            Report.SaveAs(ReportId, XmlParams, OutputFormat, OutStr, RecRef);
+            Rendered := SaveWithLayout(Argument, RequestJson, ReportId, XmlParams, OutputFormat, OutStr, RecRef)
+        else begin
+            ClearLastError();
+            Rendered := Report.SaveAs(ReportId, XmlParams, OutputFormat, OutStr, RecRef);
+            if not Rendered then
+                RespondOrRaiseRenderError(Argument, GetLastErrorCode(), GetLastErrorText());
+        end;
         if RecRef.Number <> 0 then
             RecRef.Close();
+        if not Rendered then
+            exit;
 
         ContentType := GetContentType(OutputFormat);
         if StageRequested or (TempBlob.Length() > GetInlineLimitBytes()) then begin
@@ -416,6 +429,8 @@ codeunit 10035592 "Report Msg Handler ori"
         UsedPreset: Boolean;
         XmlToken: JsonToken;
         TableViewToken: JsonToken;
+        RunErrorCode: Text;
+        RunErrorText: Text;
     begin
         RequestJson := Argument.GetRequestJson();
         ReportId := GetReportId(Argument, RequestJson);
@@ -463,10 +478,18 @@ codeunit 10035592 "Report Msg Handler ori"
             ResponseJson.Add('startedAt', Format(StartTime, 0, 9));
             ResponseJson.Add('durationMs', CurrentDateTime() - StartTime);
         end else begin
+            RunErrorCode := GetLastErrorCode();
+            RunErrorText := GetLastErrorText();
+            ClearLastError();
+            if IsRightDenied(RunErrorCode) then begin
+                if RecRef.Number <> 0 then
+                    RecRef.Close();
+                RespondReportRunDenied(Argument, RunErrorText, ReportMeta.ID);
+                exit;
+            end;
             ResponseJson.Add('status', 'Error');
             ResponseJson.Add('reportId', ReportMeta.ID);
-            ResponseJson.Add('error', GetLastErrorText());
-            ClearLastError();
+            ResponseJson.Add('error', RunErrorText);
         end;
 
         if RecRef.Number <> 0 then
@@ -475,7 +498,35 @@ codeunit 10035592 "Report Msg Handler ori"
         Argument.SetResponseJson(ResponseJson);
     end;
 
-    local procedure SaveWithLayout(var Argument: Record "Message Argument ori"; Request: JsonObject; ReportId: Integer; XmlParams: Text; OutputFormat: ReportFormat; var Output: OutStream; var RecRef: RecordRef)
+    // The platform error code is the only classifier: DB:Client...Denied is a right the report was refused.
+    local procedure IsRightDenied(ErrorCode: Text): Boolean
+    begin
+        exit(ErrorCode.StartsWith('DB:Client') and ErrorCode.EndsWith('Denied'));
+    end;
+
+    local procedure RespondReportRunDenied(var Argument: Record "Message Argument ori"; ErrorText: Text; ReportId: Integer)
+    var
+        Parts: Codeunit "Orch B1 Contract Parts ori";
+        ResponseJson: JsonObject;
+    begin
+        Parts.RespondReportDenied(Argument, ErrorText);
+        ResponseJson := Argument.GetResponseJson();
+        ResponseJson.Add('reportId', ReportId);
+        Argument.SetResponseJson(ResponseJson);
+    end;
+
+    // A refused right is answered; every other render error reaches the caller unchanged.
+    local procedure RespondOrRaiseRenderError(var Argument: Record "Message Argument ori"; ErrorCode: Text; ErrorText: Text)
+    var
+        Parts: Codeunit "Orch B1 Contract Parts ori";
+    begin
+        if not IsRightDenied(ErrorCode) then
+            Error(ErrorText);
+        Parts.RespondReportDenied(Argument, ErrorText);
+    end;
+
+    // Returns false after a refusal, which is the final answer.
+    local procedure SaveWithLayout(var Argument: Record "Message Argument ori"; Request: JsonObject; ReportId: Integer; XmlParams: Text; OutputFormat: ReportFormat; var Output: OutStream; var RecRef: RecordRef): Boolean
     var
         Layout: Record "Report Layout List";
         Selection: Codeunit "Design-time Report Selection";
@@ -486,6 +537,7 @@ codeunit 10035592 "Report Msg Handler ori"
         PreviousAppId: Guid;
         PreviousCustom: Code[20];
         Rendered: Boolean;
+        RenderErrorCode: Text;
         RenderError: Text;
     begin
         Request.Get('layoutName', Value);
@@ -511,12 +563,14 @@ codeunit 10035592 "Report Msg Handler ori"
         Selection.SetSelectedLayout(Layout.Name, AppId);
         ClearLastError();
         Rendered := Report.SaveAs(ReportId, XmlParams, OutputFormat, Output, RecRef);
+        RenderErrorCode := GetLastErrorCode();
         RenderError := GetLastErrorText();
         Selection.ClearLayoutSelection();
         Selection.SetSelectedLayout(PreviousName, PreviousAppId);
         Selection.SetSelectedCustomLayout(PreviousCustom);
         if not Rendered then
-            Error(RenderError);
+            RespondOrRaiseRenderError(Argument, RenderErrorCode, RenderError);
+        exit(Rendered);
     end;
 
     local procedure GetReportId(var Argument: Record "Message Argument ori"; RequestJson: JsonObject) ReportId: Integer
