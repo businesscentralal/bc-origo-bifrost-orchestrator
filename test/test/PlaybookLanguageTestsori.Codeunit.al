@@ -2269,6 +2269,137 @@ codeunit 96407 "Playbook Language Tests ori"
     end;
 
     [Test]
+    procedure Resume663_AC1AC4_TranslatedRefusals()
+    begin
+        VerifyResume663Refusals(false);
+    end;
+
+    [Test]
+    procedure Resume663_AC1AC4_RestrictedCaller()
+    begin
+        VerifyResume663Refusals(true);
+    end;
+
+    [Test]
+    procedure Resume663_ReasonBoundariesAccepted()
+    var
+        Request: JsonObject;
+        Response: JsonObject;
+        Id: Guid;
+        LanguageId: Integer;
+        ReasonLength: Integer;
+    begin
+        foreach LanguageId in GetLanguages() do
+            for ReasonLength := 0 to 1 do begin
+                Build('', '', false, Id);
+                Clear(Request);
+                Request.Add('instanceId', Format(Id, 0, 4));
+                Request.Add('decision', 'reject');
+                Request.Add('reason', PadStr('', ReasonLength * 2048, 'x'));
+                Request.Add('background', false);
+                Response := CallInLanguage("Message Type ori"::"Orchestrator.Playbook.Resume", Request, LanguageId);
+                Assert.AreEqual('Success', Response.GetText('status'), 'Empty and maximum-length reasons remain accepted.');
+                Lib.Cleanup(CodeTok);
+            end;
+    end;
+
+    local procedure VerifyResume663Refusals(Restricted: Boolean)
+    var
+        Lower: Codeunit "Library - Lower Permissions";
+        Request: JsonObject;
+        Response: JsonObject;
+        Id: Guid;
+        Before: Text;
+        Expected: Text;
+        Parameter: Text;
+        English: Text;
+        Icelandic: Text;
+        PreviousLanguage: Integer;
+        LanguageId: Integer;
+        Shape: Integer;
+    begin
+        // Story #663: all three translated branches preserve the public contract and waiting run.
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in GetLanguages() do begin
+            GlobalLanguage(LanguageId);
+            Build('', '', false, Id);
+            Before := Resume663Snapshot(Id);
+            if Restricted then begin
+                Lower.SetExactPermissionSet('BIFROST Full ori');
+                Lower.AddPermissionSet('BIFROST API ori');
+                Lower.AddPermissionSet('BIFROST PlaybAdm ori');
+            end;
+            for Shape := 1 to 4 do begin
+                Clear(Request);
+                Request.Add('instanceId', Format(Id, 0, 4));
+                Request.Add('decision', 'confirm');
+                case Shape of
+                    1, 2:
+                        begin
+                            if Shape = 1 then
+                                Request.Replace('decision', 1)
+                            else
+                                Request.Add('reason', 1);
+                            Parameter := 'decision';
+                            Expected := 'confirm, reject';
+                            English := 'Invalid decision / reason. Allowed: text.';
+                            Icelandic := 'Ógilt decision / reason. Leyfilegt: texti.';
+                        end;
+                    3:
+                        begin
+                            Request.Replace('decision', 'reject');
+                            Request.Add('reason', PadStr('', 2049, 'x'));
+                            Parameter := 'reason';
+                            Expected := '0..2048';
+                            English := 'Invalid reason. Allowed: 0..2048 characters.';
+                            Icelandic := 'Ógilt reason. Leyfilegt: 0..2048 stafir.';
+                        end;
+                    4:
+                        begin
+                            Request.Add('version', 1);
+                            Request.Add('background', 'yes');
+                            Parameter := 'background';
+                            Expected := 'boolean';
+                            English := 'Invalid background. Allowed: boolean.';
+                            Icelandic := 'Ógilt background. Leyfilegt: true eða false.';
+                        end;
+                end;
+                Response := CallInLanguage("Message Type ori"::"Orchestrator.Playbook.Resume", Request, LanguageId);
+                Assert.AreEqual('Error', Response.GetText('status'), 'Invalid shapes are refused.');
+                Assert.AreEqual(Pick(LanguageId, English, Icelandic), Response.GetText('error'), 'Exact localized refusal.');
+                Assert.AreEqual('PreconditionFailed', Response.GetText('code'), 'Stable error code.');
+                Assert.AreEqual(Parameter, Response.GetText('parameter'), 'Stable JSON parameter name.');
+                Assert.AreEqual(Expected, Response.GetText('expected'), 'Machine-readable allowed value remains unchanged.');
+                Assert.AreEqual(Pick(LanguageId,
+                    'Read your run with Orchestrator.Playbook.GetRun, then call Resume directly as its starter.',
+                    'Lestu keyrsluna þína með Orchestrator.Playbook.GetRun og kallaðu síðan beint á Resume sem upphafsnotandi.'),
+                    Response.GetText('nextStep'), 'The existing next step remains unchanged.');
+            end;
+            if Restricted then
+                Lower.SetOutsideO365Scope();
+            Assert.AreEqual(Before, Resume663Snapshot(Id), 'Every refused call leaves the run waiting with no state or audit changes.');
+            Lib.Cleanup(CodeTok);
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure Resume663Snapshot(Id: Guid) Result: Text
+    var
+        Instance: Record "Playbook Instance ori";
+        Wait: Record "Playbook Wait ori";
+        Log: Record "Playbook Step Log ori";
+    begin
+        Instance.Get(Id);
+        Wait.Get(Id);
+        Assert.AreEqual(Wait.Phase::Confirmation, Wait.Phase, 'The run is waiting for confirmation.');
+        Wait.GetState().WriteTo(Result);
+        Result += '|' + Format(Instance.Status.AsInteger()) + '|' + Format(Instance."List Version");
+        Result += '|' + Format(Instance."Answered At", 0, 9) + '|' + Format(Wait."Confirmation Expires At", 0, 9);
+        Log.SetRange("Instance ID", Id);
+        Result += '|' + Format(Log.Count());
+    end;
+
+    [Test]
     procedure Confirm469_AC09_ResumeParameterShapes()
     var
         TempArgument: Record "Message Argument ori" temporary;
