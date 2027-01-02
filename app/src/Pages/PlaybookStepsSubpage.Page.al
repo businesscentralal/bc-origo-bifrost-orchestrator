@@ -105,6 +105,31 @@ page 10035553 "Playbook Steps Subpage ori"
                     ApplicationArea = All;
                     Visible = false;
                 }
+                field("Editable File"; Rec."Editable File")
+                {
+                    ApplicationArea = All;
+                    Visible = false;
+                }
+                field("Lines May Be Removed"; Rec."Lines May Be Removed")
+                {
+                    ApplicationArea = All;
+                    Visible = false;
+                }
+                field("Shown Properties"; Rec."Shown Properties")
+                {
+                    ApplicationArea = All;
+                    Visible = false;
+                }
+                field("Total Property"; Rec."Total Property")
+                {
+                    ApplicationArea = All;
+                    Visible = false;
+                }
+                field("Total By"; Rec."Total By")
+                {
+                    ApplicationArea = All;
+                    Visible = false;
+                }
                 field("Editable List"; Rec."Editable List")
                 {
                     ApplicationArea = All;

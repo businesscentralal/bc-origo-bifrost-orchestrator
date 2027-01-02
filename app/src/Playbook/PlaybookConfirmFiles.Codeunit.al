@@ -134,6 +134,47 @@ codeunit 10035117 "Playbook Confirm Files ori"
         File.Insert();
     end;
 
+    /// <summary>Parses a file held with the run. False when it is not held or not JSON.</summary>
+    internal procedure ReadHeldFile(InstanceId: Guid; FileId: Guid; var Root: JsonToken): Boolean
+    var
+        File: Record "Playbook Confirm File ori";
+        InStr: InStream;
+    begin
+        File.SetRange("Instance ID", InstanceId);
+        File.SetRange("Staging ID", FileId);
+        if not File.FindFirst() then
+            exit(false);
+        File.CalcFields(Content);
+        File.Content.CreateInStream(InStr, TextEncoding::UTF8);
+        exit(Root.ReadFrom(InStr));
+    end;
+
+    /// <summary>Writes the removed and changed lines into the held file; an unchanged file keeps its bytes.</summary>
+    internal procedure ApplyEdits(InstanceId: Guid; State: JsonObject)
+    var
+        File: Record "Playbook Confirm File ori";
+        EditLines: Codeunit "Playbook Edit Lines ori";
+        Root: JsonToken;
+        OutStr: OutStream;
+        FileId: Guid;
+        NewContent: Text;
+    begin
+        if not EditLines.GetFileId(State, FileId) then
+            exit;
+        if not ReadHeldFile(InstanceId, FileId, Root) then
+            Error(MissingFileErr, FileId);
+        if not EditLines.ApplyToFile(State, Root) then
+            exit;
+        File.SetRange("Instance ID", InstanceId);
+        File.SetRange("Staging ID", FileId);
+        File.FindFirst();
+        Root.WriteTo(NewContent);
+        Clear(File.Content);
+        File.Content.CreateOutStream(OutStr, TextEncoding::UTF8);
+        OutStr.WriteText(NewContent);
+        File.Modify();
+    end;
+
     /// <summary>Reads a JSON array or the root rows array of an object without rewriting the source bytes.</summary>
     internal procedure ReadRows(InStr: InStream; var Rows: JsonArray): Boolean
     var

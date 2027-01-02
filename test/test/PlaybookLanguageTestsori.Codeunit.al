@@ -5277,9 +5277,9 @@ codeunit 96407 "Playbook Language Tests ori"
             Response := CallInLanguage("Message Type ori"::"Help.Orchestrator.Get", Request, LanguageId);
             Assert.AreEqual('Success', Response.GetText('status'), 'The overview is available.');
             Overview := Response.GetObject('result').GetText('markdown');
-            Assert.IsTrue(Overview.Contains('shows the line key and the editable properties only'), 'Only the displayed columns are promised.');
-            Assert.IsTrue(Overview.Contains('Other properties of the line, such as the amount, are kept unchanged and can be read in **Workspace** on the run.'), 'The retained values are explained.');
-            Assert.IsTrue(Overview.Contains('Include a property that tells the reader what the line is about, such as the description, or put it in the confirmation text.'), 'The author is advised to explain each line.');
+            Assert.IsTrue(Overview.Contains('shows the shown properties (locked), the editable properties and the line key'), 'The displayed columns are named.');
+            Assert.IsTrue(Overview.Contains('Other properties of the line are kept unchanged and can be read in **Workspace** on the run.'), 'The retained values are explained.');
+            Assert.IsTrue(Overview.Contains('Name the properties that tell the reader what the line is about in Shown Properties.'), 'The author is advised to explain each line.');
             Assert.IsTrue(Overview.Contains('Never make a property editable only to show it.'), 'Visibility alone does not justify editing.');
             Assert.IsFalse(Overview.Contains('The amount is shown but cannot change'), 'The false amount promise is gone.');
             Assert.IsFalse(Overview.Contains('opens the same lines'), 'The page is not described as showing every property.');
@@ -5912,7 +5912,8 @@ codeunit 96407 "Playbook Language Tests ori"
             AssertVersionRefused(Id, '"2"', 'whole number', 'heiltala');
             AssertVersionRefused(Id, '2.5', 'whole number', 'heiltala');
             AssertVersionRefused(Id, '{}', 'whole number', 'heiltala');
-            AssertLinesRefused(Id, '', 'at least one', 'að minnsta kosti einni');
+            // #654 ruling 4: with lines and remove both left out the refusal names the two.
+            AssertUpdateRefused(Id, Format(VersionOf(Id), 0, 9), '', 'lines, remove', 'lines, remove or both', 'lines, remove eða hvort tveggja');
             AssertLinesRefused(Id, '[]', 'at least one', 'að minnsta kosti einni');
             AssertLinesRefused(Id, '{"lineNo":10000}', 'at least one', 'að minnsta kosti einni');
             AssertLinesRefused(Id, '[5]', 'Entry 1', 'Færsla 1');
@@ -6143,7 +6144,7 @@ codeunit 96407 "Playbook Language Tests ori"
         CleanLines();
     end;
 
-    /// <summary>AC6: 1,000 lines are paged, changed in one update and read by later steps. 1,001 lines fail the step.</summary>
+    /// <summary>AC6: 1,000 lines are paged, changed in one update and read by later steps. 1,001 lines also wait.</summary>
     [Test]
     procedure L560_AC6_ThousandLines()
     var
@@ -6167,8 +6168,10 @@ codeunit 96407 "Playbook Language Tests ori"
         Assert.AreEqual(0, CallGet(Request).GetObject('editable').GetInteger('returned'), 'Past the end.');
         Assert.AreEqual('Success', ResumeLines(Id, 'reject', '').GetText('status'), 'Rejected.');
 
+        // #654 rule 4b: there is no limit on the number of lines.
         BuildLines(ManyLines(1001, '8110'), Id);
-        AssertFailedBeforeWait(Id, 'has 1001 lines', 'með 1001 línur');
+        Assert.AreEqual(1001, GetRun(Id).GetObject('editable').GetInteger('total'), '1,001 lines wait.');
+        AssertUpdated(Update(Id, VersionOf(Id), ManyChanges(1001, '9001')), VersionOf(Id), 1001);
         CleanLines();
     end;
 
@@ -6526,6 +6529,30 @@ codeunit 96407 "Playbook Language Tests ori"
                 AssertNotice(LinesPage, '');
             'many':
                 EditManyColumns(LinesPage);
+            '654':
+                Remove654(LinesPage);
+            '654total':
+                LargeTotal654(LinesPage);
+            '654filter':
+                Filter654(LinesPage);
+            '654search':
+                Search654(LinesPage);
+            '654conflict':
+                begin
+                    LinesPage.First();
+                    LinesPage.RemoveLines.Invoke();
+                    AssertUpdated(Change654(StaleRunId, 1, '', '[2]'), 2, 0);
+                    LinesMode := '654reopened';
+                end;
+            '654reopened':
+                begin
+                    AssertNotice(LinesPage, '');
+                    Assert.IsTrue(LinesPage.LinesLeft.Value().StartsWith('3'), 'Both removals count.');
+                    LinesPage.First();
+                    Assert.AreNotEqual('', LinesPage.LineStatus.Value(), 'The removal from this page is on top.');
+                    LinesPage.Next();
+                    Assert.AreNotEqual('', LinesPage.LineStatus.Value(), 'The removal of the other user.');
+                end;
             else
                 ConflictStep(LinesPage);
         end;
@@ -6584,7 +6611,8 @@ codeunit 96407 "Playbook Language Tests ori"
         asserterror LinesPage.Column1.SetValue('[redacted]');
         AssertHasText(GetLastErrorText(), 'hidden value', 'hulið gildi');
         asserterror LinesPage.Column1.SetValue(PadStr('', 2049, 'A'));
-        AssertHasText(GetLastErrorText(), '2,048', '2.048');
+        // A page cell is a text of at most 2,048 characters, so the platform refuses it before the list does.
+        AssertHasText(GetLastErrorText(), '2048', '2048');
     end;
 
     local procedure EditManyColumns(var LinesPage: TestPage "Playbook Prepared Lines ori")
@@ -6969,6 +6997,1055 @@ codeunit 96407 "Playbook Language Tests ori"
     local procedure AsText(Content: JsonArray) Result: Text
     begin
         Content.WriteTo(Result);
+    end;
+
+    // ---- #654: remove lines and edit allowed columns in a staged file ----
+
+    /// <summary>AC1 and rule 8: remove two of five lines and change one value; the next step reads a new file.</summary>
+    [Test]
+    procedure L654_AC1_StagedFileFullRun()
+    var
+        Log: Record "Playbook Step Log ori";
+        Response: JsonObject;
+        Editable: JsonObject;
+        Total: JsonToken;
+        Root: JsonObject;
+        Line: JsonToken;
+        FileId: Guid;
+        NewId: Guid;
+        Id: Guid;
+        FileText: Text;
+    begin
+        BuildFileRun(FileId, Id);
+        Assert.IsFalse(StagingExists(FileId), 'The file is held with the run.');
+        Editable := GetRun(Id).GetObject('editable');
+        Assert.IsTrue(Editable.GetBoolean('mayRemove'), 'Lines may be removed.');
+        Assert.AreEqual(2, Editable.GetArray('shown').Count(), 'The shown properties.');
+        Assert.AreEqual(5, Editable.GetInteger('remaining'), 'All lines are left.');
+        Assert.AreEqual(2, Editable.GetArray('totals').Count(), 'One total per currency.');
+
+        Response := Change654(Id, 1, '[{"lineNo":1,"amount":15.5}]', '[2,4]');
+        AssertUpdated(Response, 2, 1);
+        Assert.AreEqual(2, Response.GetInteger('removedLines'), 'Removed lines.');
+        Assert.AreEqual(3, Response.GetInteger('remaining'), 'Lines left.');
+        Editable := GetRun(Id).GetObject('editable');
+        Assert.AreEqual(5, Editable.GetArray('lines').Count(), 'A removed line is still returned.');
+        Assert.AreEqual(2, Editable.GetArray('removed').Count(), 'The removed lines are marked outside the line.');
+        Editable.GetArray('totals').Get(0, Total);
+        Assert.AreEqual('ISK', Total.AsObject().GetText('by'), 'The first group.');
+        Assert.AreEqual(15.5 + 30 + 60, Total.AsObject().GetDecimal('total'), 'The total follows removal and change.');
+
+        Assert.AreEqual('Success', ResumeLines(Id, 'confirm', '2').GetText('status'), 'Confirmed.');
+        Log.Get(Id, 20, 0);
+        Assert.AreEqual(3, ReadArray(Log.GetRequestSent(), 'left').Count(), 'The lines that are left.');
+        Assert.AreEqual(2, ReadArray(Log.GetRequestSent(), 'out').Count(), 'The removed lines.');
+        Evaluate(NewId, ReadText(Log.GetRequestSent(), 'file'));
+        Assert.AreNotEqual(FileId, NewId, 'A new file.');
+        FileText := ReadStaged(NewId);
+        Root.ReadFrom(FileText);
+        Assert.AreEqual(5, Root.GetInteger('rowCount'), 'A count elsewhere is not recalculated.');
+        Assert.AreEqual('Þórður 0.1', Root.GetText('note'), 'Other values stay.');
+        Assert.AreEqual(3, Root.GetArray('rows').Count(), 'Three lines.');
+        Root.GetArray('rows').Get(0, Line);
+        Assert.AreEqual(15.5, Line.AsObject().GetDecimal('amount'), 'The change is in place.');
+        Root.GetArray('rows').Get(1, Line);
+        Assert.AreEqual(3, Line.AsObject().GetInteger('lineNo'), 'The order stays.');
+        Root.GetArray('rows').Get(2, Line);
+        Assert.AreEqual(5, Line.AsObject().GetInteger('lineNo'), 'The last line.');
+        CleanLines();
+    end;
+
+    /// <summary>AC3: a confirmation without a change, or with everything put back, gives the same bytes.</summary>
+    [Test]
+    procedure L654_AC3_UnchangedFileKeepsItsBytes()
+    var
+        Log: Record "Playbook Step Log ori";
+        FileId: Guid;
+        NewId: Guid;
+        Id: Guid;
+    begin
+        BuildFileRun(FileId, Id);
+        AssertUpdated(Change654(Id, 1, '', '[3]'), 2, 0);
+        AssertUpdated(Change654(Id, 2, '', '[]'), 3, 0);
+        Assert.AreEqual('Success', ResumeLines(Id, 'confirm', '3').GetText('status'), 'Confirmed.');
+        Log.Get(Id, 20, 0);
+        Evaluate(NewId, ReadText(Log.GetRequestSent(), 'file'));
+        Assert.AreEqual(PaymentFile(), ReadStaged(NewId), 'Byte for byte the same.');
+        CleanLines();
+    end;
+
+    /// <summary>AC4: every refused removal leaves the run as it was, in both languages.</summary>
+    [Test]
+    procedure L654_AC4_RemovalRefusals()
+    var
+        Response: JsonObject;
+        FileId: Guid;
+        Id: Guid;
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in GetLanguages() do begin
+            GlobalLanguage(LanguageId);
+            BuildFileRun(FileId, Id);
+            AssertRemovalRefused(Id, '', '[99]', 'to remove', 'til að fjarlægja');
+            AssertRemovalRefused(Id, '', '[1,"1"]', 'more than once', 'oftar en einu sinni');
+            AssertRemovalRefused(Id, '', 'null', 'list of line keys', 'listi af línulyklum');
+            AssertRemovalRefused(Id, '', '[true]', 'in remove is not', 'í remove er ekki');
+            AssertRemovalRefused(Id, '', '', 'lines, remove or both', 'lines, remove eða hvort tveggja');
+            AssertRemovalRefused(Id, '[{"lineNo":2,"amount":1}]', '[2]', 'is removed', 'er fjarlægð');
+            AssertRemovalRefused(Id, '[{"lineNo":2,"name":"x"}]', '', 'may not be changed', 'Ekki má breyta');
+            AssertRemovalRefused(Id, '[{"lineNo":6,"amount":1}]', '', 'cannot be added', 'Ekki er hægt að bæta');
+
+            AssertUpdated(Change654(Id, 1, '', '[1,2,3,4,5]'), 2, 0);
+            Response := ResumeLines(Id, 'confirm', '2');
+            Assert.AreEqual('Error', Response.GetText('status'), 'Nothing left to confirm.');
+            AssertHasText(Response.GetText('error'), 'Every line is removed', 'Allar línur eru fjarlægðar');
+            AssertStillWaiting(Id);
+            Assert.AreEqual('Success', ResumeLines(Id, 'reject', '').GetText('status'), 'Reject works as before.');
+
+            // A step that does not allow removal refuses remove, also an empty one.
+            BuildLines(ThreeLinesTok, Id);
+            AssertRemovalRefused(Id, '', '[]', 'does not allow lines to be removed', 'leyfir ekki að línur séu fjarlægðar');
+        end;
+        GlobalLanguage(PreviousLanguage);
+        CleanLines();
+    end;
+
+    /// <summary>AC5: the same for a list in the workspace; an edit of a removed line is kept and back when it is put back.</summary>
+    [Test]
+    procedure L654_AC5_WorkspaceListRemoval()
+    var
+        Log: Record "Playbook Step Log ori";
+        Id: Guid;
+    begin
+        BuildListSteps('@_initial.lines', 'lineNo', 'accountNo');
+        SetRemovable(10);
+        Commit();
+        Id := StartLines(ThreeLinesTok);
+        AssertUpdated(Change654(Id, 1, '[{"lineNo":20000,"accountNo":"9002"}]', ''), 2, 1);
+        AssertUpdated(Change654(Id, 2, '', '[20000]'), 3, 0);
+        AssertRemovalRefused(Id, '[{"lineNo":20000,"accountNo":"1"}]', '', 'is removed', 'er fjarlægð');
+        // Put back and change in one request.
+        AssertUpdated(Change654(Id, 3, '[{"lineNo":20000,"accountNo":"9003"}]', '["X3"]'), 4, 1);
+        Assert.AreEqual('Success', ResumeLines(Id, 'confirm', '4').GetText('status'), 'Confirmed.');
+        Log.Get(Id, 20, 0);
+        Assert.AreEqual(2, ReadArray(Log.GetRequestSent(), 'lines').Count(), 'The lines that are left.');
+        Assert.AreEqual(3, ReadArray(Log.GetRequestSent(), 'original').Count(), 'The original list is unchanged.');
+        Log.Get(Id, 10, 0);
+        Assert.IsTrue(Log.GetResponseReceived().Contains('"putBack"'), 'The log says who put back what.');
+        CleanLines();
+    end;
+
+    /// <summary>AC2: remove and put back on the page, with the totals after each step.</summary>
+    [Test]
+    [HandlerFunctions('PreparedLinesDialog')]
+    procedure L654_AC2_RemoveOnThePage()
+    var
+        Card: TestPage "Playbook Instance Card ori";
+        FileId: Guid;
+        Id: Guid;
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in GetLanguages() do begin
+            GlobalLanguage(LanguageId);
+            BuildFileRun(FileId, Id);
+            LinesMode := '654';
+            Card.OpenView();
+            Card.GoToKey(Id);
+            Card.PreparedLines.Invoke();
+            Card.Close();
+            Assert.AreEqual(1, GetRun(Id).GetObject('editable').GetInteger('removedCount'), 'OK saved the removal.');
+        end;
+        GlobalLanguage(PreviousLanguage);
+        CleanLines();
+    end;
+
+    local procedure Remove654(var LinesPage: TestPage "Playbook Prepared Lines ori")
+    begin
+        LinesPage.First();
+        Assert.AreEqual('Anna', LinesPage.Column1.Value(), 'Shown properties come first.');
+        Assert.IsFalse(LinesPage.Column1.Editable(), 'A shown property is locked.');
+        Assert.IsTrue(LinesPage.Column3.Editable(), 'An editable property.');
+        Assert.IsTrue(LinesPage.LinesLeft.Value().StartsWith('5'), 'Five left.');
+        LinesPage.RemoveLines.Invoke();
+        Assert.IsTrue(LinesPage.LinesLeft.Value().StartsWith('4'), 'Four left.');
+        Assert.IsTrue(LinesPage.Totals.Value().Contains(Format(90)), 'The ISK total without line 1.');
+        Assert.AreNotEqual('', LinesPage.LineStatus.Value(), 'Marked as removed.');
+        LinesPage.PutBackLines.Invoke();
+        Assert.IsTrue(LinesPage.LinesLeft.Value().StartsWith('5'), 'Five left again.');
+        Assert.IsTrue(LinesPage.Totals.Value().Contains(Format(100)), 'The ISK total with line 1.');
+        LinesPage.RemoveLines.Invoke();
+    end;
+
+    /// <summary>A name on no line or a total over a text fails the step before it waits; Verify reports wrong settings.</summary>
+    [Test]
+    procedure L654_SettingsThatCannotBeUsedFailBeforeTheWait()
+    var
+        Id: Guid;
+    begin
+        BuildListSteps('@_initial.lines', 'lineNo', 'accountNo');
+        SetSettings(10, 'amout', '', '');
+        Commit();
+        Id := StartLines(ThreeLinesTok);
+        AssertFailedBeforeWait(Id, 'on no line of the list', 'ekki í neinni línu');
+
+        BuildListSteps('@_initial.lines', 'lineNo', 'accountNo');
+        SetSettings(10, '', 'description', '');
+        Commit();
+        Id := StartLines(ThreeLinesTok);
+        AssertFailedBeforeWait(Id, 'not a number', 'ekki tala');
+
+        BuildListSteps('@_initial.lines', 'lineNo', 'accountNo');
+        SetSettings(10, 'accountNo', '', '');
+        Commit();
+        AssertSettingsFinding();
+        BuildListSteps('@_initial.lines', 'lineNo', 'accountNo');
+        SetSettings(10, '', '', 'dimensionCode');
+        Commit();
+        AssertSettingsFinding();
+        CleanLines();
+    end;
+
+    /// <summary>Ruling 6: what a changed file holds for numbers, dates, letters, null and nested values.</summary>
+    [Test]
+    procedure L654_Rule6_ValuesInAChangedFile()
+    var
+        Log: Record "Playbook Step Log ori";
+        FileId: Guid;
+        NewId: Guid;
+        Id: Guid;
+        FileText: Text;
+    begin
+        BuildFileRunWith('{"rows":[{"lineNo":1,"name":"A","currency":"ISK","amount":1},{"lineNo":2,"name":"Þórður æ","currency":"ISK","amount":1500.00,' +
+            '"small":0.1,"whole":999999999999999,"long":1234567890.1234567891,"date":"2027-01-31","none":null,"nested":{"a":[1,{"b":"c"}]}}]}', FileId, Id);
+        AssertUpdated(Change654(Id, 1, '', '[1]'), 2, 0);
+        Assert.AreEqual('Success', ResumeLines(Id, 'confirm', '2').GetText('status'), 'Confirmed.');
+        Log.Get(Id, 20, 0);
+        Evaluate(NewId, ReadText(Log.GetRequestSent(), 'file'));
+        FileText := ReadStaged(NewId);
+        Assert.IsTrue(FileText.Contains('"name":"Þórður æ"'), FileText);
+        Assert.IsTrue(FileText.Contains('"whole":999999999999999'), FileText);
+        Assert.IsTrue(FileText.Contains('"small":0.1'), FileText);
+        Assert.IsTrue(FileText.Contains('"date":"2027-01-31"'), FileText);
+        Assert.IsTrue(FileText.Contains('"none":null'), FileText);
+        Assert.IsTrue(FileText.Contains('"nested":{"a":[1,{"b":"c"}]}'), FileText);
+        Assert.IsTrue(FileText.Contains('"long":1234567890.1234567,'), 'A number with more than 15 significant digits loses digits: ' + FileText);
+        Assert.IsTrue(FileText.Contains('"amount":1500.0,'), 'How a number is written may differ: ' + FileText);
+        CleanLines();
+    end;
+
+    /// <summary>Ruling 1: many removed lines are read in pages, and removed covers the returned lines only.</summary>
+    [Test]
+    procedure L654_Ruling1_ManyRemovedLinesArePaged()
+    var
+        Request: JsonObject;
+        Editable: JsonObject;
+        Remove: JsonArray;
+        Id: Guid;
+        Index: Integer;
+    begin
+        BuildListSteps('@_initial.lines', 'lineNo', 'accountNo');
+        SetRemovable(10);
+        Commit();
+        Id := StartLines(ManyLines(5001, '8110'));
+        for Index := 1 to 5000 do
+            Remove.Add(Index);
+        AssertUpdated(Change654(Id, 1, '', AsText(Remove)), 2, 0);
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('skip', 4000);
+        Request.Add('take', 1000);
+        Editable := CallGet(Request).GetObject('editable');
+        Assert.AreEqual(1000, Editable.GetArray('removed').Count(), 'The removed lines of this page only.');
+        Assert.AreEqual(5000, Editable.GetInteger('removedCount'), 'All removed lines.');
+        Assert.AreEqual(1, Editable.GetInteger('remaining'), 'One line is left.');
+        CleanLines();
+    end;
+
+    /// <summary>AC9: a run saved before #654, with the whole original list, is updated and confirmed as before.</summary>
+    [Test]
+    procedure L654_AC9_RunSavedBeforeTheUpgrade()
+    var
+        Wait: Record "Playbook Wait ori";
+        State: JsonObject;
+        Editable: JsonObject;
+        PropertyName: Text;
+        Id: Guid;
+    begin
+        BuildLines(ThreeLinesTok, Id);
+        Wait.Get(Id);
+        State := Wait.GetState();
+        Editable := State.GetObject('editable');
+        Editable.Add('original', Editable.GetArray('lines').Clone());
+        foreach PropertyName in 'originals,removed,removals,mayRemove,shown,totalProperty,totalBy'.Split(',') do
+            Editable.Remove(PropertyName);
+        State.Replace('editable', Editable);
+        SaveWaitState(Wait, State);
+        Assert.AreEqual(0, GetRun(Id).GetObject('editable').GetInteger('removedCount'), 'Nothing removed.');
+        AssertRemovalRefused(Id, '', '[]', 'does not allow lines to be removed', 'leyfir ekki að línur séu fjarlægðar');
+        AssertUpdated(Update(Id, 1, '[{"lineNo":10000,"accountNo":"9001"}]'), 2, 1);
+        Assert.AreEqual(1, GetRun(Id).GetObject('editable').GetArray('changes').Count(), 'The change against the saved original.');
+        Assert.AreEqual('Success', ResumeLines(Id, 'confirm', '2').GetText('status'), 'Confirmed.');
+        AssertLinesReachSteps(Id, '9001', '8120');
+        CleanLines();
+    end;
+
+    /// <summary>Ruling 1: a page above 1 MB is refused and read with a smaller take; one line above it names its position.</summary>
+    [Test]
+    procedure L654_Ruling1_AnswerAboveOneMegabyte()
+    var
+        Request: JsonObject;
+        Response: JsonObject;
+        Id: Guid;
+    begin
+        BuildLines('[{"lineNo":1,"text":"' + PadStr('', 1100000, 'A') + '"},{"lineNo":2,"text":"b"}]', Id);
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('take', 2);
+        Response := CallGet(Request);
+        Assert.AreEqual('Error', Response.GetText('status'), 'Refused for its size.');
+        Request.Replace('take', 1);
+        Response := CallGet(Request);
+        AssertHasText(Response.GetText('error'), 'Line 1 of the list does not fit', 'Lína 1 í listanum rúmast ekki');
+        Request.Add('skip', 1);
+        Assert.AreEqual('Success', CallGet(Request).GetText('status'), 'The next line is read alone.');
+        AssertStillWaiting(Id);
+        CleanLines();
+    end;
+
+    /// <summary>Ruling 1: when the workspace makes the answer too large, the refusal says how to read the line.</summary>
+    [Test]
+    procedure L654_Ruling1_WorkspaceMakesTheAnswerTooLarge()
+    var
+        Request: JsonObject;
+        Response: JsonObject;
+        Include: JsonArray;
+        Id: Guid;
+    begin
+        BuildLines('[{"lineNo":1,"text":"' + PadStr('', 600000, 'A') + '"},{"lineNo":2,"text":"b"}]', Id);
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('take', 1);
+        Response := CallGet(Request);
+        Assert.AreEqual('Error', Response.GetText('status'), 'The line and the workspace do not fit together.');
+        AssertHasText(Response.GetText('error'), 'the lines fit without the workspace', 'línurnar rúmast án vinnusvæðisins');
+        Assert.AreEqual('include', Response.GetText('parameter'), 'The parameter that helps.');
+        Request.Replace('take', 2);
+        AssertHasText(CallGet(Request).GetText('error'), 'the lines fit without the workspace', 'línurnar rúmast án vinnusvæðisins');
+        Include.Add('editable');
+        Request.Add('include', Include);
+        Response := CallGet(Request);
+        Assert.AreEqual('Success', Response.GetText('status'), 'The advice works.');
+        Assert.AreEqual(2, Response.GetObject('editable').GetInteger('returned'), 'Both lines are returned.');
+        AssertStillWaiting(Id);
+        CleanLines();
+    end;
+
+    /// <summary>Ruling 8288147097: 10,000 small lines remain readable when the complete grouped totals exceed 1 MB.</summary>
+    [Test]
+    procedure L654_TotalsPagingKeepsEveryGroupReachable()
+    var
+        Request: JsonObject;
+        Editable: JsonObject;
+        Include: JsonArray;
+        Id: Guid;
+    begin
+        BuildListSteps('@_initial.lines', 'lineNo', 'description');
+        SetRemovable(10);
+        SetSettings(10, '', 'amount', 'group');
+        Commit();
+        Id := StartLines(GroupedLines654(10000));
+        Include.Add('editable');
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('include', Include);
+        Request.Add('take', 0);
+        Editable := CallGet(Request).GetObject('editable');
+        AssertTotalsOmitted654(Editable, 10000);
+        Assert.AreEqual(0, Editable.GetInteger('returned'), 'No lines requested.');
+        Request.Replace('take', 1);
+        Editable := CallGet(Request).GetObject('editable');
+        AssertTotalsOmitted654(Editable, 10000);
+        Assert.AreEqual(1, Editable.GetInteger('returned'), 'One small line is reachable.');
+        Request.Add('skip', 9999);
+        Editable := CallGet(Request).GetObject('editable');
+        AssertTotalsOmitted654(Editable, 10000);
+        Assert.AreEqual(10000, FirstLine(AsText(Editable), 'lines').GetInteger('lineNo'), 'The last line is reachable.');
+        AssertTotalPages654(Id, 10000, 1);
+        AssertUpdated(Change654(Id, 1, '', '[1,5000,10000]'), 2, 0);
+        Editable := CallGet(Request).GetObject('editable');
+        AssertTotalsOmitted654(Editable, 9997);
+        Assert.AreEqual(3, Editable.GetInteger('removedCount'), 'Removed lines stay in the line pages.');
+        AssertTotalPages654(Id, 9997, 2);
+        AssertStillWaiting(Id);
+        CleanLines();
+    end;
+
+    local procedure GroupedLines654(Count: Integer): Text
+    var
+        Lines: JsonArray;
+        Line: JsonObject;
+        Position: Integer;
+    begin
+        for Position := 1 to Count do begin
+            Clear(Line);
+            Line.Add('lineNo', Position);
+            Line.Add('amount', 1);
+            Line.Add('group', PadStr('', 100 - StrLen(Format(Position, 0, 9)), '0') + Format(Position, 0, 9));
+            Lines.Add(Line);
+        end;
+        exit(AsText(Lines));
+    end;
+
+    local procedure AssertTotalsOmitted654(Editable: JsonObject; ExpectedCount: Integer)
+    begin
+        Assert.AreEqual(ExpectedCount, Editable.GetInteger('totalsCount'), 'Every remaining group is counted.');
+        Assert.IsFalse(Editable.Contains('totals'), 'No partial totals are returned.');
+        AssertHasText(Editable.GetText('nextStep'), 'Read them with include ["totals"]', 'Lestu þær með include ["totals"]');
+    end;
+
+    local procedure AssertTotalPages654(Id: Guid; ExpectedCount: Integer; ExpectedVersion: Integer)
+    var
+        Seen: Dictionary of [Text, Boolean];
+        Page: JsonObject;
+        Group: JsonToken;
+        Offset: Integer;
+        Sum: Decimal;
+    begin
+        Offset := 0;
+        repeat
+            Page := ReadTotals654(Id, Offset, 1000);
+            Assert.AreEqual(ExpectedVersion, Page.GetInteger('version'), 'All pages use the same saved list.');
+            Assert.AreEqual(ExpectedCount, Page.GetInteger('total'), 'All remaining groups.');
+            Assert.AreEqual(Offset, Page.GetInteger('skip'), 'Group offset.');
+            Assert.AreEqual(1000, Page.GetInteger('take'), 'Requested page size.');
+            Assert.AreEqual(Page.GetArray('groups').Count(), Page.GetInteger('returned'), 'Returned count.');
+            Assert.IsTrue(Page.GetInteger('returned') > 0, 'Every group can be reached.');
+            foreach Group in Page.GetArray('groups') do begin
+                Assert.IsFalse(Seen.ContainsKey(Group.AsObject().GetText('by')), 'No group is repeated.');
+                Seen.Add(Group.AsObject().GetText('by'), true);
+                Sum += Group.AsObject().GetDecimal('total');
+            end;
+            Offset += Page.GetInteger('returned');
+        until Offset >= ExpectedCount;
+        Assert.AreEqual(ExpectedCount, Seen.Count(), 'Every distinct group was returned.');
+        Assert.AreEqual(ExpectedCount, Sum, 'Every remaining amount is counted once.');
+        Assert.AreEqual(0, ReadTotals654(Id, ExpectedCount + 1, 1000).GetInteger('returned'), 'Past the end.');
+        Assert.AreEqual(0, ReadTotals654(Id, 0, 0).GetInteger('returned'), 'take zero.');
+    end;
+
+    local procedure ReadTotals654(Id: Guid; Skip: Integer; Take: Integer): JsonObject
+    var
+        Request: JsonObject;
+        Response: JsonObject;
+        Include: JsonArray;
+    begin
+        Include.Add('totals');
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('include', Include);
+        Request.Add('skip', Skip);
+        Request.Add('take', Take);
+        Response := CallGet(Request);
+        Assert.AreEqual('Success', Response.GetText('status'), AsText(Response));
+        Assert.IsTrue(StrLen(AsText(Response)) <= 1048576, 'The whole group page fits.');
+        Assert.IsFalse(Response.Contains('editable'), 'Totals page independently of lines.');
+        exit(Response.GetObject('totals'));
+    end;
+
+    /// <summary>Complete small totals and long labels: do not merge equal prefixes, and mask before cutting.</summary>
+    [Test]
+    procedure L654_TotalsCutAfterMaskingAndKeepPositions()
+    var
+        Editable: JsonObject;
+        Page: JsonObject;
+        Line: JsonObject;
+        Request: JsonObject;
+        Group: JsonToken;
+        Include: JsonArray;
+        Id: Guid;
+        Index: Integer;
+        Prefix: Text;
+    begin
+        BuildListSteps('@_initial.lines', 'lineNo', 'description');
+        SetRemovable(10);
+        SetSettings(10, '', 'amount', 'group');
+        Commit();
+        Prefix := PadStr('', 250, 'X');
+        Id := StartLines('[{"lineNo":1,"amount":1,"group":"' + Prefix + 'A"},' +
+            '{"lineNo":2,"amount":2,"group":"' + Prefix + 'B"},' +
+            '{"lineNo":3,"amount":4,"group":{"password":"synthetic-hidden-marker","padding":"' + Prefix + '"}},' +
+            '{"lineNo":4,"amount":8,"group":"' + Prefix + 'A"},' +
+            '{"lineNo":5,"amount":16,"group":"' + Prefix + '"}]');
+        Editable := GetRun(Id).GetObject('editable');
+        Assert.AreEqual(4, Editable.GetInteger('totalsCount'), 'Full labels, not their equal prefixes, define groups.');
+        Assert.AreEqual(4, Editable.GetArray('totals').Count(), 'Small totals are complete.');
+        Assert.IsFalse(Editable.Contains('nextStep'), 'No omission advice for complete totals.');
+        Page := ReadTotals654(Id, 0, 1000);
+        Assert.AreEqual(AsText(Editable.GetArray('totals')), AsText(Page.GetArray('groups')), 'Both representations use identical labels and sums.');
+        Assert.IsFalse(AsText(Page).Contains('synthetic-hidden-marker'), 'Nested secrets are masked before cutting.');
+        Include.Add('editable');
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('include', Include);
+        Request.Add('take', 1);
+        Request.Add('skip', 0);
+        for Index := 0 to 2 do begin
+            Page.GetArray('groups').Get(Index, Group);
+            Assert.IsTrue(Group.AsObject().GetBoolean('byCut'), 'Only the first 250 masked characters.');
+            Assert.AreEqual(250, StrLen(Group.AsObject().GetText('by')), 'Cut at 250.');
+            Assert.AreEqual(Index, Group.AsObject().GetInteger('linePosition'), 'First remaining line, from zero.');
+            Request.Replace('skip', Group.AsObject().GetInteger('linePosition'));
+            Line := FirstLine(AsText(CallGet(Request).GetObject('editable')), 'lines');
+            Assert.AreEqual(Index + 1, Line.GetInteger('lineNo'), 'The full value can be retrieved from the indicated line.');
+        end;
+        Page.GetArray('groups').Get(0, Group);
+        Assert.AreEqual(9, Group.AsObject().GetDecimal('total'), 'A group spans all remaining lines.');
+        Page.GetArray('groups').Get(2, Group);
+        Assert.AreEqual(CopyStr(AsText(Line.GetObject('group')), 1, 250), Group.AsObject().GetText('by'), 'Cut the complete masked value read from its line.');
+        Page.GetArray('groups').Get(3, Group);
+        Assert.IsFalse(Group.AsObject().Contains('byCut'), 'Exactly 250 characters are complete.');
+        Assert.IsFalse(Group.AsObject().Contains('linePosition'), 'Only cut entries carry a line position.');
+        AssertUpdated(Change654(Id, 1, '', '[1]'), 2, 0);
+        Page := ReadTotals654(Id, 0, 1000);
+        Page.GetArray('groups').Get(2, Group);
+        Assert.AreEqual(3, Group.AsObject().GetInteger('linePosition'), 'After removal the first remaining A is at position 3.');
+        Assert.AreEqual(8, Group.AsObject().GetDecimal('total'), 'The removed amount is excluded.');
+        CleanLines();
+    end;
+
+    /// <summary>Totals are exclusive, use the ordinary page bounds and are absent for steps without editable lists.</summary>
+    [Test]
+    procedure L654_TotalsParametersAndEmptyCases()
+    var
+        Request: JsonObject;
+        Response: JsonObject;
+        Include: JsonArray;
+        Id: Guid;
+        Choice: Text;
+        Choices: Text;
+    begin
+        BuildLines('[{"lineNo":1,"text":"one"}]', Id);
+        Assert.AreEqual(0, GetRun(Id).GetObject('editable').GetInteger('totalsCount'), 'No summed property.');
+        Assert.AreEqual(0, ReadTotals654(Id, 0, 100).GetInteger('total'), 'No groups without Total Property.');
+        Include.Add('totals');
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('include', Include);
+        Response := CallGet(Request);
+        Assert.AreEqual(100, Response.GetObject('totals').GetInteger('take'), 'Default take is 100.');
+        Choices := 'editable,workspace,files,stepLog,totals';
+        foreach Choice in Choices.Split(',') do begin
+            Clear(Include);
+            Include.Add('totals');
+            Include.Add(Choice);
+            Request.Replace('include', Include);
+            AssertTotalsRefusal654(Request, 'include', 'include totals must be used alone', 'include totals verður að vera eitt og sér');
+        end;
+        Clear(Include);
+        Include.Add('totals');
+        Request.Replace('include', Include);
+        Request.Add('stagingId', Format(CreateGuid(), 0, 4));
+        AssertTotalsRefusal654(Request, 'include', 'without stagingId', 'án stagingId');
+        Request.Remove('stagingId');
+        Request.Add('stepNo', 10);
+        AssertTotalsRefusal654(Request, 'stepNo', 'stepNo only with include stepLog', 'stepNo aðeins með include stepLog');
+        Request.Remove('stepNo');
+        Request.Add('take', 1001);
+        AssertTotalsRefusal654(Request, 'skip/take', 'take', 'take');
+        Request.Replace('take', -1);
+        AssertTotalsRefusal654(Request, 'skip/take', 'take', 'take');
+        Request.Replace('take', 1);
+        Request.Add('skip', -1);
+        AssertTotalsRefusal654(Request, 'skip/take', 'skip', 'skip');
+        Request.Remove('skip');
+        AssertAccepted(Id, 'reject', '');
+        Assert.IsFalse(CallGet(Request).Contains('totals'), 'A run that does not wait has no totals object.');
+        CleanLines();
+        Build('', '', false, Id);
+        Request.Replace('instanceId', Format(Id, 0, 4));
+        Assert.IsFalse(CallGet(Request).Contains('totals'), 'A waiting step without an editable list has no totals object.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    local procedure AssertTotalsRefusal654(Request: JsonObject; Parameter: Text; English: Text; Icelandic: Text)
+    var
+        Response: JsonObject;
+    begin
+        Response := CallGet(Request);
+        Assert.AreEqual('Error', Response.GetText('status'), AsText(Response));
+        Assert.AreEqual(Parameter, Response.GetText('parameter'), 'The invalid parameter.');
+        AssertHasText(Response.GetText('error'), English, Icelandic);
+        Assert.AreNotEqual('', Response.GetText('nextStep'), 'The refusal has a next step.');
+    end;
+
+    /// <summary>Totals are omitted before size checks also when skip/take page staged rows or a step log.</summary>
+    [Test]
+    procedure L654_TotalsOmittedWhilePagingOtherContent()
+    var
+        Request: JsonObject;
+        Response: JsonObject;
+        Include: JsonArray;
+        FileId: Guid;
+        Id: Guid;
+        Content: Text;
+    begin
+        Content := GroupedLines654(10000).Replace('"group":', '"currency":').Replace('"amount":', '"name":"Synthetic","amount":');
+        BuildFileRunWith('{"rows":' + Content + '}', FileId, Id);
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('stagingId', Format(FileId, 0, 4));
+        Request.Add('take', 0);
+        Response := CallGet(Request);
+        Assert.AreEqual('Success', Response.GetText('status'), AsText(Response));
+        AssertTotalsOmitted654(Response.GetObject('editable'), 10000);
+        Assert.AreEqual(0, Response.GetArray('rows').Count(), 'take pages the staged rows.');
+        Assert.IsFalse(Response.GetObject('editable').Contains('lines'), 'No editable lines on a staged-row page.');
+        Request.Remove('stagingId');
+        Include.Add('editable');
+        Include.Add('stepLog');
+        Request.Add('include', Include);
+        Request.Add('stepNo', 10);
+        Response := CallGet(Request);
+        Assert.AreEqual('Success', Response.GetText('status'), AsText(Response));
+        AssertTotalsOmitted654(Response.GetObject('editable'), 10000);
+        Assert.AreEqual(0, Response.GetObject('stepLog').GetInteger('returned'), 'take pages the step log.');
+        Assert.IsFalse(Response.GetObject('editable').Contains('lines'), 'No editable lines on a log page.');
+        CleanLines();
+    end;
+
+    /// <summary>One oversized group value still has a reachable total, and empty/ungrouped lists use ordinary sums.</summary>
+    [Test]
+    procedure L654_TotalsSingleLargeValueAndUngrouped()
+    var
+        Request: JsonObject;
+        Page: JsonObject;
+        Group: JsonToken;
+        Include: JsonArray;
+        Id: Guid;
+    begin
+        BuildListSteps('@_initial.lines', 'lineNo', 'description');
+        SetSettings(10, '', 'amount', 'group');
+        Commit();
+        Id := StartLines('[{"lineNo":1,"amount":3,"group":"' + PadStr('', 1100000, 'X') + '"}]');
+        Page := ReadTotals654(Id, 0, 1);
+        Assert.AreEqual(1, Page.GetInteger('returned'), 'A single cut group always fits.');
+        Page.GetArray('groups').Get(0, Group);
+        Assert.AreEqual(250, StrLen(Group.AsObject().GetText('by')), 'Only the bounded label is sent.');
+        Assert.AreEqual(3, Group.AsObject().GetDecimal('total'), 'The complete sum.');
+        Include.Add('editable');
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('include', Include);
+        Request.Add('skip', Group.AsObject().GetInteger('linePosition'));
+        Request.Add('take', 1);
+        AssertHasText(CallGet(Request).GetText('error'), 'Line 1 of the list does not fit', 'Lína 1 í listanum rúmast ekki');
+        CleanLines();
+        BuildListSteps('@_initial.lines', 'lineNo', 'description');
+        SetSettings(10, '', 'amount', '');
+        Commit();
+        Id := StartLines('[]');
+        Assert.AreEqual(0, ReadTotals654(Id, 0, 100).GetInteger('total'), 'An empty list has no groups.');
+        CleanLines();
+        BuildListSteps('@_initial.lines', 'lineNo', 'description');
+        SetSettings(10, '', 'amount', '');
+        Commit();
+        Id := StartLines('[{"lineNo":1,"amount":5},{"lineNo":2,"amount":7}]');
+        Page := ReadTotals654(Id, 0, 100);
+        Assert.AreEqual(1, Page.GetInteger('total'), 'One ungrouped total.');
+        Page.GetArray('groups').Get(0, Group);
+        Assert.AreEqual(12, Group.AsObject().GetDecimal('total'), 'All remaining lines are summed.');
+        Assert.IsFalse(Group.AsObject().Contains('by'), 'No by without Total By.');
+        CleanLines();
+    end;
+
+    /// <summary>Ruling 8288147097: escaped group labels can exceed the answer cap; a smaller totals page reaches them all.</summary>
+    [Test]
+    procedure L654_TotalsLargePageUsesSmallerTake()
+    var
+        Request: JsonObject;
+        Response: JsonObject;
+        Line: JsonObject;
+        Lines: JsonArray;
+        Include: JsonArray;
+        Id: Guid;
+        Index: Integer;
+        ControlCharacter: Char;
+    begin
+        BuildListSteps('@_initial.lines', 'lineNo', 'description');
+        SetSettings(10, '', 'amount', 'group');
+        Commit();
+        ControlCharacter := 1;
+        for Index := 1 to 1000 do begin
+            Clear(Line);
+            Line.Add('lineNo', Index);
+            Line.Add('amount', 1);
+            Line.Add('group', PadStr('', 245, Format(ControlCharacter)) + Format(Index, 0, 9));
+            Lines.Add(Line);
+        end;
+        Id := StartLines(AsText(Lines));
+        Include.Add('totals');
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('include', Include);
+        Request.Add('take', 1000);
+        Response := CallGet(Request);
+        Assert.AreEqual('Error', Response.GetText('status'), 'Escaped labels exceed the 1 MB answer cap.');
+        Assert.AreEqual('take', Response.GetText('parameter'), 'A smaller page is the remedy.');
+        AssertHasText(Response.GetText('error'), 'Request fewer rows with take', 'Biðja skal um færri raðir með take');
+        Assert.AreEqual(500, ReadTotals654(Id, 0, 500).GetInteger('returned'), 'The first half fits.');
+        Assert.AreEqual(500, ReadTotals654(Id, 500, 500).GetInteger('returned'), 'The second half fits.');
+        AssertStillWaiting(Id);
+        CleanLines();
+    end;
+
+    /// <summary>Total By over an object or a list: the totals hide what the lines hide.</summary>
+    [Test]
+    procedure L654_TotalByMasksNestedSecrets()
+    var
+        Editable: JsonObject;
+        Total: JsonToken;
+        Id: Guid;
+    begin
+        BuildListSteps('@_initial.lines', 'lineNo', 'description');
+        SetSettings(10, '', 'amount', 'meta');
+        Commit();
+        Id := StartLines('[{"lineNo":1,"amount":5,"meta":{"bank":"A","password":"marker-one"}},{"lineNo":2,"amount":7,"meta":{"bank":"A","password":"marker-two"}},' +
+            '{"lineNo":3,"amount":11,"meta":[{"deep":{"clientSecret":"marker-three"}}]},{"lineNo":4,"amount":13,"meta":{"bank":"B"}}]');
+        Editable := GetRun(Id).GetObject('editable');
+        Assert.IsFalse(AsText(Editable).Contains('marker-'), AsText(Editable));
+        Assert.AreEqual(3, Editable.GetArray('totals').Count(), 'One total for each text that is shown.');
+        Editable.GetArray('totals').Get(0, Total);
+        Assert.AreEqual(12, Total.AsObject().GetDecimal('total'), 'Two lines that look the same share a total.');
+        Assert.IsTrue(Total.AsObject().GetText('by').Contains('[redacted]'), Total.AsObject().GetText('by'));
+        Editable.GetArray('totals').Get(1, Total);
+        Assert.AreEqual(11, Total.AsObject().GetDecimal('total'), 'The list.');
+        Editable.GetArray('totals').Get(2, Total);
+        Assert.AreEqual('{"bank":"B"}', Total.AsObject().GetText('by'), 'Nothing to hide.');
+        CleanLines();
+    end;
+
+    /// <summary>A number that cannot be added up is refused and never counted as 0; missing and null count as 0.</summary>
+    [Test]
+    [HandlerFunctions('PreparedLinesDialog')]
+    procedure L654_NumbersTooLargeForATotal()
+    var
+        Total: JsonToken;
+        Id: Guid;
+    begin
+        AssertTotalFails('[{"lineNo":1,"amount":5},{"lineNo":2,"amount":1e30}]', 'Line 2 of the list of step 10 has a number', 'Lína 2 í listanum í skrefi 10 er með tölu');
+        AssertTotalFails('[{"lineNo":1,"amount":700000000000000},{"lineNo":2,"amount":-700000000000000}]',
+            'The numbers in amount', 'Tölurnar í amount');
+
+        BuildListSteps('@_initial.lines', 'lineNo', 'amount');
+        SetSettings(10, 'ref', 'amount', '');
+        Commit();
+        Id := StartLines('[{"lineNo":1,"ref":12345678901234567,"amount":700000000000000},{"lineNo":2,"amount":5},{"lineNo":3,"amount":null},{"lineNo":4}]');
+        AssertRemovalRefused(Id, '[{"lineNo":2,"amount":1e30}]', '', 'the number is too large', 'talan er of stór');
+        AssertRemovalRefused(Id, '[{"lineNo":3,"amount":1e30}]', '', 'the number is too large', 'talan er of stór');
+        AssertRemovalRefused(Id, '[{"lineNo":2,"amount":700000000000000}]', '', 'With the new value', 'Með nýja gildinu');
+        LinesMode := '654total';
+        Confirmation644.OpenLines(Id, 0DT);
+        Assert.AreEqual(2, VersionOf(Id), 'Only the value that fits was saved.');
+        AssertUpdated(Change654(Id, 2, '[{"lineNo":1,"amount":1}]', ''), 3, 1);
+        GetRun(Id).GetObject('editable').GetArray('totals').Get(0, Total);
+        Assert.AreEqual(7, Total.AsObject().GetDecimal('total'), 'Missing and null count as 0.');
+        CleanLines();
+    end;
+
+    local procedure LargeTotal654(var LinesPage: TestPage "Playbook Prepared Lines ori")
+    begin
+        LinesPage.First();
+        Assert.AreEqual('12345678901234567', LinesPage.Column1.Value(), 'Larger than Business Central can format.');
+        LinesPage.Next();
+        asserterror LinesPage.Column2.SetValue('700000000000000');
+        AssertHasText(GetLastErrorText(), 'With the new value', 'Með nýja gildinu');
+        LinesPage.Column2.SetValue('6');
+    end;
+
+    local procedure AssertTotalFails(LinesJson: Text; English: Text; Icelandic: Text)
+    begin
+        BuildListSteps('@_initial.lines', 'lineNo', 'description');
+        SetSettings(10, '', 'amount', '');
+        Commit();
+        AssertFailedBeforeWait(StartLines(LinesJson), English, Icelandic);
+    end;
+
+    /// <summary>Ruling 8: the summed property takes only a number also where its original is null.</summary>
+    [Test]
+    procedure L654_Ruling8_NullInTheSummedPropertyTakesANumber()
+    var
+        Total: JsonToken;
+        Id: Guid;
+    begin
+        BuildListSteps('@_initial.lines', 'lineNo', 'amount');
+        SetSettings(10, '', 'amount', '');
+        Commit();
+        Id := StartLines('[{"lineNo":1,"amount":null},{"lineNo":2,"amount":5}]');
+        AssertRemovalRefused(Id, '[{"lineNo":1,"amount":"7"}]', '', 'must be a number', 'verður að vera tala');
+        AssertUpdated(Change654(Id, 1, '[{"lineNo":1,"amount":7}]', ''), 2, 1);
+        GetRun(Id).GetObject('editable').GetArray('totals').Get(0, Total);
+        Assert.AreEqual(12, Total.AsObject().GetDecimal('total'), 'The total follows the edit.');
+        CleanLines();
+    end;
+
+    /// <summary>AC6: another user with the confirm right removes a line on the page and confirms; an old version is refused.</summary>
+    [Test]
+    [HandlerFunctions('PreparedLinesDialog')]
+    procedure L654_AC6_AnotherUserRemovesLines()
+    var
+        Lower: Codeunit "Library - Lower Permissions";
+        FileId: Guid;
+        Id: Guid;
+    begin
+        Lower.SetOutsideO365Scope();
+        BuildFileRun(FileId, Id);
+        MakeForeign(Id);
+        SetRunRole(Lower, 'BIFROST PlaybCnf ori');
+        LinesMode := '654';
+        Confirmation644.OpenLines(Id, 0DT);
+        Lower.SetOutsideO365Scope();
+        Assert.AreEqual(2, VersionOf(Id), 'The other user saved the removal.');
+        CleanLines();
+    end;
+
+    /// <summary>AC10: export and import keep the new step settings.</summary>
+    [Test]
+    procedure L654_AC10_ExportImportKeepTheSettings()
+    var
+        Step: Record "Playbook Step ori";
+        Exporter: Codeunit "Table JSON Export ori";
+        Importer: Codeunit "Table JSON Import ori";
+        Envelope: JsonObject;
+        FileId: Guid;
+        Id: Guid;
+    begin
+        BuildFileRun(FileId, Id);
+        Assert.AreEqual('Success', ResumeLines(Id, 'reject', '').GetText('status'), 'Rejected.');
+        Envelope := Exporter.ExportPlaybook(LCodeTok);
+        Lib.Cleanup(LCodeTok);
+        Importer.ImportPlaybookFromUI(Envelope);
+        Step.Get(LCodeTok, 10);
+        Assert.AreEqual('@_initial.stagingId', Step."Editable File", 'Editable File');
+        Assert.IsTrue(Step."Lines May Be Removed", 'Lines May Be Removed');
+        Assert.AreEqual('name,currency', Step."Shown Properties", 'Shown Properties');
+        Assert.AreEqual('amount', Step."Total Property", 'Total Property');
+        Assert.AreEqual('currency', Step."Total By", 'Total By');
+        CleanLines();
+    end;
+
+    /// <summary>Rule 9: a filter on a shown column, and removal works on the filtered line.</summary>
+    [Test]
+    [HandlerFunctions('PreparedLinesDialog')]
+    procedure L654_Rule9_RemoveInAFilteredList()
+    var
+        Card: TestPage "Playbook Instance Card ori";
+        Line: JsonToken;
+        FileId: Guid;
+        Id: Guid;
+    begin
+        BuildFileRun(FileId, Id);
+        LinesMode := '654filter';
+        Card.OpenView();
+        Card.GoToKey(Id);
+        Card.PreparedLines.Invoke();
+        Card.Close();
+        GetRun(Id).GetObject('editable').GetArray('removed').Get(0, Line);
+        Assert.AreEqual(3, Line.AsObject().GetInteger('line'), 'The filtered line is removed.');
+        CleanLines();
+    end;
+
+    local procedure Filter654(var LinesPage: TestPage "Playbook Prepared Lines ori")
+    begin
+        LinesPage.Filter.SetFilter("Column 1", 'Cy');
+        LinesPage.First();
+        Assert.AreEqual('Cy', LinesPage.Column1.Value(), 'The filtered line.');
+        Assert.IsFalse(LinesPage.Next(), 'Only one line is in the filter.');
+        LinesPage.RemoveLines.Invoke();
+    end;
+
+    /// <summary>Rule 9: Search finds text in the shown columns and the line key, and the actions work on what it lists.</summary>
+    [Test]
+    [HandlerFunctions('PreparedLinesDialog')]
+    procedure L654_Rule9_SearchOnThePage()
+    var
+        Card: TestPage "Playbook Instance Card ori";
+        Removed: JsonArray;
+        Line: JsonToken;
+        FileId: Guid;
+        Id: Guid;
+    begin
+        BuildFileRun(FileId, Id);
+        LinesMode := '654search';
+        Card.OpenView();
+        Card.GoToKey(Id);
+        Card.PreparedLines.Invoke();
+        Card.Close();
+        Removed := GetRun(Id).GetObject('editable').GetArray('removed');
+        Assert.AreEqual(1, Removed.Count(), 'Only the line that was found is removed.');
+        Removed.Get(0, Line);
+        Assert.AreEqual(3, Line.AsObject().GetInteger('line'), 'The line that was found.');
+        CleanLines();
+    end;
+
+    /// <summary>Rule 11: when someone else saved first, the page opens again with the removals of both, and nothing is lost.</summary>
+    [Test]
+    [HandlerFunctions('PreparedLinesDialog')]
+    procedure L654_Rule11_RemovalsAreKeptAfterAConflict()
+    var
+        Editable: JsonObject;
+        FileId: Guid;
+        Id: Guid;
+    begin
+        BuildFileRun(FileId, Id);
+        StaleRunId := Id;
+        LinesMode := '654conflict';
+        Confirmation644.OpenLines(Id, 0DT);
+        Assert.AreEqual(2, LinesOpened, 'The page opened again after the conflict.');
+        Editable := GetRun(Id).GetObject('editable');
+        Assert.AreEqual(3, Editable.GetInteger('version'), 'One update of the other user and one from the page.');
+        Assert.AreEqual(2, Editable.GetArray('removed').Count(), 'Both lines are removed.');
+        Assert.AreEqual(3, Editable.GetInteger('remaining'), 'Three lines are left.');
+        CleanLines();
+    end;
+
+    local procedure Search654(var LinesPage: TestPage "Playbook Prepared Lines ori")
+    begin
+        LinesPage.SearchFor.SetValue('eur');
+        LinesPage.First();
+        Assert.AreEqual('Bo', LinesPage.Column1.Value(), 'Found in another column, whatever the case.');
+        Assert.IsTrue(LinesPage.Next(), 'Two lines are in EUR.');
+        Assert.AreEqual('Di', LinesPage.Column1.Value(), 'The second line in EUR.');
+        Assert.IsFalse(LinesPage.Next(), 'No other line.');
+        LinesPage.SearchFor.SetValue('nothing has this');
+        Assert.IsFalse(LinesPage.First(), 'No line has the text.');
+        LinesPage.SearchFor.SetValue('CY');
+        LinesPage.First();
+        Assert.AreEqual('Cy', LinesPage.Column1.Value(), 'The line that was found.');
+        LinesPage.RemoveLines.Invoke();
+        Assert.IsTrue(LinesPage.LinesLeft.Value().StartsWith('4'), 'Lines Left counts the whole list.');
+        LinesPage.SearchFor.SetValue('');
+        LinesPage.First();
+        Assert.AreEqual('Anna', LinesPage.Column1.Value(), 'Every line is listed again.');
+        Assert.IsTrue(LinesPage.Next(), 'The second line.');
+    end;
+
+    local procedure SaveWaitState(var Wait: Record "Playbook Wait ori"; State: JsonObject)
+    begin
+        Wait.SetState(State);
+        Wait.Modify();
+        Commit();
+    end;
+
+    local procedure AssertSettingsFinding()
+    var
+        Request: JsonObject;
+        Response: JsonObject;
+    begin
+        Request.Add('playbookCode', LCodeTok);
+        Response := CallInLanguage("Message Type ori"::"Orchestrator.Playbook.Verify", Request, GlobalLanguage());
+        Assert.IsTrue(AsText(Response).Contains('EditableSettingsInvalid'), AsText(Response));
+    end;
+
+    local procedure SetRemovable(StepNo: Integer)
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        Step.Get(LCodeTok, StepNo);
+        Step."Lines May Be Removed" := true;
+        Step.Modify();
+    end;
+
+    local procedure SetSettings(StepNo: Integer; Shown: Text[2048]; Total: Text[250]; TotalBy: Text[250])
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        Step.Get(LCodeTok, StepNo);
+        Step."Shown Properties" := Shown;
+        Step."Total Property" := Total;
+        Step."Total By" := TotalBy;
+        Step.Modify();
+    end;
+
+    local procedure PaymentFile(): Text
+    begin
+        exit('{ "definition":"X", "rowCount":5, "note":"Þórður 0.1", "rows":[' +
+            '{"lineNo":1,"name":"Anna","currency":"ISK","amount":10.00},' +
+            '{"lineNo":2,"name":"Bo","currency":"EUR","amount":20},' +
+            '{"lineNo":3,"name":"Cy","currency":"ISK","amount":30},' +
+            '{"lineNo":4,"name":"Di","currency":"EUR","amount":40,"extra":{"a":[null]}},' +
+            '{"lineNo":5,"name":"Ed","currency":"ISK","amount":60}]}');
+    end;
+
+    local procedure BuildFileRun(var FileId: Guid; var Id: Guid)
+    begin
+        BuildFileRunWith(PaymentFile(), FileId, Id);
+    end;
+
+    local procedure BuildFileRunWith(Content: Text; var FileId: Guid; var Id: Guid)
+    var
+        Step: Record "Playbook Step ori";
+        Request: JsonObject;
+    begin
+        CleanLines();
+        LinesOpened := 0;
+        FileId := Stage(Content);
+        Lib.CreatePlaybook(LCodeTok);
+        AddEditStep(LCodeTok, 10, 'rows', 'lineNo', 'amount');
+        Step.Get(LCodeTok, 10);
+        Step."Editable File" := '@_initial.stagingId';
+        Step."Lines May Be Removed" := true;
+        Step."Shown Properties" := 'name,currency';
+        Step."Total Property" := 'amount';
+        Step."Total By" := 'currency';
+        Step.Modify();
+        Lib.AddStep(LCodeTok, 20, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{"file":"@_initial.stagingId","left":"@10.data","out":"@10.removed"}', 0, '', 0);
+        Lib.AddStatusSuccessCondition(LCodeTok, 20);
+        Commit();
+        Request.Add('stagingId', Format(FileId, 0, 4));
+        Id := StartPlaybook(LCodeTok, Request);
+    end;
+
+    local procedure StagingExists(FileId: Guid): Boolean
+    var
+        Staging: Codeunit "Blob Staging ori";
+    begin
+        exit(Staging.Exists(FileId));
+    end;
+
+    local procedure ReadStaged(FileId: Guid) Result: Text
+    var
+        Blob: Codeunit "Temp Blob";
+        Staging: Codeunit "Blob Staging ori";
+        InStr: InStream;
+    begin
+        Assert.IsTrue(Staging.Take(FileId, Blob), 'The new file is staged.');
+        Blob.CreateInStream(InStr, TextEncoding::UTF8);
+        InStr.Read(Result);
+    end;
+
+    local procedure Change654(Id: Guid; Version: Integer; LinesJson: Text; RemoveJson: Text): JsonObject
+    var
+        Request: JsonObject;
+        Token: JsonToken;
+    begin
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('version', Version);
+        if LinesJson <> '' then begin
+            Token.ReadFrom(LinesJson);
+            Request.Add('lines', Token);
+        end;
+        if RemoveJson <> '' then begin
+            Token.ReadFrom(RemoveJson);
+            Request.Add('remove', Token);
+        end;
+        exit(CallInLanguage("Message Type ori"::"Orchestrator.Playbook.UpdateRun", Request, GlobalLanguage()));
+    end;
+
+    local procedure AssertRemovalRefused(Id: Guid; LinesJson: Text; RemoveJson: Text; English: Text; Icelandic: Text)
+    var
+        Response: JsonObject;
+        Before: Text;
+    begin
+        Before := Snapshot(Id);
+        Response := Change654(Id, VersionOf(Id), LinesJson, RemoveJson);
+        Assert.AreEqual('Error', Response.GetText('status'), 'Refused: ' + LinesJson + RemoveJson);
+        AssertHasText(Response.GetText('error'), English, Icelandic);
+        Assert.AreNotEqual('', Response.GetText('nextStep'), 'A refusal says what to do next.');
+        Assert.AreEqual(Before, Snapshot(Id), 'Nothing changed.');
     end;
 
     local procedure CleanLines()

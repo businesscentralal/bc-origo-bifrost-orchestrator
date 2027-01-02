@@ -10,6 +10,16 @@
 - No new product objects, permissions or message types. Test objects: report 96452 `Test Marker Report ori` and permission set 96429 `Orch T MarkInd ori`.
 ## Unreleased — #529 (rights test for Orchestrator.EventSetup.Get)
 - Tests only, no change for users: `M19_EventSetupGet_Refused` in 96414 dispatches the type in 1033 and 1039 as a caller without the right to the Document Sent settings, then with read on that one table. Test permission set 96437 `Orch T EventDoc ori`.
+## Unreleased — #654 (confirmation step: remove lines and edit allowed columns in a staged file)
+- New settings on a Wait for Confirmation step: **Editable File**, **Lines May Be Removed**, **Shown Properties**, **Total Property** and **Total By** (fields 184–188). The list can be inside a staged JSON file, which is held with the run; confirming makes a new file with the lines that are left and the changed values. A file without changes keeps its exact bytes.
+- `Orchestrator.Playbook.UpdateRun` takes `remove`, the complete list of line keys that are out; `lines` is now optional. The answer adds `removedLines` and `remaining`. `GetRun` adds `mayRemove`, `shown`, `removed`, `removedCount`, `remaining` and `totals`. Later steps read `@<step>.data` and `@<step>.removed`.
+- **Prepared Lines** shows the shown properties, the editable ones and the line key, with totals, lines left, **Remove Lines** and **Put Back Lines**, a **Search** field, and filters on the columns.
+- The limit of 1,000 lines of #560 is removed (Gunnar, 01.01.2027). The limit of 1,000 choices of a question is unchanged.
+- In a changed file the way a number is written may differ (1500.00 comes back with one decimal), and a number with more than about 15 significant digits can lose digits (20 digits keep 17), also in a line that was not changed; write such values as text.
+- A number in Total Property that is too large to add up (more than 999,999,999,999,999.99 in all) stops the step before it waits, and is refused in an update. Total By masks secret-like properties inside an object or a list. When `GetRun` is above 1 MB only because of the workspace or the files, the refusal says to use `include ["editable"]`. **Prepared Lines** opens also when a shown number is larger than Business Central can format.
+- `GetRun` keeps large grouped totals from blocking line pages: `editable.totalsCount` always counts all groups; `editable.totals` is complete or omitted with a translated next step before size refusals. Read all groups through `include ["totals"]` alone, with `skip`/`take` and version-aware paging. Group labels are cut after masking to 250 characters, with `byCut` and `linePosition` to read the full value, without merging equal prefixes. No page or permission changes.
+- New table 10035109 `Playbook Prepared Line ori` (temporary). Tests `L654_*` in 96407.
+- The playbook help describes the new settings, with a payment file as the example, and suggests at most 10,000 lines in a file and 5,000 in the workspace, from measured times.
 
 ## Unreleased — #652 (Close Abandoned Runs closes only runs the list shows)
 - **Close Abandoned Runs** in the Playbook Execution Log keeps the filters and marks of the list. Before, a filter on Status or Started At was replaced, and a list opened from **Runs to Confirm** was not respected, so runs the list did not show were closed.

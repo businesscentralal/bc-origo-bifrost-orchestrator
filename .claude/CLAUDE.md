@@ -20,6 +20,7 @@ Tests: 96400-96499 (moved 2026-09-05 from the originally proposed 96300-96399: t
   96300-96399 on bc28-is/bc28-w1. Legacy Orchestrator test range was 93000-93099.)
 
 ### Object IDs in use / free
+- #654: table 10035109 `Playbook Prepared Line ori` (temporary), fields 184–188 on `Playbook Step ori`. Tests `L654_*` extend 96407.
 - #552: no product objects; test report 96452 `Test Marker Report ori` and permission set 96429 `Orch T MarkInd ori`.
 - #623: test permission set 96435 `Orch T AppSet ori` grants only direct NAV App Setting read for the restricted Telegram setup-refusal caller. Tests extend 96422 and 96452.
 - #600: page 10035111 `Playbook Confirm Details ori`. Tests `AC600_*` extend 96407 (no free test codeunit ID).

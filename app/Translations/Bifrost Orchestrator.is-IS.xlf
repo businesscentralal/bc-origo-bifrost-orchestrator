@@ -2493,6 +2493,96 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Tímasett</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook ori - Field Scheduled - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 262800502 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Prepared Line</source>
+          <target>Tilbúin lína</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilbúin lína</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Prepared Line ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 262800502 - Field 512627881 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Column 1</source>
+          <target>Dálkur 1</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Dálkur 1</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Prepared Line ori - Field Column 1 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 262800502 - Field 1129043753 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Column 10</source>
+          <target>Dálkur 10</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Dálkur 10</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Prepared Line ori - Field Column 10 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 262800502 - Field 4169898560 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Column 2</source>
+          <target>Dálkur 2</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Dálkur 2</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Prepared Line ori - Field Column 2 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 262800502 - Field 3532201943 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Column 3</source>
+          <target>Dálkur 3</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Dálkur 3</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Prepared Line ori - Field Column 3 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 262800502 - Field 3701110966 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Column 4</source>
+          <target>Dálkur 4</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Dálkur 4</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Prepared Line ori - Field Column 4 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 262800502 - Field 3063414349 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Column 5</source>
+          <target>Dálkur 5</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Dálkur 5</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Prepared Line ori - Field Column 5 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 262800502 - Field 2425717732 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Column 6</source>
+          <target>Dálkur 6</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Dálkur 6</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Prepared Line ori - Field Column 6 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 262800502 - Field 1788021115 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Column 7</source>
+          <target>Dálkur 7</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Dálkur 7</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Prepared Line ori - Field Column 7 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 262800502 - Field 343718858 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Column 8</source>
+          <target>Dálkur 8</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Dálkur 8</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Prepared Line ori - Field Column 8 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 262800502 - Field 4000989537 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Column 9</source>
+          <target>Dálkur 9</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Dálkur 9</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Prepared Line ori - Field Column 9 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 262800502 - Field 2816937778 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Found</source>
+          <target>Fannst</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fannst</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Prepared Line ori - Field Found - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 262800502 - Field 2969235611 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Line Key</source>
+          <target>Lykill línu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lykill línu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Prepared Line ori - Field Line Key - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 262800502 - Field 3320823955 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Line No.</source>
+          <target>Línunr.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Línunr.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Prepared Line ori - Field Line No. - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 262800502 - Field 513339096 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Status</source>
+          <target>Staða</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staða</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Prepared Line ori - Field Status - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 3574353554 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Reject Run Right</source>
           <target>Heimild til að hafna keyrslu</target>
@@ -2751,10 +2841,22 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Óvirkt</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Disabled - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 2765449796 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the staging id of a staged JSON file whose list may be changed before the run is confirmed, for example @20.stagingId. Editable List is then the name of the list inside the file, or empty when the file is a list. Leave blank when the list is in the workspace.</source>
+          <target>Tilgreinir sviðsetningarauðkenni JSON-skrár með lista sem má breyta áður en keyrslan er staðfest, til dæmis @20.stagingId. Breytanlegur listi er þá heiti listans í skránni, eða auður þegar skráin er sjálf listi. Skildu eftir autt þegar listinn er í vinnusvæðinu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir sviðsetningarauðkenni JSON-skrár með lista sem má breyta áður en keyrslan er staðfest, til dæmis @20.stagingId. Breytanlegur listi er þá heiti listans í skránni, eða auður þegar skráin er sjálf listi. Skildu eftir autt þegar listinn er í vinnusvæðinu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Editable File - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 2765449796 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Editable File</source>
+          <target>Breytanleg skrá</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Breytanleg skrá</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Editable File - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 2378468741 - Field 1272320056 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the workspace list of objects that may be changed before the run is confirmed, for example @50.result. At most 1,000 lines. Later steps read it as @&lt;step&gt;.data. Leave blank when nothing may be changed.</source>
-          <target>Tilgreinir lista af hlutum í vinnusvæðinu sem má breyta áður en keyrslan er staðfest, til dæmis @50.result. Í mesta lagi 1.000 línur. Síðari skref lesa hann sem @&lt;skref&gt;.data. Skildu eftir autt þegar engu má breyta.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir lista af hlutum í vinnusvæðinu sem má breyta áður en keyrslan er staðfest, til dæmis @50.result. Í mesta lagi 1.000 línur. Síðari skref lesa hann sem @&lt;skref&gt;.data. Skildu eftir autt þegar engu má breyta.</note>
+          <source>Specifies the workspace list of objects that may be changed before the run is confirmed, for example @50.result. With Editable File it is the name of the list inside the file. Later steps read it as @&lt;step&gt;.data. Leave blank when nothing may be changed.</source>
+          <target>Tilgreinir lista af hlutum í vinnusvæðinu sem má breyta áður en keyrslan er staðfest, til dæmis @50.result. Með breytanlegri skrá er það heiti listans í skránni. Síðari skref lesa hann sem @&lt;skref&gt;.data. Skildu eftir autt þegar engu má breyta.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir lista af hlutum í vinnusvæðinu sem má breyta áður en keyrslan er staðfest, til dæmis @50.result. Með breytanlegri skrá er það heiti listans í skránni. Síðari skref lesa hann sem @&lt;skref&gt;.data. Skildu eftir autt þegar engu má breyta.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Editable List - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 2378468741 - Field 1272320056 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -2816,6 +2918,18 @@
           <target>Lykill línu</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Lykill línu</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Line Key - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 1088060447 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies whether lines can be taken out of the list before the run is confirmed. Lines can never be added.</source>
+          <target>Tilgreinir hvort taka megi línur úr listanum áður en keyrslan er staðfest. Aldrei er hægt að bæta við línum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort taka megi línur úr listanum áður en keyrslan er staðfest. Aldrei er hægt að bæta við línum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Lines May Be Removed - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 1088060447 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Lines May Be Removed</source>
+          <target>Fjarlægja má línur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fjarlægja má línur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Lines May Be Removed - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 2378468741 - Field 4132915318 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the largest number of attempts, from 2 to 1,000. The first run is attempt 1. All attempts must fit within 7 days. When they are used up, the step fails and takes its failure path.</source>
@@ -2919,6 +3033,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Reyna þar til lokið</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Retry Until Done - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 3234527424 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the properties of a line that are shown but cannot be changed, separated by commas, in the order they are shown.</source>
+          <target>Tilgreinir þær eigindir línu sem sjást en ekki er hægt að breyta, aðskildar með kommum, í þeirri röð sem þær birtast.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir þær eigindir línu sem sjást en ekki er hægt að breyta, aðskildar með kommum, í þeirri röð sem þær birtast.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Shown Properties - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 3234527424 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Shown Properties</source>
+          <target>Sýndar eigindir</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýndar eigindir</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Shown Properties - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 2378468741 - Field 2550960809 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Skip If Step Failed</source>
           <target>Sleppa ef skref mistókst</target>
@@ -2972,6 +3098,30 @@
           <target>Slóðir samantektar</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Slóðir samantektar</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Summary Paths - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 564731539 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies a property, for example Currency, so that one total is shown for each of its values. Needs Total Property.</source>
+          <target>Tilgreinir eigind, til dæmis Currency, svo ein samtala birtist fyrir hvert gildi hennar. Krefst samtölueigindar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir eigind, til dæmis Currency, svo ein samtala birtist fyrir hvert gildi hennar. Krefst samtölueigindar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Total By - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 564731539 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Total By</source>
+          <target>Samtala eftir</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Samtala eftir</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Total By - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 1596741079 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies a number property that is summed over the lines that are left. Leave blank for no total.</source>
+          <target>Tilgreinir tölueigind sem lögð er saman yfir þær línur sem eftir eru. Skildu eftir autt til að sleppa samtölu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir tölueigind sem lögð er saman yfir þær línur sem eftir eru. Skildu eftir autt til að sleppa samtölu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Total Property - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 1596741079 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Total Property</source>
+          <target>Samtölueigind</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Samtölueigind</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Total Property - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Playbook Transform</source>
@@ -7107,11 +7257,23 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Lestu keyrsluna þína með Orchestrator.Playbook.GetRun og kallaðu síðan beint á Resume sem upphafsnotandi.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType DirectNextTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2562596661 - NamedType 1143857785" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The answer is larger than 1 MB, but the lines fit without the workspace and the files. Send the call again with include ["editable"] and the same skip and take. The run is still waiting.</source>
+          <target>Svarið er stærra en 1 MB en línurnar rúmast án vinnusvæðisins og skránna. Sendu kallið aftur með include ["editable"] og sama skip og take. Keyrslan bíður enn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Svarið er stærra en 1 MB en línurnar rúmast án vinnusvæðisins og skránna. Sendu kallið aftur með include ["editable"] og sama skip og take. Keyrslan bíður enn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType EditableAloneTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2562596661 - NamedType 321589460" size-unit="char" translate="yes" xml:space="preserve">
           <source>instanceId must be a non-empty GUID.</source>
           <target>instanceId verður að vera gilt GUID-auðkenni.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=instanceId verður að vera gilt GUID-auðkenni.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType IdErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2562596661 - NamedType 1120175581" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Line %1 of the list does not fit in an answer of 1 MB. Open Prepared Lines in Business Central to see it. The run is still waiting.</source>
+          <target>Lína %1 í listanum rúmast ekki í 1 MB svari. Opnaðu Tilbúnar línur í Business Central til að sjá hana. Keyrslan bíður enn.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = position of the line, is-IS=Lína %1 í listanum rúmast ekki í 1 MB svari. Opnaðu Tilbúnar línur í Business Central til að sjá hana. Keyrslan bíður enn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType LargeLineTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 2562596661 - NamedType 1794382029" size-unit="char" translate="yes" xml:space="preserve">
           <source>The step log answer is larger than 1 MB. Request fewer entries with take. Download a single entry that is too large on the run card.</source>
@@ -7154,6 +7316,18 @@
           <target>stepNo aðeins með include stepLog</target>
           <note from="Developer" annotates="general" priority="2">is-IS=stepNo aðeins með include stepLog</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType StepNoOnlyTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2562596661 - NamedType 973819868" size-unit="char" translate="yes" xml:space="preserve">
+          <source>include totals must be used alone and without stagingId</source>
+          <target>include totals verður að vera eitt og sér og án stagingId</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=include totals verður að vera eitt og sér og án stagingId</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType TotalsAloneTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2562596661 - NamedType 1635313234" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Totals are omitted because of the answer size. Read them with include ["totals"], using skip and take to page the groups.</source>
+          <target>Samtölum er sleppt vegna stærðar svarsins. Lestu þær með include ["totals"] og notaðu skip og take til að fletta hópunum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Samtölum er sleppt vegna stærðar svarsins. Lestu þær með include ["totals"] og notaðu skip og take til að fletta hópunum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType TotalsNextTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 2562596661 - NamedType 1668614503" size-unit="char" translate="yes" xml:space="preserve">
           <source>The run is unknown or is not waiting for confirmation.</source>
@@ -7383,6 +7557,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = received value|is-IS=Gildið %1 er ekki skjal. Notaðu SalesQuote, SalesOrder, SalesInvoice, SalesCreditMemo, SalesShipment eða PurchaseOrder.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Doc Sent ori - NamedType UnknownDocumentErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 4008197980 - NamedType 2454471179" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The line with %1 %2 is removed, so it cannot be changed. Put it back first.</source>
+          <target>Línan með %1 %2 er fjarlægð og því er ekki hægt að breyta henni. Settu hana fyrst aftur inn.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = line key property, %2 = its value, is-IS=Línan með %1 %2 er fjarlægð og því er ekki hægt að breyta henni. Settu hana fyrst aftur inn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType ChangeRemovedErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 4008197980 - NamedType 1165349795" size-unit="char" translate="yes" xml:space="preserve">
           <source>Nothing was changed. Correct the entry and send the whole call again.</source>
           <target>Engu var breytt. Leiðréttu færsluna og sendu allt kallið aftur.</target>
@@ -7400,6 +7580,24 @@
           <target>Færsla %1 í lines er ekki hlutur.</target>
           <note from="Developer" annotates="general" priority="2">%1 = position in the request, is-IS=Færsla %1 í lines er ekki hlutur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType EntryShapeErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4008197980 - NamedType 2531069726" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The file of step %1 is not JSON with the list %2.</source>
+          <target>Skráin í skrefi %1 er ekki JSON með listanum %2.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step number, %2 = name of the list, is-IS=Skráin í skrefi %1 er ekki JSON með listanum %2.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType FileContentErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4008197980 - NamedType 1358721492" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Editable File of step %1 is %2. It must give exactly one staging id.</source>
+          <target>Breytanleg skrá í skrefi %1 er %2. Hún verður að gefa nákvæmlega eitt sviðsetningarauðkenni.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step number, %2 = path, is-IS=Breytanleg skrá í skrefi %1 er %2. Hún verður að gefa nákvæmlega eitt sviðsetningarauðkenni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType FileCountErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4008197980 - NamedType 1037894258" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Editable List of step %1 is %2. With Editable File, write the name of one list in the file, without @ and dots, or leave it empty.</source>
+          <target>Breytanlegur listi í skrefi %1 er %2. Með breytanlegri skrá skaltu skrifa heiti eins lista í skránni, án @ og punkta, eða skilja reitinn eftir auðan.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step number, %2 = name, is-IS=Breytanlegur listi í skrefi %1 er %2. Með breytanlegri skrá skaltu skrifa heiti eins lista í skránni, án @ og punkta, eða skilja reitinn eftir auðan.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType FileListNameErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 4008197980 - NamedType 2239802245" size-unit="char" translate="yes" xml:space="preserve">
           <source>Line Key of step %1 is "%2". Use the name of one property of a line, without dots.</source>
@@ -7443,6 +7641,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = the mask, is-IS=%1 stendur fyrir hulið gildi og ekki er hægt að skrifa það til baka.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType MaskTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 4008197980 - NamedType 3617419437" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%2 of step %1 has the name %3. Use names of properties of a line, without dots, each one once.</source>
+          <target>%2 í skrefi %1 er með heitið %3. Notaðu heiti eiginda línu, án punkta, hvert einu sinni.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step number, %2 = setting, %3 = property name, is-IS=%2 í skrefi %1 er með heitið %3. Notaðu heiti eiginda línu, án punkta, hvert einu sinni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType NameInvalidErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 4008197980 - NamedType 3077414986" size-unit="char" translate="yes" xml:space="preserve">
           <source>it must be true or false.</source>
           <target>það verður að vera true eða false.</target>
@@ -7473,6 +7677,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=ekki er hægt að nota hlut eða lista.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType NestedTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 4008197980 - NamedType 4097607781" size-unit="char" translate="yes" xml:space="preserve">
+          <source>With the new value the numbers in %1 are too large to add up.</source>
+          <target>Með nýja gildinu eru tölurnar í %1 of stórar til að leggja saman.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = property name, is-IS=Með nýja gildinu eru tölurnar í %1 of stórar til að leggja saman.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType NewSumTooLargeErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 4008197980 - NamedType 3359697259" size-unit="char" translate="yes" xml:space="preserve">
           <source>lines must be a list with at least one changed line.</source>
           <target>lines verður að vera listi með að minnsta kosti einni breyttri línu.</target>
@@ -7491,6 +7701,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Svaraðu keyrslunni með Orchestrator.Playbook.Resume. Höfundur tilgreinir breytanlegan lista í staðfestingarskrefinu til að leyfa breytingar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType NoListNextTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 4008197980 - NamedType 1427266304" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Every line is removed, so there is nothing to confirm. Put at least one line back or reject the run. The run is still waiting.</source>
+          <target>Allar línur eru fjarlægðar og því er ekkert að staðfesta. Settu að minnsta kosti eina línu aftur inn eða hafnaðu keyrslunni. Keyrslan bíður enn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Allar línur eru fjarlægðar og því er ekkert að staðfesta. Settu að minnsta kosti eina línu aftur inn eða hafnaðu keyrslunni. Keyrslan bíður enn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType NoneLeftErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 4008197980 - NamedType 1566103418" size-unit="char" translate="yes" xml:space="preserve">
           <source>The property %3 in the line with %1 %2 may not be changed.</source>
           <target>Ekki má breyta eigindinni %3 í línunni með %1 %2.</target>
@@ -7502,6 +7718,12 @@
           <target>Línan með %1 %2 nefnir enga eigind til að breyta.</target>
           <note from="Developer" annotates="general" priority="2">%1 = line key property, %2 = its value, is-IS=Línan með %1 %2 nefnir enga eigind til að breyta.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType NothingInLineErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4008197980 - NamedType 432639656" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send lines, remove or both.</source>
+          <target>Sendu lines, remove eða hvort tveggja.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu lines, remove eða hvort tveggja.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType NothingSentErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 4008197980 - NamedType 3373200382" size-unit="char" translate="yes" xml:space="preserve">
           <source>The editable list %2 of step %1 is not a list of objects.</source>
@@ -7526,6 +7748,18 @@
           <target>null er ekki gildi. Slepptu eigindinni til að halda henni óbreyttri.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=null er ekki gildi. Slepptu eigindinni til að halda henni óbreyttri.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType NullTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4008197980 - NamedType 1205975830" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the number is too large to add up.</source>
+          <target>talan er of stór til að leggja saman.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=talan er of stór til að leggja saman.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType NumberTooLargeTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4008197980 - NamedType 2875918645" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%2 of step %1 names %3, which is on no line of the list.</source>
+          <target>%2 í skrefi %1 nefnir %3 sem er ekki í neinni línu listans.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step number, %2 = setting, %3 = property name, is-IS=%2 í skrefi %1 nefnir %3 sem er ekki í neinni línu listans.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType OnNoLineErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 4008197980 - NamedType 1815143435" size-unit="char" translate="yes" xml:space="preserve">
           <source>Editable List of step %1 is %2. Use one workspace path that starts with @, for example @50.result.</source>
@@ -7563,17 +7797,77 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Lestu editable með Orchestrator.Playbook.GetRun og sendu síðan kallið aftur með útgáfunni þaðan.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType ReadNextTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 4008197980 - NamedType 1390169729" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Entry %1 in remove is not a %2 as a text or a whole number.</source>
+          <target>Færsla %1 í remove er ekki %2 sem texti eða heiltala.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = position in the request, %2 = line key property, is-IS=Færsla %1 í remove er ekki %2 sem texti eða heiltala.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType RemoveEntryErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4008197980 - NamedType 4083508178" size-unit="char" translate="yes" xml:space="preserve">
+          <source>This confirmation step does not allow lines to be removed.</source>
+          <target>Þetta staðfestingarskref leyfir ekki að línur séu fjarlægðar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þetta staðfestingarskref leyfir ekki að línur séu fjarlægðar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType RemoveNotAllowedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4008197980 - NamedType 1802452488" size-unit="char" translate="yes" xml:space="preserve">
+          <source>remove must be a list of line keys.</source>
+          <target>remove verður að vera listi af línulyklum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=remove verður að vera listi af línulyklum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType RemoveShapeErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4008197980 - NamedType 868078121" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The line with %1 %2 is in remove more than once.</source>
+          <target>Línan með %1 %2 er oftar en einu sinni í remove.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = line key property, %2 = its value, is-IS=Línan með %1 %2 er oftar en einu sinni í remove.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType RemoveTwiceErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4008197980 - NamedType 2029033877" size-unit="char" translate="yes" xml:space="preserve">
+          <source>There is no line with %1 %2 to remove.</source>
+          <target>Engin lína með %1 %2 er til að fjarlægja.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = line key property, %2 = its value, is-IS=Engin lína með %1 %2 er til að fjarlægja.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType RemoveUnknownErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 4008197980 - NamedType 2330502080" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1 uses the property %2 in its editable list. A property with such a name is masked, so nobody could see what they change or confirm.</source>
           <target>Skref %1 notar eigindina %2 í breytanlega listanum. Eigind með slíku heiti er hulin og því gæti enginn séð hverju er breytt eða hvað er staðfest.</target>
           <note from="Developer" annotates="general" priority="2">%1 = step number, %2 = property name, is-IS=Skref %1 notar eigindina %2 í breytanlega listanum. Eigind með slíku heiti er hulin og því gæti enginn séð hverju er breytt eða hvað er staðfest.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType SecretNameErr</note>
         </trans-unit>
-        <trans-unit id="Codeunit 4008197980 - NamedType 3968869190" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The editable list %2 of step %1 has %3 lines. The largest number is %4.</source>
-          <target>Breytanlegi listinn %2 í skrefi %1 er með %3 línur. Hámarkið er %4.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step number, %2 = path, %3 = number of lines, %4 = largest number, is-IS=Breytanlegi listinn %2 í skrefi %1 er með %3 línur. Hámarkið er %4.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType TooManyErr</note>
+        <trans-unit id="Codeunit 4008197980 - NamedType 2219478629" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 has Lines May Be Removed, Shown Properties, Total Property or Total By but no Editable List or Editable File.</source>
+          <target>Skref %1 er með Fjarlægja má línur, Sýndar eigindir, Samtölueigind eða Samtala eftir en engan breytanlegan lista eða breytanlega skrá.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step number, is-IS=Skref %1 er með Fjarlægja má línur, Sýndar eigindir, Samtölueigind eða Samtala eftir en engan breytanlegan lista eða breytanlega skrá.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType SettingsNoListErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4008197980 - NamedType 279525138" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 names %2 both in Shown Properties and in Editable Properties.</source>
+          <target>Skref %1 nefnir %2 bæði í sýndum og breytanlegum eigindum.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step number, %2 = property name, is-IS=Skref %1 nefnir %2 bæði í sýndum og breytanlegum eigindum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType ShownEditableErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4008197980 - NamedType 825534105" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The numbers in %2 in the list of step %1 are too large to add up, so there can be no total.</source>
+          <target>Tölurnar í %2 í listanum í skrefi %1 eru of stórar til að leggja saman og því er engin samtala möguleg.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step number, %2 = property name, is-IS=Tölurnar í %2 í listanum í skrefi %1 eru of stórar til að leggja saman og því er engin samtala möguleg.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType SumTooLargeErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4008197980 - NamedType 2956387248" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 has Total By but no Total Property.</source>
+          <target>Skref %1 er með Samtala eftir en enga samtölueigind.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step number, is-IS=Skref %1 er með Samtala eftir en enga samtölueigind.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType TotalByErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4008197980 - NamedType 603785099" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Line %2 of the list of step %1 has a value in %3 that is not a number, so there can be no total.</source>
+          <target>Lína %2 í listanum í skrefi %1 er með gildi í %3 sem er ekki tala og því er engin samtala möguleg.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step number, %2 = position of the line, %3 = property name, is-IS=Lína %2 í listanum í skrefi %1 er með gildi í %3 sem er ekki tala og því er engin samtala möguleg.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType TotalNotNumberErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4008197980 - NamedType 3696014906" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Line %2 of the list of step %1 has a number in %3 that is too large to add up, so there can be no total.</source>
+          <target>Lína %2 í listanum í skrefi %1 er með tölu í %3 sem er of stór til að leggja saman og því er engin samtala möguleg.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step number, %2 = position of the line, %3 = property name, is-IS=Lína %2 í listanum í skrefi %1 er með tölu í %3 sem er of stór til að leggja saman og því er engin samtala möguleg.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Lines ori - NamedType TotalTooLargeErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 4008197980 - NamedType 1171719781" size-unit="char" translate="yes" xml:space="preserve">
           <source>There is no line with %1 %2. Lines cannot be added.</source>
@@ -7634,6 +7928,12 @@
           <target>Breyttu reitnum Breytanlegar eigindir í skrefinu, til dæmis í accountNo,description.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Breyttu reitnum Breytanlegar eigindir í skrefinu, til dæmis í accountNo,description.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Verify ori - NamedType PropertiesNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3454968374 - NamedType 3877738526" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Change Shown Properties, Total Property or Total By on the step.</source>
+          <target>Breyttu reitnum Sýndar eigindir, Samtölueigind eða Samtala eftir í skrefinu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Breyttu reitnum Sýndar eigindir, Samtölueigind eða Samtala eftir í skrefinu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Verify ori - NamedType ShownNextTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 3454968374 - NamedType 3726491120" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1 takes its editable list from step %2, which is disabled.</source>
@@ -16041,70 +16341,106 @@
           <note from="Developer" annotates="general" priority="2">is-IS=(autt)</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - NamedType EmptyTxt</note>
         </trans-unit>
+        <trans-unit id="Page 3068346755 - NamedType 3786739965" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The filters on the columns were cleared because other columns are shown. Check which lines are selected before you remove any.</source>
+          <target>Afmarkanir á dálkunum voru hreinsaðar því nú sjást aðrir dálkar. Athugaðu hvaða línur eru valdar áður en þú fjarlægir línur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Afmarkanir á dálkunum voru hreinsaðar því nú sjást aðrir dálkar. Athugaðu hvaða línur eru valdar áður en þú fjarlægir línur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - NamedType FiltersClearedTxt</note>
+        </trans-unit>
+        <trans-unit id="Page 3068346755 - NamedType 3850416522" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1 of %2</source>
+          <target>%1 af %2</target>
+          <note from="Developer" annotates="general" priority="2">%1 = lines left, %2 = all lines, is-IS=%1 af %2</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - NamedType LinesLeftTxt</note>
+        </trans-unit>
+        <trans-unit id="Page 3068346755 - NamedType 2802640550" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Removed</source>
+          <target>Fjarlægð</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fjarlægð</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - NamedType RemovedTxt</note>
+        </trans-unit>
         <trans-unit id="Page 3068346755 - NamedType 1231667559" size-unit="char" translate="yes" xml:space="preserve">
           <source>%1–%2 of %3</source>
           <target>%1–%2 af %3</target>
           <note from="Developer" annotates="general" priority="2">%1 = first column, %2 = last column, %3 = number of properties, is-IS=%1–%2 af %3</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - NamedType ShownTxt</note>
         </trans-unit>
+        <trans-unit id="Page 3068346755 - NamedType 309314094" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Total %1</source>
+          <target>Samtals %1</target>
+          <note from="Developer" annotates="general" priority="2">%1 = property name, is-IS=Samtals %1</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - NamedType TotalTxt</note>
+        </trans-unit>
+        <trans-unit id="Page 3068346755 - Control 1935719439 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies a text to look for in the line key and in the columns that are shown now. Only lines with the text are listed, and Remove Lines and Put Back Lines work on those you select. Clear the field to see every line.</source>
+          <target>Tilgreinir texta sem leitað er að í lykli línu og í þeim dálkum sem sjást núna. Aðeins línur með textanum sjást á listanum og aðgerðirnar Fjarlægja línur og Setja línur aftur inn ná til þeirra sem þú velur. Hreinsaðu reitinn til að sjá allar línur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir texta sem leitað er að í lykli línu og í þeim dálkum sem sjást núna. Aðeins línur með textanum sjást á listanum og aðgerðirnar Fjarlægja línur og Setja línur aftur inn ná til þeirra sem þú velur. Hreinsaðu reitinn til að sjá allar línur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - Control SearchFor - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3068346755 - Control 1935719439 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Search</source>
+          <target>Leita</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Leita</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - Control SearchFor - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Page 3068346755 - Control 2416284977 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies a value of the line that you can change. A changed value is shown in bold and colour. Choose the button in the field to see the original value.</source>
-          <target>Tilgreinir gildi línunnar sem þú getur breytt. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gildi línunnar sem þú getur breytt. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</note>
+          <source>Specifies a value of the line. Only the properties that the playbook allows can be changed. A changed value is shown in bold and colour. Choose the button in the field to see the original value.</source>
+          <target>Tilgreinir gildi línunnar. Aðeins er hægt að breyta þeim eigindum sem keðjan leyfir. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gildi línunnar. Aðeins er hægt að breyta þeim eigindum sem keðjan leyfir. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - Control Column1 - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 3068346755 - Control 827396561 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies a value of the line that you can change. A changed value is shown in bold and colour. Choose the button in the field to see the original value.</source>
-          <target>Tilgreinir gildi línunnar sem þú getur breytt. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gildi línunnar sem þú getur breytt. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</note>
+          <source>Specifies a value of the line. Only the properties that the playbook allows can be changed. A changed value is shown in bold and colour. Choose the button in the field to see the original value.</source>
+          <target>Tilgreinir gildi línunnar. Aðeins er hægt að breyta þeim eigindum sem keðjan leyfir. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gildi línunnar. Aðeins er hægt að breyta þeim eigindum sem keðjan leyfir. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - Control Column10 - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 3068346755 - Control 1778588360 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies a value of the line that you can change. A changed value is shown in bold and colour. Choose the button in the field to see the original value.</source>
-          <target>Tilgreinir gildi línunnar sem þú getur breytt. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gildi línunnar sem þú getur breytt. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</note>
+          <source>Specifies a value of the line. Only the properties that the playbook allows can be changed. A changed value is shown in bold and colour. Choose the button in the field to see the original value.</source>
+          <target>Tilgreinir gildi línunnar. Aðeins er hægt að breyta þeim eigindum sem keðjan leyfir. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gildi línunnar. Aðeins er hægt að breyta þeim eigindum sem keðjan leyfir. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - Control Column2 - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 3068346755 - Control 1140891743 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies a value of the line that you can change. A changed value is shown in bold and colour. Choose the button in the field to see the original value.</source>
-          <target>Tilgreinir gildi línunnar sem þú getur breytt. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gildi línunnar sem þú getur breytt. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</note>
+          <source>Specifies a value of the line. Only the properties that the playbook allows can be changed. A changed value is shown in bold and colour. Choose the button in the field to see the original value.</source>
+          <target>Tilgreinir gildi línunnar. Aðeins er hægt að breyta þeim eigindum sem keðjan leyfir. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gildi línunnar. Aðeins er hægt að breyta þeim eigindum sem keðjan leyfir. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - Control Column3 - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 3068346755 - Control 1309800766 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies a value of the line that you can change. A changed value is shown in bold and colour. Choose the button in the field to see the original value.</source>
-          <target>Tilgreinir gildi línunnar sem þú getur breytt. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gildi línunnar sem þú getur breytt. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</note>
+          <source>Specifies a value of the line. Only the properties that the playbook allows can be changed. A changed value is shown in bold and colour. Choose the button in the field to see the original value.</source>
+          <target>Tilgreinir gildi línunnar. Aðeins er hægt að breyta þeim eigindum sem keðjan leyfir. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gildi línunnar. Aðeins er hægt að breyta þeim eigindum sem keðjan leyfir. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - Control Column4 - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 3068346755 - Control 672104149 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies a value of the line that you can change. A changed value is shown in bold and colour. Choose the button in the field to see the original value.</source>
-          <target>Tilgreinir gildi línunnar sem þú getur breytt. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gildi línunnar sem þú getur breytt. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</note>
+          <source>Specifies a value of the line. Only the properties that the playbook allows can be changed. A changed value is shown in bold and colour. Choose the button in the field to see the original value.</source>
+          <target>Tilgreinir gildi línunnar. Aðeins er hægt að breyta þeim eigindum sem keðjan leyfir. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gildi línunnar. Aðeins er hægt að breyta þeim eigindum sem keðjan leyfir. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - Control Column5 - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 3068346755 - Control 34407532 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies a value of the line that you can change. A changed value is shown in bold and colour. Choose the button in the field to see the original value.</source>
-          <target>Tilgreinir gildi línunnar sem þú getur breytt. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gildi línunnar sem þú getur breytt. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</note>
+          <source>Specifies a value of the line. Only the properties that the playbook allows can be changed. A changed value is shown in bold and colour. Choose the button in the field to see the original value.</source>
+          <target>Tilgreinir gildi línunnar. Aðeins er hægt að breyta þeim eigindum sem keðjan leyfir. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gildi línunnar. Aðeins er hægt að breyta þeim eigindum sem keðjan leyfir. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - Control Column6 - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 3068346755 - Control 3691678211 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies a value of the line that you can change. A changed value is shown in bold and colour. Choose the button in the field to see the original value.</source>
-          <target>Tilgreinir gildi línunnar sem þú getur breytt. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gildi línunnar sem þú getur breytt. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</note>
+          <source>Specifies a value of the line. Only the properties that the playbook allows can be changed. A changed value is shown in bold and colour. Choose the button in the field to see the original value.</source>
+          <target>Tilgreinir gildi línunnar. Aðeins er hægt að breyta þeim eigindum sem keðjan leyfir. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gildi línunnar. Aðeins er hægt að breyta þeim eigindum sem keðjan leyfir. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - Control Column7 - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 3068346755 - Control 3860587234 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies a value of the line that you can change. A changed value is shown in bold and colour. Choose the button in the field to see the original value.</source>
-          <target>Tilgreinir gildi línunnar sem þú getur breytt. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gildi línunnar sem þú getur breytt. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</note>
+          <source>Specifies a value of the line. Only the properties that the playbook allows can be changed. A changed value is shown in bold and colour. Choose the button in the field to see the original value.</source>
+          <target>Tilgreinir gildi línunnar. Aðeins er hægt að breyta þeim eigindum sem keðjan leyfir. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gildi línunnar. Aðeins er hægt að breyta þeim eigindum sem keðjan leyfir. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - Control Column8 - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 3068346755 - Control 3222890617 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies a value of the line that you can change. A changed value is shown in bold and colour. Choose the button in the field to see the original value.</source>
-          <target>Tilgreinir gildi línunnar sem þú getur breytt. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gildi línunnar sem þú getur breytt. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</note>
+          <source>Specifies a value of the line. Only the properties that the playbook allows can be changed. A changed value is shown in bold and colour. Choose the button in the field to see the original value.</source>
+          <target>Tilgreinir gildi línunnar. Aðeins er hægt að breyta þeim eigindum sem keðjan leyfir. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gildi línunnar. Aðeins er hægt að breyta þeim eigindum sem keðjan leyfir. Breytt gildi er feitletrað og í lit. Veldu hnappinn í reitnum til að sjá upphaflega gildið.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - Control Column9 - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 3068346755 - Control 3800421123 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
@@ -16112,6 +16448,18 @@
           <target>Tilgreinir gildið sem auðkennir línuna.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gildið sem auðkennir línuna.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - Control LineKey - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3068346755 - Control 1386256630 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies whether the line is removed. A removed line is not part of what is confirmed, and you can put it back until the run is confirmed.</source>
+          <target>Tilgreinir hvort línan er fjarlægð. Fjarlægð lína er ekki hluti af því sem er staðfest og hægt er að setja hana aftur inn þar til keyrslan er staðfest.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort línan er fjarlægð. Fjarlægð lína er ekki hluti af því sem er staðfest og hægt er að setja hana aftur inn þar til keyrslan er staðfest.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - Control LineStatus - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3068346755 - Control 1386256630 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Status</source>
+          <target>Staða</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staða</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - Control LineStatus - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 3068346755 - Control 2950050790 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies why the page opened again and which values both you and someone else changed.</source>
@@ -16144,9 +16492,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - Control OriginalValue - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 3068346755 - Control 1336082764 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies which of the properties that can be changed are shown. Use Next Columns and Previous Columns to see the others.</source>
-          <target>Tilgreinir hvaða eigindir sem má breyta sjást. Notaðu Næstu dálkar og Fyrri dálkar til að sjá hinar.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvaða eigindir sem má breyta sjást. Notaðu Næstu dálkar og Fyrri dálkar til að sjá hinar.</note>
+          <source>Specifies which of the properties are shown. Use Next Columns and Previous Columns to see the others.</source>
+          <target>Tilgreinir hvaða eigindir sjást. Notaðu Næstu dálkar og Fyrri dálkar til að sjá hinar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvaða eigindir sjást. Notaðu Næstu dálkar og Fyrri dálkar til að sjá hinar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - Control ShownColumns - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 3068346755 - Control 1336082764 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -16155,10 +16503,28 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Dálkar sem sjást</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - Control ShownColumns - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Page 3068346755 - Control 2239924490 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies how many lines are left of all the lines.</source>
+          <target>Tilgreinir hversu margar línur eru eftir af öllum línunum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hversu margar línur eru eftir af öllum línunum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - Control LinesLeft - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3068346755 - Control 2239924490 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Lines Left</source>
+          <target>Línur eftir</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Línur eftir</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - Control LinesLeft - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3068346755 - Control 3971433691 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the sum over the lines that are left, one for each group.</source>
+          <target>Tilgreinir samtölu þeirra lína sem eftir eru, eina fyrir hvern flokk.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir samtölu þeirra lína sem eftir eru, eina fyrir hvern flokk.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - Control Totals - Property ToolTip</note>
+        </trans-unit>
         <trans-unit id="Page 3068346755 - Action 2521254534 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Shows the next properties. Your changes are kept until you choose OK or Cancel.</source>
-          <target>Sýnir næstu eigindir. Breytingar þínar geymast þar til þú velur Í lagi eða Hætta við.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir næstu eigindir. Breytingar þínar geymast þar til þú velur Í lagi eða Hætta við.</note>
+          <source>Shows the next properties and clears the filters on the columns. Your changes are kept until you choose OK or Cancel.</source>
+          <target>Sýnir næstu eigindir og hreinsar afmarkanir á dálkunum. Breytingar þínar geymast þar til þú velur Í lagi eða Hætta við.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir næstu eigindir og hreinsar afmarkanir á dálkunum. Breytingar þínar geymast þar til þú velur Í lagi eða Hætta við.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - Action NextColumns - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 3068346755 - Action 2521254534 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -16168,9 +16534,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - Action NextColumns - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 3068346755 - Action 1841510264 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Shows the ten properties before these. Your changes are kept until you choose OK or Cancel.</source>
-          <target>Sýnir tíu eigindir á undan þessum. Breytingar þínar geymast þar til þú velur Í lagi eða Hætta við.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir tíu eigindir á undan þessum. Breytingar þínar geymast þar til þú velur Í lagi eða Hætta við.</note>
+          <source>Shows the ten properties before these and clears the filters on the columns. Your changes are kept until you choose OK or Cancel.</source>
+          <target>Sýnir tíu eigindir á undan þessum og hreinsar afmarkanir á dálkunum. Breytingar þínar geymast þar til þú velur Í lagi eða Hætta við.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir tíu eigindir á undan þessum og hreinsar afmarkanir á dálkunum. Breytingar þínar geymast þar til þú velur Í lagi eða Hætta við.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - Action PreviousColumns - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 3068346755 - Action 1841510264 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -16178,6 +16544,30 @@
           <target>Fyrri dálkar</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Fyrri dálkar</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - Action PreviousColumns - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3068346755 - Action 738937081 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Puts the selected removed lines back.</source>
+          <target>Setur völdu fjarlægðu línurnar aftur inn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Setur völdu fjarlægðu línurnar aftur inn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - Action PutBackLines - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3068346755 - Action 738937081 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Put Back Lines</source>
+          <target>Setja línur aftur inn</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Setja línur aftur inn</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - Action PutBackLines - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3068346755 - Action 1579732197 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Takes the selected lines out of what is confirmed. They stay visible and can be put back.</source>
+          <target>Tekur völdu línurnar úr því sem er staðfest. Þær sjást áfram og hægt er að setja þær aftur inn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tekur völdu línurnar úr því sem er staðfest. Þær sjást áfram og hægt er að setja þær aftur inn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - Action RemoveLines - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3068346755 - Action 1579732197 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Remove Lines</source>
+          <target>Fjarlægja línur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fjarlægja línur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Prepared Lines ori - Action RemoveLines - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 2114643291 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Selected Step</source>

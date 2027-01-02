@@ -21,10 +21,15 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         WaitingRunTxt: Label 'a run you started that waits for confirmation', Comment = 'is-IS=keyrsla sem þú ræstir og bíður staðfestingar';
         UpdateNextTxt: Label 'Read your run with Orchestrator.Playbook.GetRun, then call UpdateRun directly as its starter while it waits.', Comment = 'is-IS=Lestu keyrsluna þína með Orchestrator.Playbook.GetRun og kallaðu síðan beint á UpdateRun sem upphafsnotandi meðan hún bíður.';
         SessionNextTxt: Label 'Call Orchestrator.Playbook.Resume again with background false.', Comment = 'is-IS=Kallaðu aftur á Orchestrator.Playbook.Resume með background false.';
+        EditableAloneTok: Label 'workspace,workspaceSize,nextStep,files', Locked = true;
+        LargeLineTxt: Label 'Line %1 of the list does not fit in an answer of 1 MB. Open Prepared Lines in Business Central to see it. The run is still waiting.', Comment = '%1 = position of the line, is-IS=Lína %1 í listanum rúmast ekki í 1 MB svari. Opnaðu Tilbúnar línur í Business Central til að sjá hana. Keyrslan bíður enn.';
+        EditableAloneTxt: Label 'The answer is larger than 1 MB, but the lines fit without the workspace and the files. Send the call again with include ["editable"] and the same skip and take. The run is still waiting.', Comment = 'is-IS=Svarið er stærra en 1 MB en línurnar rúmast án vinnusvæðisins og skránna. Sendu kallið aftur með include ["editable"] og sama skip og take. Keyrslan bíður enn.';
         SmallerNextTxt: Label 'Request fewer rows with take, or ask for files without workspace. The complete result was not returned.', Comment = 'is-IS=Biðja skal um færri raðir með take eða skrár án vinnusvæðis. Heildarniðurstöðunni var ekki skilað.';
         WorkspaceNextTxt: Label 'Workspace exceeds 1 MB; ask with include files. workspaceSize gives its complete size in bytes.', Comment = 'is-IS=Vinnusvæðið er stærra en 1 MB; biddu um include files. workspaceSize gefur alla stærð þess í bætum.';
         LargeStepLogTxt: Label 'The step log answer is larger than 1 MB. Request fewer entries with take. Download a single entry that is too large on the run card.', Comment = 'is-IS=Svar atburðaskrárinnar er stærra en 1 MB. Biddu um færri færslur með take. Sæktu staka færslu sem er of stór á keyrsluspjaldinu.';
         StepLogAloneTxt: Label 'omit stagingId with include stepLog', Comment = 'is-IS=slepptu stagingId með include stepLog';
+        TotalsAloneTxt: Label 'include totals must be used alone and without stagingId', Comment = 'is-IS=include totals verður að vera eitt og sér og án stagingId';
+        TotalsNextTxt: Label 'Totals are omitted because of the answer size. Read them with include ["totals"], using skip and take to page the groups.', Comment = 'is-IS=Samtölum er sleppt vegna stærðar svarsins. Lestu þær með include ["totals"] og notaðu skip og take til að fletta hópunum.';
         StepNoOnlyTxt: Label 'stepNo only with include stepLog', Comment = 'is-IS=stepNo aðeins með include stepLog';
 
     /// <summary>Returns run summary and, only during a live confirmation wait, masked workspace and named files.</summary>
@@ -53,6 +58,7 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         IncludeFiles: Boolean;
         IncludeStepLog: Boolean;
         IncludeEditable: Boolean;
+        IncludeTotals: Boolean;
         StepNo: Integer;
         Value: Text;
     begin
@@ -82,7 +88,7 @@ codeunit 10035118 "Playbook Confirm Handler ori"
             IncludeFiles := false;
             IncludeEditable := false;
             if not Include.IsArray() then begin
-                Refuse(Argument, StrSubstNo(ParameterErr, 'include', '["workspace","files","stepLog","editable"]'), 'include', 'array');
+                Refuse(Argument, StrSubstNo(ParameterErr, 'include', '["workspace","files","stepLog","editable","totals"]'), 'include', 'array');
                 exit;
             end;
             foreach Item in Include.AsArray() do begin
@@ -95,13 +101,19 @@ codeunit 10035118 "Playbook Confirm Handler ori"
                     'files': IncludeFiles := true;
                     'stepLog': IncludeStepLog := true;
                     'editable': IncludeEditable := true;
+                    'totals': IncludeTotals := true;
                     else begin
-                        Refuse(Argument, StrSubstNo(ParameterErr, 'include', 'workspace, files, stepLog, editable'), 'include', 'workspace, files, stepLog, editable');
+                        Refuse(Argument, StrSubstNo(ParameterErr, 'include', 'workspace, files, stepLog, editable, totals'), 'include', 'workspace, files, stepLog, editable, totals');
                         exit;
                     end;
                 end;
             end;
         end;
+        if IncludeTotals then
+            if (Include.AsArray().Count() <> 1) or Request.Contains('stagingId') then begin
+                Refuse(Argument, StrSubstNo(ParameterErr, 'include', TotalsAloneTxt), 'include', TotalsAloneTxt);
+                exit;
+            end;
         if Request.Contains('stagingId') then
             if not ReadGuid(Request, 'stagingId', FileId) then begin
                 Refuse(Argument, StrSubstNo(ParameterErr, 'stagingId', 'GUID'), 'stagingId', 'GUID');
@@ -158,6 +170,8 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         // skip and take page the lines, unless they page the step log or the rows of a file.
         if IncludeEditable and EditLines.HasList(State) then
             Response.Add('editable', EditLines.GetRunObject(State, Skip, Take, not IncludeStepLog and IsNullGuid(FileId)));
+        if IncludeTotals and EditLines.HasList(State) then
+            Response.Add('totals', EditLines.GetTotalsPage(State, Skip, Take));
         if IncludeWorkspace then begin
             State.GetObject('workspace').WriteTo(Value);
             Value := LogMgt.MaskSecrets(Value);
@@ -187,13 +201,58 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         end;
         Response.WriteTo(Value);
         if Utf8Size(Value) > 1048576 then begin
+            OmitEditableTotals(Response);
+            Response.WriteTo(Value);
+        end;
+        if Utf8Size(Value) > 1048576 then begin
             if IncludeStepLog then
                 Refuse(Argument, LargeStepLogTxt, 'take', 'smaller page')
             else
-                Refuse(Argument, SmallerNextTxt, 'take', 'smaller page');
+                if not IncludeEditable or not IsNullGuid(FileId) or not EditLines.HasList(State) then
+                    Refuse(Argument, SmallerNextTxt, 'take', 'smaller page')
+                else
+                    case true of
+                        EditableAloneFits(Response):
+                            Refuse(Argument, EditableAloneTxt, 'include', 'editable');
+                        Take = 1:
+                            // One line alone does not fit: the page Prepared Lines still shows it.
+                            Refuse(Argument, StrSubstNo(LargeLineTxt, Skip + 1), 'take', '');
+                        else
+                            Refuse(Argument, SmallerNextTxt, 'take', 'smaller page');
+                    end;
             exit;
         end;
         Argument.SetResponseJson(Response);
+    end;
+
+    local procedure OmitEditableTotals(var Response: JsonObject)
+    var
+        Token: JsonToken;
+        Editable: JsonObject;
+    begin
+        if not Response.Get('editable', Token) then
+            exit;
+        Editable := Token.AsObject();
+        if not Editable.Contains('totals') then
+            exit;
+        Editable.Remove('totals');
+        Editable.Add('nextStep', TotalsNextTxt);
+        Response.Replace('editable', Editable);
+    end;
+
+    // The answer that include ["editable"] gives: the same one without the workspace and the files.
+    local procedure EditableAloneFits(Response: JsonObject): Boolean
+    var
+        Alone: JsonObject;
+        Name: Text;
+        Value: Text;
+    begin
+        Alone := Response.Clone().AsObject();
+        foreach Name in EditableAloneTok.Split(',') do
+            if Alone.Contains(Name) then
+                Alone.Remove(Name);
+        Alone.WriteTo(Value);
+        exit(Utf8Size(Value) <= 1048576);
     end;
 
     /// <summary>Records the direct starter answer, then returns the same invariant run summary as Run.</summary>
@@ -265,6 +324,11 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         Response: JsonObject;
         Token: JsonToken;
         Lines: JsonToken;
+        Remove: JsonToken;
+        RemovedLines: Integer;
+        Remaining: Integer;
+        HasLines: Boolean;
+        HasRemove: Boolean;
         Id: Guid;
         NewVersion: Integer;
         ChangedLines: Integer;
@@ -280,9 +344,9 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         end;
         if Request.Get('version', Token) then
             Confirmation.SetVersion(Token);
-        if not Request.Get('lines', Lines) then
-            Lines := Request.AsToken();
-        if not Confirmation.UpdateLines(Id, Lines, false, NewVersion, ChangedLines, Refusal) then begin
+        HasLines := Request.Get('lines', Lines);
+        HasRemove := Request.Get('remove', Remove);
+        if not Confirmation.UpdateRun(Id, HasLines, Lines, HasRemove, Remove, false, NewVersion, ChangedLines, RemovedLines, Remaining, Refusal) then begin
             if Confirmation.GetListRefusal(Parameter, Expected, NextStep) then
                 Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, Refusal, Parameter, '', Expected, NextStep)
             else
@@ -295,6 +359,8 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         Response.Add('playbookStatus', Workspace.StatusToText(Instance.Status));
         Response.Add('version', NewVersion);
         Response.Add('changedLines', ChangedLines);
+        Response.Add('removedLines', RemovedLines);
+        Response.Add('remaining', Remaining);
         Argument.SetResponseJson(Response);
     end;
 
