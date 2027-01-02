@@ -610,7 +610,24 @@ codeunit 96409 "Report Layout Read Tests ori"
         Request.Add('layoutBase64', Value.AsValue().AsText());
         Request.WriteTo(RequestText);
         DeleteTenantLayout(Report::"Layout Sample Report ori", 'ORCH529');
-        Refusal.AssertRefused("Message Type ori"::"Orchestrator.ReportLayout.Set", RequestText, Database::"Tenant Report Layout", false, 'Orch T Layout ori', RequestText);
+        Refusal.ExpectStandardNextStep();
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.ReportLayout.Set", RequestText, Database::"Tenant Report Layout", true, 'Orch T Layout ori', RequestText);
         DeleteTenantLayout(Report::"Layout Sample Report ori", 'ORCH529');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC25_ClearDefaultNotRefused()
+    var
+        Refusal: Codeunit "Orch Dispatch Helper ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Response: Text;
+        Raised: Boolean;
+        DeniedTableLbl: Label 'Read permission denied for table %1.', Locked = true;
+    begin
+        // [SCENARIO #552] clearDefault imports nothing, so it is not refused for Tenant Report Layout.
+        LowerPermissions.SetOutsideO365Scope();
+        Response := Refusal.DispatchLowered("Message Type ori"::"Orchestrator.ReportLayout.Set", '{"reportId":96455,"clearDefault":true}', '', 1033, Raised);
+        Assert.IsFalse(Response.Contains(StrSubstNo(DeniedTableLbl, Format(Database::"Tenant Report Layout", 0, 9))), Response);
     end;
 }

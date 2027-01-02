@@ -197,10 +197,26 @@ codeunit 96457 "Orch Dispatch Helper ori"
         ProtectedValues.Add(Value);
     end;
 
-    /// <summary>Issue #529: the type under test catches the platform permission error and returns it with the status Error and the code BusinessCentralError (Report.Run).</summary>
-    procedure ExpectReturnedError()
+    /// <summary>Issue #552: the refusal must ask for this permission set.</summary>
+    /// <param name="RoleId">The role ID named in the next step.</param>
+    procedure ExpectSetNextStep(RoleId: Text)
     begin
-        ReturnedErrorExpected := true;
+        EnglishNextStep := StrSubstNo(SetNextStepLbl, RoleId);
+        IcelandicNextStep := StrSubstNo(SetNextStepIsLbl, RoleId);
+    end;
+
+    /// <summary>Issue #552: the refusal of a Business Central table must ask for a permission set that reads it.</summary>
+    procedure ExpectStandardNextStep()
+    begin
+        EnglishNextStep := StandardNextStepLbl;
+        IcelandicNextStep := StandardNextStepIsLbl;
+    end;
+
+    /// <summary>Issue #552: the refusal of a report run must ask for the right to the table named in the error.</summary>
+    procedure ExpectReportNextStep()
+    begin
+        EnglishNextStep := ReportNextStepLbl;
+        IcelandicNextStep := ReportNextStepIsLbl;
     end;
 
     /// <summary>
@@ -241,8 +257,6 @@ codeunit 96457 "Orch Dispatch Helper ori"
     begin
         // Pin one form per type: the code PermissionDenied, the platform error in the answer, or the platform error raised by the dispatcher.
         ExpectedForm := RaisedTok;
-        if ReturnedErrorExpected then
-            ExpectedForm := ReturnedErrorTok;
         if Coded then
             ExpectedForm := CodedTok;
         foreach LanguageId in LanguageIds() do begin
@@ -252,6 +266,11 @@ codeunit 96457 "Orch Dispatch Helper ori"
             foreach ProtectedValue in ProtectedValues do
                 Assert.IsFalse(Response.Contains(ProtectedValue), StrSubstNo(ShowsDataLbl, LanguageId, ProtectedValue));
             Assert.AreEqual(ExpectedForm, RefusalForm(Response, Raised, TableNo, LanguageId), StrSubstNo(NotRefusedLbl, LanguageId, Response));
+            if EnglishNextStep <> '' then
+                if LanguageId = 1033 then
+                    Assert.AreEqual(EnglishNextStep, AnswerText(Response, 'nextStep'), Response)
+                else
+                    Assert.AreEqual(IcelandicNextStep, AnswerText(Response, 'nextStep'), Response);
         end;
         Response := DispatchLowered(MessageType, ControlRequest, ControlSet, 1033, Raised);
         Assert.AreEqual('', RefusalForm(Response, Raised, TableNo, 1033), StrSubstNo(ControlRefusedLbl, Response));
@@ -312,6 +331,19 @@ codeunit 96457 "Orch Dispatch Helper ori"
         if Raised then
             Response := GetLastErrorText();
         LowerPermissions.StopLoggingNAVPermissions();
+    end;
+
+    /// <summary>Issue #529: the system id and change time of every row in the tables, to show that a call changed nothing.</summary>
+    /// <param name="TableNos">The tables to read.</param>
+    /// <returns>One line per row.</returns>
+    procedure TableStamps(TableNos: List of [Integer]): Text
+    var
+        Stamps: TextBuilder;
+        TableNo: Integer;
+    begin
+        foreach TableNo in TableNos do
+            AddRowStamps(Stamps, TableNo);
+        exit(Stamps.ToText());
     end;
 
     local procedure RowStamps(DeniedTableNo: Integer): Text
@@ -400,6 +432,9 @@ codeunit 96457 "Orch Dispatch Helper ori"
     var
         TableWord: Text;
     begin
+        // A report refusal is Business Central's text: only the form "TableData <number> " names the table there (#552).
+        if ErrorText.Contains('TableData ') then
+            exit(ErrorText.Contains('TableData ' + Format(TableNo, 0, 9) + ' '));
         // The coded errors end with "table <number or caption>." in 1033 and "töflu <number>." or "töfluna <caption>." in 1039.
         // The word before and the full stop at the end make it the whole number or caption, not a part of another one.
         foreach TableWord in TableWords() do
@@ -447,7 +482,14 @@ codeunit 96457 "Orch Dispatch Helper ori"
 
     var
         ProtectedValues: List of [Text];
-        ReturnedErrorExpected: Boolean;
+        EnglishNextStep: Text;
+        IcelandicNextStep: Text;
+        SetNextStepLbl: Label 'Ask an administrator to assign the permission set %1.', Locked = true;
+        SetNextStepIsLbl: Label 'Biddu kerfisstjóra um að úthluta heimildasamstæðunni %1.', Locked = true;
+        StandardNextStepLbl: Label 'Ask an administrator for a permission set that reads the table.', Locked = true;
+        StandardNextStepIsLbl: Label 'Biddu kerfisstjóra um heimildasamstæðu sem les töfluna.', Locked = true;
+        ReportNextStepLbl: Label 'Ask an administrator for a permission set that gives the right to the table named in the error.', Locked = true;
+        ReportNextStepIsLbl: Label 'Biddu kerfisstjóra um heimildasamstæðu sem veitir réttindi á töfluna sem nefnd er í villunni.', Locked = true;
         RaisedTok: Label 'Platform error, raised', Locked = true;
         ReturnedErrorTok: Label 'Platform error, returned with status Error', Locked = true;
         CodedTok: Label 'PermissionDenied', Locked = true;

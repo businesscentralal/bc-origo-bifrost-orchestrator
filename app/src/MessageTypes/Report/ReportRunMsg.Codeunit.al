@@ -55,8 +55,8 @@ codeunit 10035597 "Report Run Msg ori" implements "Msg Interface ori", "Msg Disc
 
     procedure GetParameters(var Parameters: JsonArray): Boolean
     var
-        CountParts: Codeunit "Orch B1 Contract Parts ori";
         ContractMgt: Codeunit "Msg Contract Mgt ori";
+        CountParts: Codeunit "Orch B1 Contract Parts ori";
     begin
         Parameters.Add(ContractMgt.Parameter('reportId', 'integer', true, 'Report object ID; must be a processing-only report (processingOnly true in Orchestrator.Report.List).'));
         Parameters.Add(ContractMgt.Parameter('parameters', 'object', false, 'Explicit scalar option values over caller requestPageXml or a registered template. Never reads or changes saved settings. Unknown names fail. Report 1316 has a built-in template; see notes.'));
@@ -97,13 +97,14 @@ codeunit 10035597 "Report Run Msg ori" implements "Msg Interface ori", "Msg Disc
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, 'Request page option <name> is specified more than once on report <reportId>.', 'Two names in data.parameters mean the same option.', 'Send the option once. parameter: parameters.<name>.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, 'Report <reportId> produces output and cannot be run as a batch job. Use Orchestrator.Report.SaveAs instead.', 'The report is not processing-only.', 'Use Orchestrator.Report.SaveAs for reports that produce output.');
         Parts.AddRuntimeError(Errors, 'tableView is not a valid view for the report''s data item table.', 'Fix the view or leave it out.');
+        Parts.AddReportDeniedError(Errors);
         exit(true);
     end;
 
     procedure GetEffect(var Effect: JsonObject): Boolean
     var
-        CountParts: Codeunit "Orch B1 Contract Parts ori";
         Parts: Codeunit "Orch B2 Contract Parts ori";
+        CountParts: Codeunit "Orch B1 Contract Parts ori";
     begin
         Effect := Parts.PostingCapableEffect('Runs the processing-only report. Most batch reports commit as they go, and the work they committed stays when they fail.' + ' ' + CountParts.CountSentence('the one report run (1), not the records the report processes'), false);
         exit(true);

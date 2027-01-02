@@ -1326,7 +1326,8 @@ codeunit 96419 "Status Msg Tests"
     begin
         // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
         // The type also writes Job Queue Entry: the control gets past Scheduler Setup and stops at that right.
-        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Status.Restart", '{}', Database::"Scheduler Setup ori", false, 'Orch T SchSetup ori', '{}', 'TableData 472 ');
+        Refusal.ExpectSetNextStep('BIFROST Orchestr ori');
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Status.Restart", '{}', Database::"Scheduler Setup ori", true, 'Orch T SchSetup ori', '{}', 'TableData 472 ');
     end;
 
     [Test]
@@ -1336,6 +1337,7 @@ codeunit 96419 "Status Msg Tests"
     begin
         // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
         // The type also writes Job Queue Entry: the control gets past Scheduler Setup and stops at that right.
-        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Status.RestartIfNeeded", '{}', Database::"Scheduler Setup ori", false, 'Orch T SchSetup ori', '{}', 'TableData 472 ');
+        Refusal.ExpectSetNextStep('BIFROST Orchestr ori');
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Status.RestartIfNeeded", '{}', Database::"Scheduler Setup ori", true, 'Orch T SchSetup ori', '{}', 'TableData 472 ');
     end;
 }

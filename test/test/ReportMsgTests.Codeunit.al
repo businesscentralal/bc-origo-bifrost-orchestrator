@@ -2,6 +2,7 @@ namespace Origo.Bifrost.Orchestrator.Test;
 
 using Microsoft.Sales.Customer;
 using Origo.Bifrost;
+using Microsoft.Foundation.Reporting;
 using Origo.Bifrost.Orchestrator;
 using System.Reflection;
 
@@ -646,7 +647,8 @@ codeunit 96416 "Report Msg Tests"
     begin
         // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
         DeletePreset(Report::"Test Process Report");
-        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Report.Get", '{"reportId":96450}', Database::"Report Request Preset ori", false, 'Orch T Preset ori', '{"reportId":96450}');
+        Refusal.ExpectSetNextStep('BIFROST Orchestr ori');
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Report.Get", '{"reportId":96450}', Database::"Report Request Preset ori", true, 'Orch T Preset ori', '{"reportId":96450}');
         DeletePreset(Report::"Test Process Report");
     end;
 
@@ -657,10 +659,10 @@ codeunit 96416 "Report Msg Tests"
         Refusal: Codeunit "Orch Dispatch Helper ori";
     begin
         // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
-        // The type catches the error of the report: it answers with the status Error and the platform text, it does not raise it.
+        // Issue #552: the report decides its tables; the refusal of the run is answered with the code PermissionDenied.
         Marker.DeleteAll();
-        Refusal.ExpectReturnedError();
-        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Report.Run", '{"reportId":96450}', Database::"Test Run Marker", false, 'Orch T Marker ori', '{"reportId":96450}');
+        Refusal.ExpectReportNextStep();
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Report.Run", '{"reportId":96450}', Database::"Test Run Marker", true, 'Orch T Marker ori', '{"reportId":96450}');
         Marker.DeleteAll();
     end;
 
@@ -668,9 +670,277 @@ codeunit 96416 "Report Msg Tests"
     procedure M19_ReportSaveAs_Refused()
     var
         Refusal: Codeunit "Orch Dispatch Helper ori";
+        Response: Text;
+        Raised: Boolean;
     begin
         // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
         // Report 101 reads more tables than Customer: the control gets past Customer and stops at the report's next table.
-        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Report.SaveAs", '{"reportId":101,"format":"PDF"}', Database::Customer, false, 'Orch T Customer ori', '{"reportId":101,"format":"PDF"}', 'TableData ');
+        Refusal.ExpectReportNextStep();
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Report.SaveAs", '{"reportId":101,"format":"PDF"}', Database::Customer, true, 'Orch T Customer ori', '{"reportId":101,"format":"PDF"}', 'TableData ');
+        // Issue #552: the control call is refused the report's next table, with the code.
+        Response := Refusal.DispatchLowered("Message Type ori"::"Orchestrator.Report.SaveAs", '{"reportId":101,"format":"PDF"}', 'Orch T Customer ori', 1033, Raised);
+        Assert.IsTrue(Response.Contains('PermissionDenied'), Response);
+        Assert.IsTrue(Response.Contains('TableData '), Response);
+        Assert.IsFalse(Response.Contains('TableData 18 '), Response);
+    end;
+
+    [Test]
+    procedure Scenario_AC26_OtherRunError()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Refusal: Codeunit "Orch Dispatch Helper ori";
+        Response: Text;
+    begin
+        // [SCENARIO #552] A run that fails for another reason is answered as before.
+        CreateArgument(TempArgument, '{"reportId":96451}');
+        Refusal.Execute("Message Type ori"::"Orchestrator.Report.Run", TempArgument);
+        TempArgument.GetResponseJson().WriteTo(Response);
+        Assert.IsTrue(Response.Contains('Deliberate failure from the test report.'), Response);
+        Assert.IsFalse(Response.Contains('PermissionDenied'), Response);
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC27_OtherSaveError()
+    begin
+        // [SCENARIO #552] An indirect right counts inside the report: its own error reaches the caller.
+        AssertOwnReportError(false);
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC28_RunKeepsReportId()
+    var
+        Marker: Record "Test Run Marker";
+        Refusal: Codeunit "Orch Dispatch Helper ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Response: JsonObject;
+        Text: Text;
+        LanguageId: Integer;
+        Raised: Boolean;
+    begin
+        // [SCENARIO #552] The refusal of Orchestrator.Report.Run keeps reportId.
+        LowerPermissions.SetOutsideO365Scope();
+        Marker.DeleteAll();
+        for LanguageId := 1033 to 1039 do
+            if LanguageId in [1033, 1039] then begin
+                Text := Refusal.DispatchLowered("Message Type ori"::"Orchestrator.Report.Run", '{"reportId":96450}', '', LanguageId, Raised);
+                Assert.IsTrue(Response.ReadFrom(Text), Text);
+                Assert.AreEqual('PermissionDenied', Response.GetText('code'), Text);
+                Assert.AreEqual(96450, Response.GetInteger('reportId'), Text);
+            end;
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC34_SaveAsLayoutRefused()
+    var
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Request: Text;
+        Response: Text;
+        LanguageId: Integer;
+        Raised: Boolean;
+    begin
+        // [SCENARIO #552] A refused render with a chosen layout names Customer.
+        LowerPermissions.SetOutsideO365Scope();
+        Request := CustomerListRequest(true, false);
+        for LanguageId := 1033 to 1039 do
+            if LanguageId in [1033, 1039] then begin
+                Response := SaveAsLowered(Request, LanguageId, Raised);
+                AssertRefusedRender(Response, Raised);
+                Assert.IsTrue(Response.Contains('TableData 18 '), Response);
+            end;
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC35_SaveAsRefusedNotStaged()
+    begin
+        // [SCENARIO #552] A refused render without layoutName stages nothing.
+        AssertRefusedNotStaged(false);
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC36_LayoutRefusedNotStaged()
+    begin
+        // [SCENARIO #552] A refused render with layoutName stages nothing.
+        AssertRefusedNotStaged(true);
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC37_LayoutRefusedNoFile()
+    var
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Request: Text;
+        Response: Text;
+        LanguageId: Integer;
+        Raised: Boolean;
+    begin
+        // [SCENARIO #552] A refused inline render with layoutName answers JSON, not a file.
+        LowerPermissions.SetOutsideO365Scope();
+        Request := CustomerListRequest(true, false);
+        for LanguageId := 1033 to 1039 do
+            if LanguageId in [1033, 1039] then begin
+                Response := SaveAsLowered(Request, LanguageId, Raised);
+                // DispatchLowered returns the content type instead of the text for a file.
+                AssertRefusedRender(Response, Raised);
+            end;
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC38_LayoutRefusedRestores()
+    var
+        Selection: Codeunit "Design-time Report Selection";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Request: Text;
+        Response: Text;
+        PriorAppId: Guid;
+        LanguageId: Integer;
+        Raised: Boolean;
+    begin
+        // [SCENARIO #552] A refused render restores the layout selection of the session.
+        LowerPermissions.SetOutsideO365Scope();
+        Request := CustomerListRequest(true, false);
+        PriorAppId := CreateGuid();
+        for LanguageId := 1033 to 1039 do
+            if LanguageId in [1033, 1039] then begin
+                Selection.ClearLayoutSelection();
+                Selection.SetSelectedLayout('OWN-PRIOR', PriorAppId);
+                Response := SaveAsLowered(Request, LanguageId, Raised);
+                LowerPermissions.SetOutsideO365Scope();
+                AssertRefusedRender(Response, Raised);
+                Assert.AreEqual('OWN-PRIOR', Selection.GetSelectedLayout(), 'Prior selection restored after refusal');
+                Assert.AreEqual(PriorAppId, Selection.GetSelectedAppID(), 'Prior identity restored after refusal');
+            end;
+        Selection.ClearLayoutSelection();
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC39_OtherSaveErrorLayout()
+    begin
+        // [SCENARIO #552] As AC27, with the report's own layout chosen.
+        AssertOwnReportError(true);
+    end;
+
+    // Report 96452 reads Test Run Marker (indirect through permission set 96429) and then raises its own error.
+    local procedure AssertOwnReportError(WithLayout: Boolean)
+    var
+        Marker: Record "Test Run Marker";
+        Layout: Record "Report Layout List";
+        Refusal: Codeunit "Orch Dispatch Helper ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Request: JsonObject;
+        RequestText: Text;
+        Response: Text;
+        LanguageId: Integer;
+        Raised: Boolean;
+    begin
+        LowerPermissions.SetOutsideO365Scope();
+        Marker.DeleteAll();
+        Marker.Init();
+        Marker.Source := 'ORCH552';
+        Marker.Insert(true);
+        Request.Add('reportId', Report::"Test Marker Report ori");
+        if WithLayout then begin
+            Layout.SetRange("Report ID", Report::"Test Marker Report ori");
+            Layout.FindFirst();
+            Request.Add('layoutName', Layout.Name);
+            Request.Add('appId', Format(Layout."Application ID", 0, 4));
+        end;
+        Request.WriteTo(RequestText);
+
+        LowerPermissions.SetExactPermissionSet('LOGIN');
+        LowerPermissions.AddPermissionSet('Orch T MarkInd ori');
+        // Execute rights only, so Assert runs when this test is the first one; the marker right stays indirect.
+        LowerPermissions.AddPermissionSet('Orch Exec Only ori');
+        Assert.IsFalse(Marker.ReadPermission(), 'The right must be indirect only');
+        LowerPermissions.SetOutsideO365Scope();
+
+        for LanguageId := 1033 to 1039 do
+            if LanguageId in [1033, 1039] then begin
+                Response := Refusal.DispatchLowered("Message Type ori"::"Orchestrator.Report.SaveAs", RequestText, 'Orch T MarkInd ori', LanguageId, Raised);
+                Assert.IsTrue(Response.Contains('Deliberate marker report failure.'), Response);
+                Assert.IsFalse(Response.Contains('PermissionDenied'), Response);
+            end;
+
+        LowerPermissions.SetOutsideO365Scope();
+        Marker.DeleteAll();
+    end;
+
+    local procedure AssertRefusedNotStaged(WithLayout: Boolean)
+    var
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Request: Text;
+        Response: Text;
+        Before: Integer;
+        LanguageId: Integer;
+        Raised: Boolean;
+    begin
+        LowerPermissions.SetOutsideO365Scope();
+        Request := CustomerListRequest(WithLayout, true);
+        for LanguageId := 1033 to 1039 do
+            if LanguageId in [1033, 1039] then begin
+                Before := StagedRows();
+                Response := SaveAsLowered(Request, LanguageId, Raised);
+                LowerPermissions.SetOutsideO365Scope();
+                AssertRefusedRender(Response, Raised);
+                Assert.IsFalse(Response.Contains('stagingId'), Response);
+                Assert.AreEqual(Before, StagedRows(), 'Nothing is staged after a refusal');
+            end;
+    end;
+
+    // Blob Staging ori (10078382) is internal to Foundation; field 6 is Source.
+    local procedure StagedRows() Count: Integer
+    var
+        BlobStagingRef: RecordRef;
+    begin
+        BlobStagingRef.Open(10078382);
+        BlobStagingRef.Field(6).SetRange('Orchestrator.Report.SaveAs');
+        Count := BlobStagingRef.Count();
+        BlobStagingRef.Close();
+    end;
+
+    local procedure SaveAsLowered(Request: Text; LanguageId: Integer; var Raised: Boolean): Text
+    var
+        Refusal: Codeunit "Orch Dispatch Helper ori";
+        ExtraSet: Code[20];
+    begin
+        // With a chosen layout Business Central reads Company Information and Country/Region before the first data item.
+        if Request.Contains('"layoutName"') then
+            ExtraSet := 'Orch T MarkInd ori';
+        exit(Refusal.DispatchLowered("Message Type ori"::"Orchestrator.Report.SaveAs", Request, ExtraSet, LanguageId, Raised));
+    end;
+
+    local procedure AssertRefusedRender(Response: Text; Raised: Boolean)
+    var
+        ResponseJson: JsonObject;
+    begin
+        Assert.IsFalse(Raised, Response);
+        Assert.IsTrue(ResponseJson.ReadFrom(Response), Response);
+        Assert.IsTrue(ResponseJson.Contains('code'), Response);
+        Assert.AreEqual('PermissionDenied', ResponseJson.GetText('code'), Response);
+    end;
+
+    // Report 101 (Customer - List), with one of its layouts when asked for.
+    local procedure CustomerListRequest(WithLayout: Boolean; Staged: Boolean) Result: Text
+    var
+        Layout: Record "Report Layout List";
+        Request: JsonObject;
+    begin
+        Request.Add('reportId', 101);
+        Request.Add('format', 'PDF');
+        if WithLayout then begin
+            Layout.SetRange("Report ID", 101);
+            Layout.FindFirst();
+            Request.Add('layoutName', Layout.Name);
+            Request.Add('appId', Format(Layout."Application ID", 0, 4));
+        end;
+        if Staged then
+            Request.Add('output', 'staged');
+        Request.WriteTo(Result);
     end;
 }

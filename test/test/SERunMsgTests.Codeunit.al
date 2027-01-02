@@ -328,7 +328,8 @@ codeunit 96427 "SE Run Msg Tests"
         // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
         CreateCodeunitEntry(Entry, Codeunit::"Orch Dispatch Helper ori");
         Refusal.ProtectValue(Entry.Description);
-        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Entry.Run", '{"id":"' + Format(Entry.SystemId) + '"}', Database::"Scheduled Entry ori", false, 'Orch T Sched ori', '{"id":"{11111111-2222-3333-4444-555555555555}"}', 'No orchestrator entry has the ID');
+        Refusal.ExpectSetNextStep('BIFROST Orchestr ori');
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Entry.Run", '{"id":"' + Format(Entry.SystemId) + '"}', Database::"Scheduled Entry ori", true, 'Orch T Sched ori', '{"id":"{11111111-2222-3333-4444-555555555555}"}', 'No orchestrator entry has the ID');
         if not Entry.GetBySystemId(Entry.SystemId) then
             Error('The entry is gone');
         Entry.Delete(false);
@@ -343,7 +344,8 @@ codeunit 96427 "SE Run Msg Tests"
         // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
         CreateCodeunitEntry(Entry, Codeunit::"Orch Dispatch Helper ori");
         Refusal.ProtectValue(Entry.Description);
-        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Entry.Restart", '{"id":"' + Format(Entry.SystemId) + '"}', Database::"Scheduled Entry ori", false, 'Orch T Sched ori', '{"id":"{11111111-2222-3333-4444-555555555555}"}', 'No orchestrator entry has the ID');
+        Refusal.ExpectSetNextStep('BIFROST Orchestr ori');
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Entry.Restart", '{"id":"' + Format(Entry.SystemId) + '"}', Database::"Scheduled Entry ori", true, 'Orch T Sched ori', '{"id":"{11111111-2222-3333-4444-555555555555}"}', 'No orchestrator entry has the ID');
         if not Entry.GetBySystemId(Entry.SystemId) then
             Error('The entry is gone');
         Entry.Delete(false);
@@ -358,7 +360,8 @@ codeunit 96427 "SE Run Msg Tests"
         // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
         CreateCodeunitEntry(Entry, Codeunit::"Orch Dispatch Helper ori");
         Refusal.ProtectValue(Entry.Description);
-        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Entry.Schedule", '{"id":"' + Format(Entry.SystemId) + '"}', Database::"Scheduled Entry ori", false, 'Orch T Sched ori', '{"id":"{11111111-2222-3333-4444-555555555555}"}', 'No orchestrator entry has the ID');
+        Refusal.ExpectSetNextStep('BIFROST Orchestr ori');
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Entry.Schedule", '{"id":"' + Format(Entry.SystemId) + '"}', Database::"Scheduled Entry ori", true, 'Orch T Sched ori', '{"id":"{11111111-2222-3333-4444-555555555555}"}', 'No orchestrator entry has the ID');
         if not Entry.GetBySystemId(Entry.SystemId) then
             Error('The entry is gone');
         Entry.Delete(false);
@@ -382,7 +385,8 @@ codeunit 96427 "SE Run Msg Tests"
         JobQueueEntry.Insert(true);
         UnbindSubscription(LibraryOrchestrator);
         Refusal.ProtectValue(JobQueueEntry.Description);
-        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Entry.Register", '{"jobQueueEntryId":"' + Format(JobQueueEntry.ID) + '"}', Database::"Job Queue Entry", false, 'Orch T JQ ori', '{"jobQueueEntryId":"{11111111-2222-3333-4444-555555555555}"}', 'No Job Queue Entry has the ID');
+        Refusal.ExpectStandardNextStep();
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Entry.Register", '{"jobQueueEntryId":"' + Format(JobQueueEntry.ID) + '"}', Database::"Job Queue Entry", true, 'Orch T JQ ori', '{"jobQueueEntryId":"{11111111-2222-3333-4444-555555555555}"}', 'No Job Queue Entry has the ID');
         JobQueueEntry.Get(JobQueueEntry.ID);
         JobQueueEntry.Delete(false);
     end;

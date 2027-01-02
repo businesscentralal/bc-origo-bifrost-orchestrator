@@ -1,6 +1,9 @@
 namespace Origo.Bifrost.Orchestrator;
 
 using Origo.Bifrost;
+using System.Reflection;
+using System.Environment.Configuration;
+using Microsoft.Foundation.Reporting;
 
 codeunit 10035599 "Report Layout Set Msg ori" implements "Msg Interface ori", "Msg Discovery ori", "Msg Contract ori"
 {
@@ -126,6 +129,7 @@ codeunit 10035599 "Report Layout Set Msg ori" implements "Msg Interface ori", "M
         Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::PreconditionFailed, 'Layout <name> on report <reportId> is limited to another company and cannot be replaced from company <current company>.', 'A layout with that name is limited to another company. The name is unique per report across the tenant, so the import would replace and re-scope that company''s layout.', 'Use another layout name. The other company''s layout is not changed. Get and setAsDefault for such a layout answer "Layout <name> not found", because the layout list only shows layouts for the current company.'));
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameterFormat, '"<key>" must be true or false.', 'setAsDefault or clearDefault is an object or array.', 'Send true or false.');
         Parts.AddRuntimeError(Errors, 'layoutBase64 is not valid base64, or the layout import fails. A failed import of a staged layout leaves the staging row in place.', 'Send the file content base64-encoded, in the format named by layoutFormat.');
+        Parts.AddReadDeniedError(Errors, Database::"Tenant Report Layout", 'Tenant Report Layout', 'Ask an administrator for a permission set that reads the table.');
         exit(true);
     end;
 

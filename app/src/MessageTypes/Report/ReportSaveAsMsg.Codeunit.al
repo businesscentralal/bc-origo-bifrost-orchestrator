@@ -120,6 +120,7 @@ codeunit 10035595 "Report SaveAs Msg ori" implements "Msg Interface ori", "Msg D
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameterFormat, 'appId must be a valid GUID.', 'data.appId is not a valid GUID.', 'Send the app ID of the layout as a GUID, or leave appId out.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, 'Unsupported output "<output>". Use inline or staged.', 'data.output is not inline or staged.', 'Send inline or staged, or leave output out.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'The rendered file is <size> bytes, more than the <limit> bytes that can be saved. Nothing was saved.', 'The rendered file is larger than 25 MB.', 'Narrow the report with tableView or the request page options so the file is smaller, or split it into several calls.');
+        Parts.AddReportDeniedError(Errors);
         exit(true);
     end;
 
