@@ -83,8 +83,8 @@ table 10035632 "Copy Table Mapping ori"
         }
         field(8; "Data Template Code"; Code[10])
         {
-            Caption = 'Data Template Code', Comment = 'is-IS=Gagnasnið mátskóti';
-            ToolTip = 'Specifies the value of the Data Template Code field.', Comment = 'is-IS=Tilgreinir gildi reitsins kóti gagnasniðmáts.';
+            Caption = 'Data Template Code', Comment = 'is-IS=Kóði gagnasniðmáts';
+            ToolTip = 'Specifies the value of the Data Template Code field.', Comment = 'is-IS=Tilgreinir gildi reitsins kóði gagnasniðmáts.';
             TableRelation = "Config. Template Header" where("Table ID" = field("Destination Table ID"), Enabled = const(true));
             trigger OnLookup()
             var

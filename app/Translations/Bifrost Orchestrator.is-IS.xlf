@@ -1145,14 +1145,14 @@
         </trans-unit>
         <trans-unit id="Table 4188658997 - Field 2756853695 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the value of the Data Template Code field.</source>
-          <target>Tilgreinir gildi reitsins kóti gagnasniðmáts.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gildi reitsins kóti gagnasniðmáts.</note>
+          <target>Tilgreinir gildi reitsins kóði gagnasniðmáts.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gildi reitsins kóði gagnasniðmáts.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Data Template Code - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 4188658997 - Field 2756853695 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Data Template Code</source>
-          <target>Gagnasnið mátskóti</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Gagnasnið mátskóti</note>
+          <target>Kóði gagnasniðmáts</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kóði gagnasniðmáts</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Data Template Code - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 4188658997 - Field 1328003063 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
@@ -6536,12 +6536,6 @@
           <target>Keðjan %1 er ekki til.</target>
           <note from="Developer" annotates="general" priority="2">%1 = playbook code|is-IS=Keðjan %1 er ekki til.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NoPlaybookErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 934347891 - NamedType 2397410650" size-unit="char" translate="yes" xml:space="preserve">
-          <source>You do not have permission to read the setup of playbook events.</source>
-          <target>Þú hefur ekki heimild til að lesa uppsetningu keðjuatburða.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Þú hefur ekki heimild til að lesa uppsetningu keðjuatburða.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NoReadErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 934347891 - NamedType 2542417963" size-unit="char" translate="yes" xml:space="preserve">
           <source>The event of line %1 has no settings.</source>
@@ -22090,25 +22084,25 @@
           <note from="Xliff Generator" annotates="general" priority="3">TableExtension User Setup Ext ori - Field Telegram Chat ID ori - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 3161195184 - EnumValue 2759404613 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>InsertOnly</source>
+          <source>Insert Only</source>
           <target>Aðeins stofna</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Aðeins stofna</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Conflict Mode ori - EnumValue InsertOnly - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 3161195184 - EnumValue 1094655662 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>InsertOrModify</source>
+          <source>Insert or Modify</source>
           <target>Stofna eða breyta</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Stofna eða breyta</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Conflict Mode ori - EnumValue InsertOrModify - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 3161195184 - EnumValue 227226688 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>ModifyOnly</source>
+          <source>Modify Only</source>
           <target>Aðeins breyta</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Aðeins breyta</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Conflict Mode ori - EnumValue ModifyOnly - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 3161195184 - EnumValue 2355121206 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>SkipExisting</source>
+          <source>Skip Existing</source>
           <target>Sleppa fyrirliggjandi</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Sleppa fyrirliggjandi</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Conflict Mode ori - EnumValue SkipExisting - Property Caption</note>
@@ -22306,19 +22300,19 @@
           <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Match Strategy ori - EnumValue Fields - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 2169629107 - EnumValue 2888409821 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>KeyMap</source>
+          <source>Key Map</source>
           <target>Lyklavörpun</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Lyklavörpun</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Match Strategy ori - EnumValue KeyMap - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 2169629107 - EnumValue 2333076789 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>PrimaryKey</source>
+          <source>Primary Key</source>
           <target>Frumlykill</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Frumlykill</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Match Strategy ori - EnumValue PrimaryKey - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 2742014372 - EnumValue 228919309 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>SkipRow</source>
+          <source>Skip Row</source>
           <target>Sleppa línu</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Sleppa línu</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Copy On Error ori - EnumValue SkipRow - Property Caption</note>

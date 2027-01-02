@@ -7,7 +7,7 @@ enum 10035541 "Copy Match Strategy ori"
     /// <summary>PrimaryKey.</summary>
     value(0; PrimaryKey)
     {
-        Caption = 'PrimaryKey', Comment = 'is-IS=Frumlykill';
+        Caption = 'Primary Key', Comment = 'is-IS=Frumlykill';
     }
     /// <summary>Fields.</summary>
     value(1; Fields)
@@ -17,6 +17,6 @@ enum 10035541 "Copy Match Strategy ori"
     /// <summary>KeyMap.</summary>
     value(2; KeyMap)
     {
-        Caption = 'KeyMap', Comment = 'is-IS=Lyklavörpun';
+        Caption = 'Key Map', Comment = 'is-IS=Lyklavörpun';
     }
 }
