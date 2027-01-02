@@ -1,3 +1,8 @@
+## Unreleased — #663 (Icelandic Resume parameter refusals)
+
+- `Orchestrator.Playbook.Resume` translates the allowed values in its three parameter-shape refusals: `texti`, `0..2048 stafir` and `true eða false`. English messages, JSON names, error codes, expected values and next steps are unchanged; a refused call leaves the run waiting.
+- Tests `Resume663_*` in codeunit 96407 exercise public dispatch in 1033 and 1039, a restricted caller and accepted reason boundaries. No new object IDs or permissions.
+
 ## Unreleased — #658 (the refusal of Orchestrator.EventSetup.Get names the table)
 - A caller who cannot read the settings of a Document Sent line is told "You do not have permission to read the table Playbook Event Document." (is-IS: "Þú hefur ekki heimild til að lesa töfluna Skjal atburðar."). The code `PermissionDenied`, the parameter `data.code`, the next step and the rights needed are unchanged. The help errors chapter lists the new text.
 - One unused label removed. No new objects or message types.

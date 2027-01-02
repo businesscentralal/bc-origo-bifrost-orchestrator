@@ -7125,6 +7125,24 @@
           <note from="Developer" annotates="general" priority="2">%1 = parameter, %2 = allowed range, is-IS=Ógilt %1. Leyfilegt: %2.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType ParameterErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2562596661 - NamedType 3450657447" size-unit="char" translate="yes" xml:space="preserve">
+          <source>boolean</source>
+          <target>true eða false</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=true eða false</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType ResumeBooleanTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2562596661 - NamedType 689820883" size-unit="char" translate="yes" xml:space="preserve">
+          <source>0..2048 characters</source>
+          <target>0..2048 stafir</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=0..2048 stafir</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType ResumeReasonLengthTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2562596661 - NamedType 3135593520" size-unit="char" translate="yes" xml:space="preserve">
+          <source>text</source>
+          <target>texti</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=texti</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType ResumeTextTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2562596661 - NamedType 1314922217" size-unit="char" translate="yes" xml:space="preserve">
           <source>a file of this run</source>
           <target>skrá úr þessari keyrslu</target>

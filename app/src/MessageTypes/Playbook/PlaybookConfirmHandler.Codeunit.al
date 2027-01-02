@@ -16,6 +16,9 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         UnknownErr: Label 'The run is unknown or is not waiting for confirmation.', Comment = 'is-IS=Keyrslan er óþekkt eða bíður ekki staðfestingar.';
         IdErr: Label 'instanceId must be a non-empty GUID.', Comment = 'is-IS=instanceId verður að vera gilt GUID-auðkenni.';
         ParameterErr: Label 'Invalid %1. Allowed: %2.', Comment = '%1 = parameter, %2 = allowed range, is-IS=Ógilt %1. Leyfilegt: %2.';
+        ResumeTextTxt: Label 'text', Comment = 'is-IS=texti';
+        ResumeReasonLengthTxt: Label '0..2048 characters', Comment = 'is-IS=0..2048 stafir';
+        ResumeBooleanTxt: Label 'boolean', Comment = 'is-IS=true eða false';
         DirectNextTxt: Label 'Read your run with Orchestrator.Playbook.GetRun, then call Resume directly as its starter.', Comment = 'is-IS=Lestu keyrsluna þína með Orchestrator.Playbook.GetRun og kallaðu síðan beint á Resume sem upphafsnotandi.';
         RunFileTxt: Label 'a file of this run', Comment = 'is-IS=skrá úr þessari keyrslu';
         WaitingRunTxt: Label 'a run you started that waits for confirmation', Comment = 'is-IS=keyrsla sem þú ræstir og bíður staðfestingar';
@@ -218,17 +221,17 @@ codeunit 10035118 "Playbook Confirm Handler ori"
             exit;
         end;
         if not ReadText(Request, 'decision', Decision) or not ReadText(Request, 'reason', Reason) then begin
-            Refuse(Argument, StrSubstNo(ParameterErr, 'decision / reason', 'text'), 'decision', 'confirm, reject');
+            Refuse(Argument, StrSubstNo(ParameterErr, 'decision / reason', ResumeTextTxt), 'decision', 'confirm, reject');
             exit;
         end;
         if StrLen(Reason) > 2048 then begin
-            Refuse(Argument, StrSubstNo(ParameterErr, 'reason', '0..2048 characters'), 'reason', '0..2048');
+            Refuse(Argument, StrSubstNo(ParameterErr, 'reason', ResumeReasonLengthTxt), 'reason', '0..2048');
             exit;
         end;
         if Request.Get('background', Token) then begin
             Token.WriteTo(Serialized);
             if not (Serialized in ['true', 'false']) then begin
-                Refuse(Argument, StrSubstNo(ParameterErr, 'background', 'boolean'), 'background', 'boolean');
+                Refuse(Argument, StrSubstNo(ParameterErr, 'background', ResumeBooleanTxt), 'background', 'boolean');
                 exit;
             end;
             Background := Serialized = 'true';
