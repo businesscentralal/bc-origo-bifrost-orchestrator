@@ -2335,6 +2335,9 @@ codeunit 96411 "Orchestrator Unit Tests"
         SchedulerSetup."Log Job Queue Activity" := LogActivity;
         SchedulerSetup.Modify();
         CreateRetryPolicyTestEntry(OrchestratorEntry, OrchestratorEntry."Retry Policy"::Never, 0);
+        // Activity-log tests use CurrentDateTime; allow every day so a weekend cannot move the next call into the future.
+        OrchestratorEntry."Run on Saturdays" := true;
+        OrchestratorEntry."Run on Sundays" := true;
         OrchestratorEntry.Blocked := false;
         OrchestratorEntry.Modify();
     end;
