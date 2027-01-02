@@ -1,3 +1,5 @@
+## Unreleased — #529 (rights test for Orchestrator.EventSetup.Get)
+- Tests only, no change for users: `M19_EventSetupGet_Refused` in 96414 dispatches the type in 1033 and 1039 as a caller without the right to the Document Sent settings, then with read on that one table. Test permission set 96437 `Orch T EventDoc ori`.
 ## Unreleased — #654 (confirmation step: remove lines and edit allowed columns in a staged file)
 - New settings on a Wait for Confirmation step: **Editable File**, **Lines May Be Removed**, **Shown Properties**, **Total Property** and **Total By** (fields 184–188). The list can be inside a staged JSON file, which is held with the run; confirming makes a new file with the lines that are left and the changed values. A file without changes keeps its exact bytes.
 - `Orchestrator.Playbook.UpdateRun` takes `remove`, the complete list of line keys that are out; `lines` is now optional. The answer adds `removedLines` and `remaining`. `GetRun` adds `mayRemove`, `shown`, `removed`, `removedCount`, `remaining` and `totals`. Later steps read `@<step>.data` and `@<step>.removed`.
