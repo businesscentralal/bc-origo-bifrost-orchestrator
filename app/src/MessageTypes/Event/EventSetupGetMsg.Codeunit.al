@@ -77,7 +77,7 @@ codeunit 10035113 "Event Setup Get Msg ori" implements "Msg Interface ori", "Msg
     var
         Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
-        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PermissionDenied, 'You do not have permission to read the setup of playbook events.', 'The answer includes a line with the event Document Sent, and the caller cannot read its settings. Without data.code this refuses the whole list.', 'Ask for the permission set Bifrost Event Admin.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PermissionDenied, 'You do not have permission to read the table Playbook Event Document.', 'The answer includes a line with the event Document Sent, and the caller cannot read its settings. Without data.code this refuses the whole list.', 'Ask for the permission set Bifrost Event Admin.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::MissingParameter, 'Send the code of the event line in data.code.', 'data.code is null, empty or blank. Without the property the answer lists every line.', 'Call without data to list the lines.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameterFormat, 'The property code must be a text of at most 20 characters.', 'data.code is an object or a list.', 'Call without data to list the lines.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, 'The code of an event line has at most 20 characters.', 'data.code is longer than 20 characters.', 'Correct data.code and send the call again.');

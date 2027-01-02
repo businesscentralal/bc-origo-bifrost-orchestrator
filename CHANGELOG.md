@@ -1,3 +1,7 @@
+## Unreleased — #658 (the refusal of Orchestrator.EventSetup.Get names the table)
+- A caller who cannot read the settings of a Document Sent line is told "You do not have permission to read the table Playbook Event Document." (is-IS: "Þú hefur ekki heimild til að lesa töfluna Skjal atburðar."). The code `PermissionDenied`, the parameter `data.code`, the next step and the rights needed are unchanged. The help errors chapter lists the new text.
+- One unused label removed. No new objects or message types.
+
 ## Unreleased — #552 (a missing table right is answered with PermissionDenied)
 
 - 20 message types answer `PermissionDenied`, name the table and give a next step in the call language, instead of Business Central's permission error: `Orchestrator.CopyRun.Get`, `Email.Send`, `Entry.Register`, `Entry.Restart`, `Entry.Run`, `Entry.Schedule`, `JobQueueEntry.Restart`, `JobQueueEntry.RestartIfNeeded`, `Playbook.Run`, `Playbook.Enqueue`, `Playbook.Schedule`, `Playbook.Verify`, `Workspace.Preview`, `Report.Get`, `Report.Run`, `Report.SaveAs`, `ReportLayout.Set`, `Status.Restart`, `Status.RestartIfNeeded` and `Telegram.Message` (all `Orchestrator.`). Their help errors chapters list the code.
