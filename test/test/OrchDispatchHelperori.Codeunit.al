@@ -201,6 +201,7 @@ codeunit 96457 "Orch Dispatch Helper ori"
     /// <param name="RoleId">The role ID named in the next step.</param>
     procedure ExpectSetNextStep(RoleId: Text)
     begin
+        NamedSet := CopyStr(RoleId, 1, MaxStrLen(NamedSet));
         EnglishNextStep := StrSubstNo(SetNextStepLbl, RoleId);
         IcelandicNextStep := StrSubstNo(SetNextStepIsLbl, RoleId);
     end;
@@ -278,6 +279,49 @@ codeunit 96457 "Orch Dispatch Helper ori"
             Assert.IsFalse(Raised or (AnswerText(Response, 'status') = 'Error'), StrSubstNo(ControlRefusedLbl, Response))
         else
             Assert.IsTrue(Response.Contains(ControlError), StrSubstNo(ControlRefusedLbl, Response));
+        if NamedSet <> '' then
+            AssertNamedSetReads(MessageType, TableNo, ControlRequest, ControlError);
+    end;
+
+    /// <summary>Issue #660: the caller who got the refusal and then only the permission set it names gets an answer in 1033 and 1039.</summary>
+    /// <param name="MessageType">The message type to run.</param>
+    /// <param name="RequestText">Request JSON of a call that succeeds.</param>
+    procedure AssertNamedSetAnswers(MessageType: Enum "Message Type ori"; RequestText: Text)
+    var
+        Assert: Codeunit "Library Assert";
+        Response: Text;
+        LanguageId: Integer;
+        Raised: Boolean;
+    begin
+        Assert.AreNotEqual('', NamedSet, 'ExpectSetNextStep must name the permission set first');
+        foreach LanguageId in LanguageIds() do begin
+            Response := DispatchLowered(MessageType, RequestText, NamedSet, LanguageId, Raised);
+            Assert.IsFalse(Raised, StrSubstNo(NamedSetLbl, NamedSet, LanguageId, Response));
+            Assert.AreNotEqual('', Response, StrSubstNo(NamedSetLbl, NamedSet, LanguageId, Response));
+            Assert.AreNotEqual('Error', AnswerText(Response, 'status'), StrSubstNo(NamedSetLbl, NamedSet, LanguageId, Response));
+        end;
+    end;
+
+    local procedure AssertNamedSetReads(MessageType: Enum "Message Type ori"; TableNo: Integer; ControlRequest: Text; ControlError: Text)
+    var
+        Assert: Codeunit "Library Assert";
+        Response: Text;
+        LanguageId: Integer;
+        Raised: Boolean;
+    begin
+        // Issue #660: following the advice must remove the refusal. The control error is English, or a platform table name that is the same in both languages.
+        foreach LanguageId in LanguageIds() do begin
+            Response := DispatchLowered(MessageType, ControlRequest, NamedSet, LanguageId, Raised);
+            Assert.AreEqual('', RefusalForm(Response, Raised, TableNo, LanguageId), StrSubstNo(NamedSetLbl, NamedSet, LanguageId, Response));
+            Assert.AreNotEqual('PermissionDenied', AnswerText(Response, 'code'), StrSubstNo(NamedSetLbl, NamedSet, LanguageId, Response));
+            if ControlError = '' then
+                Assert.IsFalse(Raised or (AnswerText(Response, 'status') = 'Error'), StrSubstNo(NamedSetLbl, NamedSet, LanguageId, Response))
+            else
+                if (LanguageId = 1033) or ControlError.Contains('TableData ') then
+                    Assert.IsTrue(Response.Contains(ControlError), StrSubstNo(NamedSetLbl, NamedSet, LanguageId, Response))
+                else
+                    Assert.IsFalse(Response.Contains('TableData '), StrSubstNo(NamedSetLbl, NamedSet, LanguageId, Response));
+        end;
     end;
 
     /// <summary>Issue #529: dispatches once as the lowered caller, repeating the call when a confirmation is asked for.</summary>
@@ -482,8 +526,10 @@ codeunit 96457 "Orch Dispatch Helper ori"
 
     var
         ProtectedValues: List of [Text];
+        NamedSet: Code[20];
         EnglishNextStep: Text;
         IcelandicNextStep: Text;
+        NamedSetLbl: Label 'The caller with the named permission set %1 gets no answer in language %2: %3', Locked = true;
         SetNextStepLbl: Label 'Ask an administrator to assign the permission set %1.', Locked = true;
         SetNextStepIsLbl: Label 'Biddu kerfisstjóra um að úthluta heimildasamstæðunni %1.', Locked = true;
         StandardNextStepLbl: Label 'Ask an administrator for a permission set that reads the table.', Locked = true;

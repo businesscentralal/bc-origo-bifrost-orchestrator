@@ -129,7 +129,7 @@ codeunit 10035551 "Status Msg Handler ori"
         StyleExpr: Text;
     begin
         if not Setup.ReadPermission() then begin
-            Parts.RespondReadDenied(Argument, Database::"Scheduler Setup ori", Parts.PermissionSetNextStep('BIFROST Orchestr ori'));
+            Parts.RespondReadDenied(Argument, Database::"Scheduler Setup ori", Parts.PermissionSetNextStep('BIFROST OrchMgt ori'));
             exit;
         end;
         Setup.GetRecordOnce();
@@ -156,7 +156,7 @@ codeunit 10035551 "Status Msg Handler ori"
         AlreadyRunning: Boolean;
     begin
         if not Setup.ReadPermission() then begin
-            Parts.RespondReadDenied(Argument, Database::"Scheduler Setup ori", Parts.PermissionSetNextStep('BIFROST Orchestr ori'));
+            Parts.RespondReadDenied(Argument, Database::"Scheduler Setup ori", Parts.PermissionSetNextStep('BIFROST OrchMgt ori'));
             exit;
         end;
         Setup.GetRecordOnce();

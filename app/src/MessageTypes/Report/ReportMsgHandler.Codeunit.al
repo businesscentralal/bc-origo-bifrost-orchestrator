@@ -77,7 +77,7 @@ codeunit 10035592 "Report Msg Handler ori"
         TableName: Text;
     begin
         if not Preset.ReadPermission() then begin
-            Parts.RespondReadDenied(Argument, Database::"Report Request Preset ori", Parts.PermissionSetNextStep('BIFROST Orchestr ori'));
+            Parts.RespondReadDenied(Argument, Database::"Report Request Preset ori", Parts.PermissionSetNextStep('BIFROST PlaybVw ori'));
             exit;
         end;
         RequestJson := Argument.GetRequestJson();

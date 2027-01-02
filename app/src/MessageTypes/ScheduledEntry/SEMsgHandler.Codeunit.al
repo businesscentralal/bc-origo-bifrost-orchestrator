@@ -31,7 +31,7 @@ codeunit 10035550 "SE Msg Handler ori"
         ErrorText: Text;
     begin
         if not Entry.ReadPermission() then begin
-            Parts.RespondReadDenied(Argument, Database::"Scheduled Entry ori", Parts.PermissionSetNextStep('BIFROST Orchestr ori'));
+            Parts.RespondReadDenied(Argument, Database::"Scheduled Entry ori", Parts.PermissionSetNextStep('BIFROST OrchMgt ori'));
             exit;
         end;
         FindEntry(Argument, Entry);
@@ -55,7 +55,7 @@ codeunit 10035550 "SE Msg Handler ori"
         Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
         if not Entry.ReadPermission() then begin
-            Parts.RespondReadDenied(Argument, Database::"Scheduled Entry ori", Parts.PermissionSetNextStep('BIFROST Orchestr ori'));
+            Parts.RespondReadDenied(Argument, Database::"Scheduled Entry ori", Parts.PermissionSetNextStep('BIFROST OrchMgt ori'));
             exit;
         end;
         FindEntry(Argument, Entry);
@@ -107,7 +107,7 @@ codeunit 10035550 "SE Msg Handler ori"
         Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
         if not Entry.ReadPermission() then begin
-            Parts.RespondReadDenied(Argument, Database::"Scheduled Entry ori", Parts.PermissionSetNextStep('BIFROST Orchestr ori'));
+            Parts.RespondReadDenied(Argument, Database::"Scheduled Entry ori", Parts.PermissionSetNextStep('BIFROST OrchMgt ori'));
             exit;
         end;
         FindEntry(Argument, Entry);

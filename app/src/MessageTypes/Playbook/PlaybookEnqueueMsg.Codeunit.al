@@ -86,7 +86,7 @@ codeunit 10035584 "Playbook Enqueue Msg ori" implements "Msg Interface ori", "Ms
     begin
         Parts.AddPlaybookErrors(Errors);
         Parts.AddRuntimeError(Errors, 'delaySeconds is not a whole number, or Job Queue - Enqueue refuses the entry.', 'Send delaySeconds as an integer and check the Job Queue setup.');
-        Parts.AddReadDeniedError(Errors, Database::"Playbook ori", 'Playbook ori', 'Ask an administrator to assign the permission set BIFROST Orchestr ori.');
+        Parts.AddReadDeniedError(Errors, Database::"Playbook ori", 'Playbook ori', 'Ask an administrator to assign the permission set BIFROST PlaybVw ori.');
         exit(true);
     end;
 

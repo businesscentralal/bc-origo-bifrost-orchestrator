@@ -647,7 +647,7 @@ codeunit 96416 "Report Msg Tests"
     begin
         // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
         DeletePreset(Report::"Test Process Report");
-        Refusal.ExpectSetNextStep('BIFROST Orchestr ori');
+        Refusal.ExpectSetNextStep('BIFROST PlaybVw ori');
         Refusal.AssertRefused("Message Type ori"::"Orchestrator.Report.Get", '{"reportId":96450}', Database::"Report Request Preset ori", true, 'Orch T Preset ori', '{"reportId":96450}');
         DeletePreset(Report::"Test Process Report");
     end;
