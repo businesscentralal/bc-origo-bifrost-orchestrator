@@ -2069,6 +2069,41 @@ codeunit 96475 "Data Copy Atomic Tests ori"
         CopyLib.MsgCleanup();
     end;
 
+    /// <summary>#629 AC3: onError on a run still takes SkipRow in any case and skips the failing row; the caption Skip Row is not a value.</summary>
+    [Test]
+    procedure AC629_OnErrorTakesNameNotCaption()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        Response: JsonObject;
+        SavedLanguage: Integer;
+        Token: Text;
+        Tokens: List of [Text];
+    begin
+        SavedLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        Tokens.Add('SkipRow');
+        Tokens.Add('skiprow');
+        Tokens.Add('SKIPROW');
+        foreach Token in Tokens do begin
+            // [GIVEN] A mapping that stops on errors, and a fourth row that fails.
+            Setup578(Mapping, "Copy On Error ori"::Stop, false);
+            BreakRow578();
+            // [WHEN] The run sends the name. [THEN] The failing row is skipped and the other four are copied.
+            Response := Run578(Mapping, Token, 0, '');
+            CopyLib.MsgAssertSuccess(Response);
+            Assert.AreEqual('Completed', CopyLib.MsgText(Response, 'runStatus'), 'Run with ' + Token);
+            Assert.AreEqual(4, Target.Count(), 'Rows copied with ' + Token);
+        end;
+        // [WHEN] The run sends the caption. [THEN] It is refused and nothing is copied.
+        Setup578(Mapping, "Copy On Error ori"::Stop, false);
+        Response := Run578(Mapping, 'Skip Row', 0, '');
+        AssertRefusal482(Response, 'InvalidParameter', 'onError', '');
+        Assert.AreEqual(0, Target.Count(), 'A refused run copies nothing');
+        CopyLib.MsgCleanup();
+        GlobalLanguage(SavedLanguage);
+    end;
+
     local procedure BatchedOverride578(OnError: Text; BatchSize: Integer)
     var
         Mapping: Record "Copy Table Mapping ori";

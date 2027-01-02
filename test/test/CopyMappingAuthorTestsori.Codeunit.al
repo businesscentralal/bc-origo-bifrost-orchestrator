@@ -2574,6 +2574,150 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Cleanup(MappingId);
     end;
 
+    /// <summary>#629 AC3: the value names of Conflict Mode, Match Strategy and On Error store the same values as before in an English call.</summary>
+    [Test]
+    procedure AC629_ValueNamesStoreSameValues()
+    begin
+        ValueNamesScenario629(1033);
+    end;
+
+    /// <summary>#629 AC3: the value names store the same values in an Icelandic call too.</summary>
+    [Test]
+    procedure AC629_ValueNamesStoreSameValuesIcelandic()
+    begin
+        ValueNamesScenario629(1039);
+    end;
+
+    /// <summary>#629 clarification 1: Data.Records.Get returns the new caption, and that caption and the ordinal can be written back.</summary>
+    [Test]
+    procedure AC629_CaptionReadBackIsAccepted()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Row: JsonObject;
+        MappingId: Guid;
+        PreviousLanguage: Integer;
+    begin
+        // [GIVEN] A mapping with InsertOrModify, KeyMap and SkipRow, in an English session.
+        Initialize();
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        MappingId := CreateGuid();
+        Row := MarkerHeaderRow629(MappingId);
+        Row.Replace('Conflict Mode', 'InsertOrModify');
+        SetRow(Database::"Copy Table Mapping ori", Row, true);
+        // [WHEN] It is read. [THEN] The values are the words the page shows.
+        Assert.AreEqual('Insert or Modify', ReadField629(MappingId, 'ConflictMode'), 'Conflict Mode caption');
+        Assert.AreEqual('Key Map', ReadField629(MappingId, 'MatchStrategy'), 'Match Strategy caption');
+        Assert.AreEqual('Skip Row', ReadField629(MappingId, 'OnError'), 'On Error caption');
+        // [WHEN] Other values are stored first and the captions are written back. [THEN] The same values are stored.
+        Row.Replace('Conflict Mode', 'InsertOnly');
+        Row.Replace('Match Strategy', 'PrimaryKey');
+        Row.Replace('On Error', 'Stop');
+        SetRow(Database::"Copy Table Mapping ori", Row, true);
+        Row.Replace('Conflict Mode', 'Insert or Modify');
+        Row.Replace('Match Strategy', 'Key Map');
+        Row.Replace('On Error', 'Skip Row');
+        SetRow(Database::"Copy Table Mapping ori", Row, true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(Mapping."Conflict Mode"::InsertOrModify, Mapping."Conflict Mode", 'Conflict Mode from its caption');
+        Assert.AreEqual(Mapping."Match Strategy"::KeyMap, Mapping."Match Strategy", 'Match Strategy from its caption');
+        Assert.AreEqual(Mapping."On Error"::SkipRow, Mapping."On Error", 'On Error from its caption');
+        // [WHEN] An ordinal is sent. [THEN] It is accepted as before.
+        Row.Replace('Conflict Mode', Mapping."Conflict Mode"::SkipExisting.AsInteger());
+        SetRow(Database::"Copy Table Mapping ori", Row, true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(Mapping."Conflict Mode"::SkipExisting, Mapping."Conflict Mode", 'Conflict Mode from its ordinal');
+        Cleanup(MappingId);
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>#629 AC3: a name that is not a value is still refused, and the stored value stays.</summary>
+    [Test]
+    procedure AC629_UnknownNameRefused()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Row: JsonObject;
+        MappingId: Guid;
+        PreviousLanguage: Integer;
+    begin
+        Initialize();
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        MappingId := CreateGuid();
+        Row := MarkerHeaderRow629(MappingId);
+        SetRow(Database::"Copy Table Mapping ori", Row, true);
+        Row.Replace('Conflict Mode', 'InsertOrNothing');
+        AssertFailure(SetRow(Database::"Copy Table Mapping ori", Row, false), 'InsertOrNothing');
+        Mapping.Get(MappingId);
+        Assert.AreEqual(Mapping."Conflict Mode"::SkipExisting, Mapping."Conflict Mode", 'A refused value changes nothing');
+        Cleanup(MappingId);
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure ValueNamesScenario629(LanguageId: Integer)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Row: JsonObject;
+        MappingId: Guid;
+        PreviousLanguage: Integer;
+    begin
+        // [GIVEN] A mapping between the marker tables.
+        Initialize();
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+        MappingId := CreateGuid();
+        Row := MarkerHeaderRow629(MappingId);
+        SetRow(Database::"Copy Table Mapping ori", Row, true);
+        // [WHEN] Each value name is sent through Data.Records.Set. [THEN] The matching enum value is stored.
+        SendName629(Row, MappingId, Mapping.FieldNo("Conflict Mode"), 'InsertOnly', Mapping."Conflict Mode"::InsertOnly.AsInteger());
+        SendName629(Row, MappingId, Mapping.FieldNo("Conflict Mode"), 'InsertOrModify', Mapping."Conflict Mode"::InsertOrModify.AsInteger());
+        SendName629(Row, MappingId, Mapping.FieldNo("Conflict Mode"), 'ModifyOnly', Mapping."Conflict Mode"::ModifyOnly.AsInteger());
+        SendName629(Row, MappingId, Mapping.FieldNo("Conflict Mode"), 'SkipExisting', Mapping."Conflict Mode"::SkipExisting.AsInteger());
+        SendName629(Row, MappingId, Mapping.FieldNo("Match Strategy"), 'PrimaryKey', Mapping."Match Strategy"::PrimaryKey.AsInteger());
+        SendName629(Row, MappingId, Mapping.FieldNo("Match Strategy"), 'KeyMap', Mapping."Match Strategy"::KeyMap.AsInteger());
+        SendName629(Row, MappingId, Mapping.FieldNo("On Error"), 'Stop', Mapping."On Error"::Stop.AsInteger());
+        SendName629(Row, MappingId, Mapping.FieldNo("On Error"), 'SkipRow', Mapping."On Error"::SkipRow.AsInteger());
+        Cleanup(MappingId);
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure SendName629(Row: JsonObject; MappingId: Guid; FieldNo: Integer; ValueName: Text; Expected: Integer)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        MappingRef: RecordRef;
+        Stored: Integer;
+    begin
+        MappingRef.GetTable(Mapping);
+        Row.Replace(MappingRef.Field(FieldNo).Name(), ValueName);
+        SetRow(Database::"Copy Table Mapping ori", Row, true);
+        Mapping.Get(MappingId);
+        MappingRef.GetTable(Mapping);
+        Stored := MappingRef.Field(FieldNo).Value();
+        Assert.AreEqual(Expected, Stored, MappingRef.Field(FieldNo).Name() + ' from the name ' + ValueName);
+    end;
+
+    local procedure MarkerHeaderRow629(MappingId: Guid) Row: JsonObject
+    begin
+        Row := HeaderRow(MappingId);
+        Row.Replace('Source Table ID', Database::"Copy Marker Source ori");
+        Row.Replace('Destination Table ID', Database::"Copy Marker Target ori");
+        Row.Add('On Error', 'SkipRow');
+    end;
+
+    local procedure ReadField629(MappingId: Guid; JsonName: Text): Text
+    var
+        Request: JsonObject;
+        Response: JsonObject;
+        Token: JsonToken;
+    begin
+        Request.Add('tableId', Database::"Copy Table Mapping ori");
+        Request.Add('tableView', 'WHERE(ID=CONST(' + Format(MappingId, 0, 4) + '))');
+        Response := Dispatch("Message Type ori"::"Data.Records.Get", Request);
+        AssertSuccess(Response);
+        Assert.IsTrue(Response.SelectToken('$.result[0].fields.' + JsonName, Token), 'Missing ' + JsonName);
+        exit(Token.AsValue().AsText());
+    end;
+
     /// <summary>#402 AC2: an inserting mapping with a default-closed primary key field is restricted; modify-only is not.</summary>
     [Test]
     procedure Scenario_402_AC2_DefaultClosedPrimaryKeyRestrictedOnInsert()

@@ -41,6 +41,10 @@
 - `Telegram Send ori` (10035586) has a new internal event, `OnBeforeSendRequest`, that only the test app can subscribe to. It never carries the bot token or the address. No new objects or labels.
 
 ## Unreleased — #630 (Schedule Now writes to the Activity Log)
+## Unreleased — #629 and #630 (copy mapping texts and scheduling activity)
+- **Conflict Mode**, **Match Strategy** and **On Error** now show words in English: Insert Only, Insert or Modify, Modify Only, Skip Existing, Primary Key, Key Map and Skip Row. The value names are unchanged, so requests that send for example `InsertOrModify` or `onError:SkipRow` work as before.
+- `Data.Records.Get` on Copy Table Mapping returns the new texts under `fields` in an English call, for example `Insert or Modify` instead of `InsertOrModify`. `Data.Records.Set` accepts the text, the name and the number.
+- The Icelandic caption of **Data Template Code** is now **Kóði gagnasniðmáts**, and its tooltip uses the same word. No new objects, fields or parameters. Tests `AC629_*` in 96474 and 96475.
 - With **Log Job Queue Activity** on, scheduling an entry by hand (Schedule Now, the API page, `Orchestrator.Entry.Schedule` and `Orchestrator.Entry.Restart` of an entry on hold) now writes **Task Scheduled** to the activity log of the entry. Before, only the management job wrote it. The Emit Telemetry setting is read for these callers too.
 - Limit: a user without the right to write table Activity Log still schedules, but no line is written. No permission set changes, no new objects or labels. Tests `T630_*` in 96411.
 ## Unreleased — #600 (Playbook Execution Log: the list first, the confirmation in FactBoxes)

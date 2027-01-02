@@ -12,6 +12,6 @@ enum 10035543 "Copy On Error ori"
     /// <summary>SkipRow.</summary>
     value(1; SkipRow)
     {
-        Caption = 'SkipRow', Comment = 'is-IS=Sleppa línu';
+        Caption = 'Skip Row', Comment = 'is-IS=Sleppa línu';
     }
 }

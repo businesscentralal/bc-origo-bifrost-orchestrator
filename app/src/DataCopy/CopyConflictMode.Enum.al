@@ -7,21 +7,21 @@ enum 10035542 "Copy Conflict Mode ori"
     /// <summary>InsertOnly.</summary>
     value(0; InsertOnly)
     {
-        Caption = 'InsertOnly', Comment = 'is-IS=Aðeins stofna';
+        Caption = 'Insert Only', Comment = 'is-IS=Aðeins stofna';
     }
     /// <summary>InsertOrModify.</summary>
     value(1; InsertOrModify)
     {
-        Caption = 'InsertOrModify', Comment = 'is-IS=Stofna eða breyta';
+        Caption = 'Insert or Modify', Comment = 'is-IS=Stofna eða breyta';
     }
     /// <summary>ModifyOnly.</summary>
     value(2; ModifyOnly)
     {
-        Caption = 'ModifyOnly', Comment = 'is-IS=Aðeins breyta';
+        Caption = 'Modify Only', Comment = 'is-IS=Aðeins breyta';
     }
     /// <summary>SkipExisting.</summary>
     value(3; SkipExisting)
     {
-        Caption = 'SkipExisting', Comment = 'is-IS=Sleppa fyrirliggjandi';
+        Caption = 'Skip Existing', Comment = 'is-IS=Sleppa fyrirliggjandi';
     }
 }
