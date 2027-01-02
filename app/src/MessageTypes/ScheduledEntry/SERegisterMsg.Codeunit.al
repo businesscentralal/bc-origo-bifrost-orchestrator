@@ -5,6 +5,7 @@
 namespace Origo.Bifrost.Orchestrator;
 
 using Origo.Bifrost;
+using System.Threading;
 
 codeunit 10035579 "SE Register Msg ori" implements "Msg Interface ori", "Msg Discovery ori", "Msg Contract ori"
 {
@@ -62,8 +63,8 @@ codeunit 10035579 "SE Register Msg ori" implements "Msg Interface ori", "Msg Dis
 
     procedure GetParameters(var Parameters: JsonArray): Boolean
     var
-        CountParts: Codeunit "Orch B1 Contract Parts ori";
         ContractMgt: Codeunit "Msg Contract Mgt ori";
+        CountParts: Codeunit "Orch B1 Contract Parts ori";
     begin
         Parameters.Add(ContractMgt.Parameter('jobQueueEntryId', 'string', false, 'ID (primary key) of the Job Queue Entry to register. Required unless subject carries it.'));
         Parameters.Add(CountParts.IgnoredExpectedCountParameter());
@@ -90,6 +91,7 @@ codeunit 10035579 "SE Register Msg ori" implements "Msg Interface ori", "Msg Dis
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::MissingParameter, 'Request must include "jobQueueEntryId" (GUID) in the data payload or the Job Queue Entry ID as the subject.', 'data.jobQueueEntryId is missing or not a GUID, and subject is not a GUID.', 'Send the ID of the Job Queue Entry.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'No Job Queue Entry has the ID <jobQueueEntryId>.', 'No Job Queue Entry has that ID.', 'Send the ID of the Job Queue Entry, not its SystemId.');
         Parts.AddContractError(Errors, 'The Job Queue Orchestrator Management Job Queue Entry cannot be one of the Job Queue Orchestrator Entries.', 'The ID is the orchestrator''s own management Job Queue Entry.', 'Register a different Job Queue Entry.');
+        Parts.AddReadDeniedError(Errors, Database::"Job Queue Entry", 'Job Queue Entry', 'Ask an administrator for a permission set that reads the table.');
         exit(true);
     end;
 

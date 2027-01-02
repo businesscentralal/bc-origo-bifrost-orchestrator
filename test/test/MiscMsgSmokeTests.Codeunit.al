@@ -514,7 +514,8 @@ codeunit 96422 "Misc Msg Smoke Tests"
         UserSetup."Telegram Chat ID ori" := '';
         UserSetup.Modify();
         Refusal.ProtectValue(TokenText);
-        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Telegram.Message", '{"message":"Orch 529"}', Database::"User Setup ori", false, 'Orch T UserSet ori', '{"message":"Orch 529"}', 'No Telegram Chat ID configured');
+        Refusal.ExpectSetNextStep('BIFROST Read ori');
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Telegram.Message", '{"message":"Orch 529"}', Database::"User Setup ori", true, 'Orch T UserSet ori', '{"message":"Orch 529"}', 'No Telegram Chat ID configured');
         if HadToken then
             Secrets.SetSecret(Secrets.TelegramBotTokenCode(), SavedToken)
         else
@@ -544,8 +545,67 @@ codeunit 96422 "Misc Msg Smoke Tests"
             Playbook.Insert(true);
         end;
         Refusal.ProtectValue('Protected 529');
-        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Workspace.Preview", '{"playbookCode":"ORCH529"}', Database::"Playbook ori", false, 'Orch T Playbook ori', '{"playbookCode":"ORCH529-NONE"}', 'No playbook has the code ORCH529-NONE');
+        Refusal.ExpectSetNextStep('BIFROST Orchestr ori');
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Workspace.Preview", '{"playbookCode":"ORCH529"}', Database::"Playbook ori", true, 'Orch T Playbook ori', '{"playbookCode":"ORCH529-NONE"}', 'No playbook has the code ORCH529-NONE');
         Playbook.Get('ORCH529');
         Playbook.Delete(true);
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC24_PreviewCodeOmitted()
+    begin
+        // [SCENARIO #552] Without the right to Playbook ori a preview that names no playbook answers as before.
+        AssertPreviewNotRefused('{}');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC30_PreviewCodeNull()
+    begin
+        // [SCENARIO #552] Without the right to Playbook ori a preview that names no playbook answers as before.
+        AssertPreviewNotRefused('{"playbookCode":null}');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC31_PreviewCodeEmpty()
+    begin
+        // [SCENARIO #552] Without the right to Playbook ori a preview that names no playbook answers as before.
+        AssertPreviewNotRefused('{"playbookCode":""}');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC32_PreviewCodeObject()
+    begin
+        // [SCENARIO #552] Without the right to Playbook ori a preview that names no playbook answers as before.
+        AssertPreviewNotRefused('{"playbookCode":{}}');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC33_PreviewCodeArray()
+    begin
+        // [SCENARIO #552] Without the right to Playbook ori a preview that names no playbook answers as before.
+        AssertPreviewNotRefused('{"playbookCode":[]}');
+    end;
+
+    local procedure AssertPreviewNotRefused(RequestText: Text)
+    var
+        Refusal: Codeunit "Orch Dispatch Helper ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Response: Text;
+        LanguageId: Integer;
+        Raised: Boolean;
+    begin
+        LowerPermissions.SetOutsideO365Scope();
+        for LanguageId := 1033 to 1039 do
+            if LanguageId in [1033, 1039] then begin
+                Response := Refusal.DispatchLowered("Message Type ori"::"Orchestrator.Workspace.Preview", RequestText, '', LanguageId, Raised);
+                Assert.IsFalse(Raised, Response);
+                Assert.IsTrue(Response.Contains('"Success"'), Response);
+                Assert.IsFalse(Response.Contains('PermissionDenied'), Response);
+            end;
     end;
 }

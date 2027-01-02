@@ -112,6 +112,30 @@ codeunit 10035610 "Orch B2 Contract Parts ori"
     end;
 
     /// <summary>
+    /// Adds the PermissionDenied entry of a type that refuses a caller without the right to read a table (#552).
+    /// </summary>
+    /// <param name="Errors">Receives the entry.</param>
+    /// <param name="TableId">The table.</param>
+    /// <param name="TableName">The name of the table, for the condition.</param>
+    /// <param name="Fix">The next step, in English.</param>
+    internal procedure AddReadDeniedError(var Errors: JsonArray; TableId: Integer; TableName: Text; Fix: Text)
+    var
+        ErrorTok: Label 'Read permission denied for table %1.', Locked = true;
+        WhenTok: Label 'The caller has no right to read %1.', Locked = true;
+    begin
+        AddContractError(Errors, "Bifrost Error Code ori"::PermissionDenied, StrSubstNo(ErrorTok, Format(TableId, 0, 9)), StrSubstNo(WhenTok, TableName), Fix);
+    end;
+
+    /// <summary>
+    /// Adds the PermissionDenied entry of a report type: the report run decides which tables it needs (#552).
+    /// </summary>
+    /// <param name="Errors">Receives the entry.</param>
+    internal procedure AddReportDeniedError(var Errors: JsonArray)
+    begin
+        AddContractError(Errors, "Bifrost Error Code ori"::PermissionDenied, 'Business Central''s own error text, which names the table.', 'The report run is refused a right to a table it uses.', 'Ask an administrator for a permission set that gives the right to the table named in the error.');
+    end;
+
+    /// <summary>
     /// Adds a field to the response chapter.
     /// </summary>
     /// <param name="Fields">Receives the field.</param>

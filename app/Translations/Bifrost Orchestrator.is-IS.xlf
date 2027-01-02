@@ -7131,6 +7131,42 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Valfrjálst Boolean-gildi á efsta stigi, sjálfgefið false. Þegar það er true er óþekktum gagnalyklum hafnað fyrir keyrslu með UnknownParameter. Ekki setja þennan valkost inni í data.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Orch B1 Contract Parts ori - Method BuildEnvelope - NamedType StrictDescriptionTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2036222665 - Method 1477009400 - NamedType 1919188488" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Ask an administrator to assign the permission set %1.</source>
+          <target>Biddu kerfisstjóra um að úthluta heimildasamstæðunni %1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = permission set role ID, is-IS=Biddu kerfisstjóra um að úthluta heimildasamstæðunni %1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Orch B1 Contract Parts ori - Method PermissionSetNextStep - NamedType PermissionSetNextStepTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2036222665 - Method 3791837440 - NamedType 2836319989" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Read permission denied for table %1.</source>
+          <target>Lesheimild vantar fyrir töflu %1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = table number, is-IS=Lesheimild vantar fyrir töflu %1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Orch B1 Contract Parts ori - Method RespondReadDenied - NamedType ReadPermissionDeniedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2036222665 - Method 3791837440 - NamedType 2255965785" size-unit="char" translate="yes" xml:space="preserve">
+          <source>read permission on the data of table %1</source>
+          <target>lesheimild á gögnum í töflu %1</target>
+          <note from="Developer" annotates="general" priority="2">%1 = table number, is-IS=lesheimild á gögnum í töflu %1</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Orch B1 Contract Parts ori - Method RespondReadDenied - NamedType ReadPermissionExpectedTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2036222665 - Method 1583328676 - NamedType 389070172" size-unit="char" translate="yes" xml:space="preserve">
+          <source>a right to every table the report uses</source>
+          <target>réttindi á allar töflur sem skýrslan notar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=réttindi á allar töflur sem skýrslan notar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Orch B1 Contract Parts ori - Method RespondReportDenied - NamedType ReportExpectedTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2036222665 - Method 1583328676 - NamedType 582968109" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Ask an administrator for a permission set that gives the right to the table named in the error.</source>
+          <target>Biddu kerfisstjóra um heimildasamstæðu sem veitir réttindi á töfluna sem nefnd er í villunni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Biddu kerfisstjóra um heimildasamstæðu sem veitir réttindi á töfluna sem nefnd er í villunni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Orch B1 Contract Parts ori - Method RespondReportDenied - NamedType ReportNextStepTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2036222665 - Method 3635986380 - NamedType 2084416284" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Ask an administrator for a permission set that reads the table.</source>
+          <target>Biddu kerfisstjóra um heimildasamstæðu sem les töfluna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Biddu kerfisstjóra um heimildasamstæðu sem les töfluna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Orch B1 Contract Parts ori - Method StandardTableNextStep - NamedType StandardTableNextStepTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1444206753 - NamedType 3680689950" size-unit="char" translate="yes" xml:space="preserve">
           <source>Check Orchestrator health and scheduled entries with Orchestrator.Status.Get.</source>
           <target>Athugaðu stöðu vinnsluraðara og áætlaðar færslur með Orchestrator.Status.Get.</target>

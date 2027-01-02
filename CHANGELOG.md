@@ -1,3 +1,9 @@
+## Unreleased — #552 (a missing table right is answered with PermissionDenied)
+
+- 20 message types answer `PermissionDenied`, name the table and give a next step in the call language, instead of Business Central's permission error: `Orchestrator.CopyRun.Get`, `Email.Send`, `Entry.Register`, `Entry.Restart`, `Entry.Run`, `Entry.Schedule`, `JobQueueEntry.Restart`, `JobQueueEntry.RestartIfNeeded`, `Playbook.Run`, `Playbook.Enqueue`, `Playbook.Schedule`, `Playbook.Verify`, `Workspace.Preview`, `Report.Get`, `Report.Run`, `Report.SaveAs`, `ReportLayout.Set`, `Status.Restart`, `Status.RestartIfNeeded` and `Telegram.Message` (all `Orchestrator.`). Their help errors chapters list the code.
+- `Orchestrator.Report.Run` answers a refused right with the code and keeps `reportId`. `Orchestrator.Report.SaveAs` stages nothing and returns no file after a refusal. Other report errors are answered as before.
+- The right is read of the named table, an indirect right included. Rights missing deeper (write rights, other tables), outside the two report runs, keep Business Central's error. No shipped permission set grants execute on codeunit 10035600.
+- No new product objects, permissions or message types. Test objects: report 96452 `Test Marker Report ori` and permission set 96429 `Orch T MarkInd ori`.
 ## Unreleased — #529 (rights test for Orchestrator.EventSetup.Get)
 - Tests only, no change for users: `M19_EventSetupGet_Refused` in 96414 dispatches the type in 1033 and 1039 as a caller without the right to the Document Sent settings, then with read on that one table. Test permission set 96437 `Orch T EventDoc ori`.
 ## Unreleased — #654 (confirmation step: remove lines and edit allowed columns in a staged file)

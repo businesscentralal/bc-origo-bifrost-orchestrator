@@ -25,12 +25,17 @@ codeunit 10035616 "Playbook Verify ori"
     procedure ExecuteVerify(var Argument: Record "Message Argument ori")
     var
         Playbook: Record "Playbook ori";
+        Parts: Codeunit "Orch B1 Contract Parts ori";
         PlaybookCode: Code[20];
         PlaybookCodeText: Text;
         RequestJson: JsonObject;
         ResponseJson: JsonObject;
         Findings: JsonArray;
     begin
+        if not Playbook.ReadPermission() then begin
+            Parts.RespondReadDenied(Argument, Database::"Playbook ori", Parts.PermissionSetNextStep('BIFROST Orchestr ori'));
+            exit;
+        end;
         RequestJson := Argument.GetRequestJson();
         Playbook.SetLoadFields(Code);
         PlaybookCodeText := GetPlaybookCode(Argument, RequestJson);
