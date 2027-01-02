@@ -2323,7 +2323,7 @@ codeunit 96407 "Playbook Language Tests ori"
         foreach LanguageId in GetLanguages() do begin
             GlobalLanguage(LanguageId);
             Build('', '', false, Id);
-            Before := Snapshot(Id);
+            Before := Resume663Snapshot(Id);
             if Restricted then begin
                 Lower.SetExactPermissionSet('BIFROST Full ori');
                 Lower.AddPermissionSet('BIFROST API ori');
@@ -2377,10 +2377,26 @@ codeunit 96407 "Playbook Language Tests ori"
             end;
             if Restricted then
                 Lower.SetOutsideO365Scope();
-            Assert.AreEqual(Before, Snapshot(Id), 'Every refused call leaves the run waiting with no state or audit changes.');
+            Assert.AreEqual(Before, Resume663Snapshot(Id), 'Every refused call leaves the run waiting with no state or audit changes.');
             Lib.Cleanup(CodeTok);
         end;
         GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure Resume663Snapshot(Id: Guid) Result: Text
+    var
+        Instance: Record "Playbook Instance ori";
+        Wait: Record "Playbook Wait ori";
+        Log: Record "Playbook Step Log ori";
+    begin
+        Instance.Get(Id);
+        Wait.Get(Id);
+        Assert.AreEqual(Wait.Phase::Confirmation, Wait.Phase, 'The run is waiting for confirmation.');
+        Wait.GetState().WriteTo(Result);
+        Result += '|' + Format(Instance.Status.AsInteger()) + '|' + Format(Instance."List Version");
+        Result += '|' + Format(Instance."Answered At", 0, 9) + '|' + Format(Wait."Confirmation Expires At", 0, 9);
+        Log.SetRange("Instance ID", Id);
+        Result += '|' + Format(Log.Count());
     end;
 
     [Test]
