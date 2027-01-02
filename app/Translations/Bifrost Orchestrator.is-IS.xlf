@@ -6387,12 +6387,6 @@
           <note from="Developer" annotates="general" priority="2">%1 = playbook code|is-IS=Keðjan %1 er ekki til.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NoPlaybookErr</note>
         </trans-unit>
-        <trans-unit id="Codeunit 934347891 - NamedType 2397410650" size-unit="char" translate="yes" xml:space="preserve">
-          <source>You do not have permission to read the setup of playbook events.</source>
-          <target>Þú hefur ekki heimild til að lesa uppsetningu keðjuatburða.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Þú hefur ekki heimild til að lesa uppsetningu keðjuatburða.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NoReadErr</note>
-        </trans-unit>
         <trans-unit id="Codeunit 934347891 - NamedType 2542417963" size-unit="char" translate="yes" xml:space="preserve">
           <source>The event of line %1 has no settings.</source>
           <target>Atburður línu %1 hefur engar stillingar.</target>

@@ -87,6 +87,9 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         RestrictedFieldNo: Integer;
         IsTableRestricted: Boolean;
         ChainAtCall: Text;
+        Request658Tok: Label '{"code":"E658SENT"}', Locked = true;
+        NamesTable658Tok: Label 'You do not have permission to read the table Playbook Event Document.', Locked = true;
+        NamesTable658IsTok: Label 'Þú hefur ekki heimild til að lesa töfluna Skjal atburðar.', Locked = true;
         SetAmountTok: Label '{"tableName":"Record Event Row ori","data":[{"primaryKey":{"Code":"%1"},"fields":{"Amount":%2}}]}', Comment = '%1 = record code, %2 = amount', Locked = true;
         SetupSourceTok: Label 'X-EVENT437', Locked = true;
         RetryCodeTok: Label 'X430-RETRY', Locked = true;
@@ -6272,6 +6275,188 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         DeleteSent537('E537SENT');
     end;
 
+    [Test]
+    procedure Scenario_AC01_EventGetNamesTableEnglish()
+    var
+        Response: JsonObject;
+    begin
+        // [SCENARIO #658 AC01] The refusal names the table in English.
+        SeedSent658();
+        Response := Lowered658(Request658Tok, '', 1033);
+        AssertRefused537(Response, 'PermissionDenied');
+        Assert.AreEqual(NamesTable658Tok, Response.GetText('error'), 'error');
+        RemoveSent658();
+    end;
+
+    [Test]
+    procedure Scenario_AC02_EventGetNamesTableIcelandic()
+    var
+        Response: JsonObject;
+    begin
+        // [SCENARIO #658 AC02] The refusal names the table in Icelandic.
+        SeedSent658();
+        Response := Lowered658(Request658Tok, '', 1039);
+        AssertRefused537(Response, 'PermissionDenied');
+        Assert.AreEqual(NamesTable658IsTok, Response.GetText('error'), 'error');
+        RemoveSent658();
+    end;
+
+    [Test]
+    procedure Scenario_AC03_EventListNamesTable()
+    var
+        Response: JsonObject;
+        ResponseText: Text;
+    begin
+        // [SCENARIO #658 AC03] The whole list is refused with the same text, and no line of it is returned.
+        SeedSent658();
+        Assert.AreEqual('Success', SetDirect438(ShipmentLine438('E658SHIP', 'C658')).GetText('status'), 'other line');
+        Response := Lowered658('{}', '', 1033);
+        AssertRefused537(Response, 'PermissionDenied');
+        Assert.AreEqual(NamesTable658Tok, Response.GetText('error'), 'error');
+        Assert.AreEqual('data.code', Response.GetText('parameter'), 'parameter');
+        Response.WriteTo(ResponseText);
+        Assert.IsFalse(Response.Contains('lines'), 'no line is returned');
+        Assert.IsFalse(ResponseText.Contains('E658SENT'), 'Document Sent line');
+        Assert.IsFalse(ResponseText.Contains('E658SHIP'), 'other line');
+        Assert.IsFalse(ResponseText.Contains('Secret537'), 'description');
+        Assert.IsFalse(ResponseText.Contains('EVT438'), 'playbook code');
+        Assert.IsFalse(ResponseText.Contains('PRF537'), 'sending profile code');
+        RemoveLine658('E658SHIP');
+        RemoveSent658();
+    end;
+
+    [Test]
+    procedure Scenario_AC04_EventGetKeepsCode()
+    var
+        Response: JsonObject;
+    begin
+        // [SCENARIO #658 AC04] The code and the parameter of the refusal stay.
+        SeedSent658();
+        Response := Lowered658(Request658Tok, '', 1033);
+        AssertRefused537(Response, 'PermissionDenied');
+        Assert.AreEqual('data.code', Response.GetText('parameter'), 'parameter');
+        RemoveSent658();
+    end;
+
+    [Test]
+    procedure Scenario_AC05_EventGetNextStepEnglish()
+    var
+        Response: JsonObject;
+    begin
+        // [SCENARIO #658 AC05] The next step stays in English.
+        SeedSent658();
+        Response := Lowered658(Request658Tok, '', 1033);
+        Assert.AreEqual('Ask an administrator for the permission set Bifrost Event Admin.', Response.GetText('nextStep'), 'nextStep');
+        RemoveSent658();
+    end;
+
+    [Test]
+    procedure Scenario_AC06_EventGetNextStepIcelandic()
+    var
+        Response: JsonObject;
+    begin
+        // [SCENARIO #658 AC06] The next step stays in Icelandic.
+        SeedSent658();
+        Response := Lowered658(Request658Tok, '', 1039);
+        Assert.AreEqual('Biddu kerfisstjóra um heimildasafnið Bifröst atburðastjórnandi.', Response.GetText('nextStep'), 'nextStep');
+        RemoveSent658();
+    end;
+
+    [Test]
+    procedure Scenario_AC07_EventGetRefusalHidesLine()
+    var
+        Response: JsonObject;
+        ResponseText: Text;
+        LanguageId: Integer;
+        Languages: List of [Integer];
+    begin
+        // [SCENARIO #658 AC07] The refusal holds nothing of the line.
+        SeedSent658();
+        Languages.Add(1033);
+        Languages.Add(1039);
+        foreach LanguageId in Languages do begin
+            Response := Lowered658(Request658Tok, '', LanguageId);
+            AssertRefused537(Response, 'PermissionDenied');
+            Response.WriteTo(ResponseText);
+            Assert.IsFalse(ResponseText.Contains('Secret537'), 'description');
+            Assert.IsFalse(ResponseText.Contains('EVT438'), 'playbook code');
+            Assert.IsFalse(ResponseText.Contains('PRF537'), 'sending profile code');
+        end;
+        RemoveSent658();
+    end;
+
+    [Test]
+    procedure Scenario_AC08_EventGetControlSucceeds()
+    var
+        Response: JsonObject;
+    begin
+        // [SCENARIO #658 AC08] With only read on the named table added, the same caller gets the line.
+        SeedSent658();
+        Response := Lowered658(Request658Tok, 'Orch T EventDoc ori', 1033);
+        Assert.AreEqual('Success', Response.GetText('status'), 'status');
+        Assert.AreEqual('E658SENT', FirstLine438(Response).GetText('code'), 'line');
+        RemoveSent658();
+    end;
+
+    [Test]
+    procedure Scenario_AC09_EventGetUnknownCodeFirst()
+    var
+        Response: JsonObject;
+    begin
+        // [SCENARIO #658 AC09] An unknown code is not found, with or without the right.
+        SeedSent658();
+        Response := Lowered658('{"code":"NOSUCH658"}', '', 1033);
+        AssertRefused537(Response, 'RecordNotFound');
+        RemoveSent658();
+    end;
+
+    [Test]
+    procedure Scenario_AC10_EventGetErrorsNameTable()
+    var
+        GetMsg: Codeunit "Event Setup Get Msg ori";
+        Errors: JsonArray;
+    begin
+        // [SCENARIO #658 AC10] The help lists the text the caller receives.
+        Assert.IsTrue(GetMsg.GetErrors(Errors), 'errors');
+        Assert.AreEqual(1, PermissionRows537(Errors, NamesTable658Tok), 'The row shows the new text');
+        Assert.AreEqual(1, PermissionRows537(Errors, ''), 'One refusal for a right');
+    end;
+
+    local procedure SeedSent658()
+    begin
+        Initialize438();
+        SentLine537('E658SENT');
+    end;
+
+    local procedure RemoveSent658()
+    begin
+        DeleteSent537('E658SENT');
+        RemoveLine658('E658SENT');
+    end;
+
+    local procedure RemoveLine658(LineCode: Code[20])
+    var
+        Line: Record "Playbook Event ori";
+        Param: Record "Playbook Event Param ori";
+    begin
+        Param.SetRange("Event Code", LineCode);
+        Param.DeleteAll(false);
+        Line.Get(LineCode);
+        Line.Delete(false);
+    end;
+
+    /// <summary>Dispatches Orchestrator.EventSetup.Get as a caller without the right to the Document Sent settings.</summary>
+    local procedure Lowered658(RequestText: Text; ExtraSet: Code[20]; LanguageId: Integer) Response: JsonObject
+    var
+        Refusal: Codeunit "Orch Dispatch Helper ori";
+        ResponseText: Text;
+        Raised: Boolean;
+    begin
+        ResponseText := Refusal.DispatchLowered("Message Type ori"::"Orchestrator.EventSetup.Get", RequestText, ExtraSet, LanguageId, Raised);
+        Assert.IsFalse(Raised, ResponseText);
+        Assert.IsTrue(Response.ReadFrom(ResponseText), ResponseText);
+    end;
+
     local procedure SentLine537(LineCode: Code[20])
     var
         Profile: Record "Document Sending Profile";
@@ -10046,8 +10231,6 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Refusal: Codeunit "Orch Dispatch Helper ori";
         Response: JsonObject;
         RequestTok: Label '{"code":"E529S"}', Locked = true;
-        RefusedTok: Label 'You do not have permission to read the setup of playbook events.', Locked = true;
-        RefusedIsTok: Label 'Þú hefur ekki heimild til að lesa uppsetningu keðjuatburða.', Locked = true;
         ResponseText: Text;
         RowsBefore: Text;
         Raised: Boolean;
@@ -10056,7 +10239,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         TableNos: List of [Integer];
     begin
         // Issue #529: a caller without the right is refused in 1033 and 1039; the same caller with only that right gets the line.
-        // The refusal does not name the table yet (#658).
+        // Issue #658: the refusal names the table.
         Initialize438();
         SentLine537('E529S');
         Languages.Add(1033);
@@ -10068,18 +10251,11 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
             RowsBefore := Refusal.TableStamps(TableNos);
             ResponseText := Refusal.DispatchLowered("Message Type ori"::"Orchestrator.EventSetup.Get", RequestTok, '', LanguageId, Raised);
             Assert.AreEqual(RowsBefore, Refusal.TableStamps(TableNos), 'nothing changed');
-            Assert.IsFalse(Raised, ResponseText);
-            Assert.IsTrue(Response.ReadFrom(ResponseText), ResponseText);
-            Assert.AreEqual('Error', Response.GetText('status'), 'status');
-            Assert.AreEqual('PermissionDenied', Response.GetText('code'), 'code');
-            if LanguageId = 1039 then
-                Assert.AreEqual(RefusedIsTok, Response.GetText('error'), 'error')
-            else
-                Assert.AreEqual(RefusedTok, Response.GetText('error'), 'error');
-            Assert.IsFalse(ResponseText.Contains('Secret537'), 'description');
-            Assert.IsFalse(ResponseText.Contains('EVT438'), 'playbook code');
-            Assert.IsFalse(ResponseText.Contains('PRF537'), 'sending profile code');
         end;
+        Refusal.ProtectValue('Secret537');
+        Refusal.ProtectValue('EVT438');
+        Refusal.ProtectValue('PRF537');
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.EventSetup.Get", RequestTok, Database::"Playbook Event Doc ori", true, 'Orch T EventDoc ori', RequestTok);
         ResponseText := Refusal.DispatchLowered("Message Type ori"::"Orchestrator.EventSetup.Get", RequestTok, 'Orch T EventDoc ori', 1033, Raised);
         Assert.IsFalse(Raised, ResponseText);
         Assert.IsTrue(Response.ReadFrom(ResponseText), ResponseText);
