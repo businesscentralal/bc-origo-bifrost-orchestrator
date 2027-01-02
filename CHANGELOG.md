@@ -4,6 +4,8 @@
 - `Orchestrator.Report.Run` answers a refused right with the code and keeps `reportId`. `Orchestrator.Report.SaveAs` stages nothing and returns no file after a refusal. Other report errors are answered as before.
 - The right is read of the named table, an indirect right included. Rights missing deeper (write rights, other tables), outside the two report runs, keep Business Central's error. No shipped permission set grants execute on codeunit 10035600.
 - No new product objects, permissions or message types. Test objects: report 96452 `Test Marker Report ori` and permission set 96429 `Orch T MarkInd ori`.
+## Unreleased — #529 (rights test for Orchestrator.EventSetup.Get)
+- Tests only, no change for users: `M19_EventSetupGet_Refused` in 96414 dispatches the type in 1033 and 1039 as a caller without the right to the Document Sent settings, then with read on that one table. Test permission set 96437 `Orch T EventDoc ori`.
 
 ## Unreleased — #652 (Close Abandoned Runs closes only runs the list shows)
 - **Close Abandoned Runs** in the Playbook Execution Log keeps the filters and marks of the list. Before, a filter on Status or Started At was replaced, and a list opened from **Runs to Confirm** was not respected, so runs the list did not show were closed.

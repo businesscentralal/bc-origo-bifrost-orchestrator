@@ -333,6 +333,19 @@ codeunit 96457 "Orch Dispatch Helper ori"
         LowerPermissions.StopLoggingNAVPermissions();
     end;
 
+    /// <summary>Issue #529: the system id and change time of every row in the tables, to show that a call changed nothing.</summary>
+    /// <param name="TableNos">The tables to read.</param>
+    /// <returns>One line per row.</returns>
+    procedure TableStamps(TableNos: List of [Integer]): Text
+    var
+        Stamps: TextBuilder;
+        TableNo: Integer;
+    begin
+        foreach TableNo in TableNos do
+            AddRowStamps(Stamps, TableNo);
+        exit(Stamps.ToText());
+    end;
+
     local procedure RowStamps(DeniedTableNo: Integer): Text
     var
         JobQueueEntry: Record "Job Queue Entry";
