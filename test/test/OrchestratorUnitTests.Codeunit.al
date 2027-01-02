@@ -2336,6 +2336,9 @@ codeunit 96411 "Orchestrator Unit Tests"
         SchedulerSetup.Modify();
         CreateRetryPolicyTestEntry(OrchestratorEntry, OrchestratorEntry."Retry Policy"::Never, 0);
         OrchestratorEntry.Blocked := false;
+        // Every weekday: a Monday-to-Friday entry gets its next run on Monday at the weekend, and the second call writes no line.
+        OrchestratorEntry."Run on Saturdays" := true;
+        OrchestratorEntry."Run on Sundays" := true;
         OrchestratorEntry.Modify();
     end;
 
